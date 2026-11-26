@@ -1,32 +1,26 @@
-import { NextResponse } from "next/server";
 import { createProfile, listProfiles } from "@/db/repositories";
-import { ValidationError, toSafeErrorPayload } from "@/lib/security/sanitize";
+import { createApiHandler, jsonCreated, jsonOk, parseJsonBody } from "@/server/http";
 import { HouseholdProfileInputSchema } from "@/types/contracts";
 
-export async function GET(): Promise<NextResponse> {
-  try {
+export const GET = createApiHandler<Request | undefined>(
+  {
+    routeName: "api-profiles-list",
+    fallbackErrorMessage: "Failed to load household profiles.",
+  },
+  async () => {
     const profiles = await listProfiles();
-    return NextResponse.json({ profiles });
-  } catch (error) {
-    const safe = toSafeErrorPayload(error, "Failed to load household profiles.");
-    return NextResponse.json(safe.body, { status: safe.status });
+    return jsonOk({ profiles });
   }
-}
+);
 
-export async function POST(request: Request): Promise<NextResponse> {
-  try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      throw new ValidationError("Request body must be valid JSON.");
-    }
-
-    const input = HouseholdProfileInputSchema.parse(rawBody);
+export const POST = createApiHandler<Request>(
+  {
+    routeName: "api-profiles-create",
+    fallbackErrorMessage: "Failed to create household profile.",
+  },
+  async (request) => {
+    const input = await parseJsonBody(request, HouseholdProfileInputSchema);
     const profile = await createProfile(input);
-    return NextResponse.json({ profile }, { status: 201 });
-  } catch (error) {
-    const safe = toSafeErrorPayload(error, "Failed to create household profile.");
-    return NextResponse.json(safe.body, { status: safe.status });
+    return jsonCreated({ profile });
   }
-}
+);

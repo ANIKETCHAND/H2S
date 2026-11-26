@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -15,17 +15,18 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
+import { APP_CONFIG } from "@/config/app.config";
 import type {
   AirQualityReport,
   GeneratedSmogPlan,
   HouseholdProfile,
 } from "@/types/contracts";
 import {
+  SENSITIVITY_LABELS,
   buildCommunityBulletin,
   formatNumber,
   getAiModeBadge,
-  SENSITIVITY_LABELS,
-} from "@/components/types";
+} from "@/utils";
 
 type PlanTabId = "routine" | "hacks" | "alternatives" | "community";
 
@@ -58,7 +59,16 @@ export function SmogActionPlanPanel({
   const [activeTab, setActiveTab] = useState<PlanTabId>("routine");
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const [copiedBulletin, setCopiedBulletin] = useState<boolean>(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) {
+        clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const bulletinText = useMemo(() => {
     if (!report || !profile || !plan) return "";
@@ -70,7 +80,12 @@ export function SmogActionPlanPanel({
     try {
       await navigator.clipboard.writeText(bulletinText);
       setCopiedBulletin(true);
-      setTimeout(() => setCopiedBulletin(false), 2500);
+      if (copiedTimerRef.current) {
+        clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = setTimeout(() => {
+        setCopiedBulletin(false);
+      }, APP_CONFIG.timings.copyFeedbackDurationMs);
     } catch {
       setCopiedBulletin(false);
     }

@@ -9,6 +9,7 @@ import type {
   MemberSensitivity,
 } from "@/types/contracts";
 import { ImpactSimulationInputSchema } from "@/types/contracts";
+import { clampNonNegative, roundNonNegative } from "@/utils/math";
 import {
   BASE_VENTILATION_IO_RATIO,
   CIGARETTE_EQUIVALENT_CAVEAT,
@@ -35,17 +36,84 @@ export interface InhaledDoseInput {
   sensitivity?: MemberSensitivity;
 }
 
-function clampNonNegative(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function roundTo(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round(clampNonNegative(value) * factor) / factor;
-}
+/**
+ * Daily resting PM2.5 mass (ug) corresponding to 1 cigarette-equivalent per day
+ * (Berkeley Earth 22 ug/m3 over 24h at EPA resting minute ventilation 8 L/min = 11.52 m3/day).
+ */
+export const DAILY_DOSE_UG_PER_CIGARETTE =
+  CIGARETTE_EQUIVALENT_PM25_UG_M3 * ((VENTILATION_L_PER_MIN.rest * 60 * 24) / 1000);
 
 function minuteVentilationM3PerHour(activityLevel: ActivityLevel): number {
   return (VENTILATION_L_PER_MIN[activityLevel] * 60) / 1000;
+}
+
+/**
+ * Computes weekly emission savings for shifting a household commute to public transit.
+ */
+export function computeCommuteWeeklySavings(
+  commuteMode: HouseholdProfileInput["commuteMode"],
+  commuteKmDaily: number,
+  commuteDaysPerWeek = 5
+): { co2eKg: number; pm25Mg: number; noxMg: number } {
+  const weeklyKm = clampNonNegative(commuteKmDaily) * clampNonNegative(commuteDaysPerWeek);
+  if (weeklyKm === 0) {
+    return { co2eKg: 0, pm25Mg: 0, noxMg: 0 };
+  }
+  const current = COMMUTE_EMISSION_FACTORS[commuteMode];
+  const transit = COMMUTE_EMISSION_FACTORS.public_transit;
+  return {
+    co2eKg: roundNonNegative(Math.max(0, current.co2eKgPerKm - transit.co2eKgPerKm) * weeklyKm, 2),
+    pm25Mg: roundNonNegative(Math.max(0, current.pm25MgPerKm - transit.pm25MgPerKm) * weeklyKm, 1),
+    noxMg: roundNonNegative(Math.max(0, current.noxMgPerKm - transit.noxMgPerKm) * weeklyKm, 1),
+  };
+}
+
+/**
+ * Computes weekly emission savings for transitioning a stove to electric induction.
+ */
+export function computeStoveWeeklySavings(
+  stoveType: HouseholdProfileInput["stoveType"]
+): { co2eKg: number; pm25Mg: number; noxMg: number } {
+  if (stoveType === "induction_electric") {
+    return { co2eKg: 0, pm25Mg: 0, noxMg: 0 };
+  }
+  const current = STOVE_WEEKLY_EMISSION_FACTORS[stoveType];
+  const induction = STOVE_WEEKLY_EMISSION_FACTORS.induction_electric;
+  return {
+    co2eKg: roundNonNegative(Math.max(0, current.co2eKgPerWeek - induction.co2eKgPerWeek), 2),
+    pm25Mg: roundNonNegative(Math.max(0, current.pm25MgPerWeek - induction.pm25MgPerWeek), 1),
+    noxMg: roundNonNegative(Math.max(0, current.noxMgPerWeek - induction.noxMgPerWeek), 1),
+  };
+}
+
+/**
+ * Computes weekly emission savings for eliminating indoor incense and candle combustion.
+ */
+export function computeIndoorCombustionWeeklySavings(
+  usesIncense: boolean,
+  usesCandles: boolean
+): { co2eKg: number; pm25Mg: number; noxMg: number } {
+  const co2e =
+    (usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.co2eKgPerWeek : 0) +
+    (usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.co2eKgPerWeek : 0);
+  const pm25 =
+    (usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.pm25MgPerWeek : 0) +
+    (usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.pm25MgPerWeek : 0);
+  const nox =
+    (usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.noxMgPerWeek : 0) +
+    (usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.noxMgPerWeek : 0);
+  return {
+    co2eKg: roundNonNegative(co2e, 2),
+    pm25Mg: roundNonNegative(pm25, 1),
+    noxMg: roundNonNegative(nox, 1),
+  };
+}
+
+/**
+ * Converts a total avoided PM2.5 inhaled mass (ug) into resting daily cigarette-equivalents avoided.
+ */
+export function computeDoseCigaretteEquivalents(doseUg: number): number {
+  return roundNonNegative(clampNonNegative(doseUg) / DAILY_DOSE_UG_PER_CIGARETTE, 2);
 }
 
 /**
@@ -63,7 +131,7 @@ export function calculateInhaledDoseUg(input: InhaledDoseInput): number {
   const penetration = 1 - MASK_FILTRATION_EFFICIENCY[mask];
   const sensitivityMultiplier = SENSITIVITY_DOSE_MULTIPLIERS[sensitivity];
 
-  return roundTo(pm25 * ventilationRateM3Hr * hours * penetration * sensitivityMultiplier, 2);
+  return roundNonNegative(pm25 * ventilationRateM3Hr * hours * penetration * sensitivityMultiplier, 2);
 }
 
 /**
@@ -71,7 +139,7 @@ export function calculateInhaledDoseUg(input: InhaledDoseInput): number {
  * Heuristic mortality risk equivalence only; see CIGARETTE_EQUIVALENT_CAVEAT.
  */
 export function computeCigaretteEquivalent(pm25UgM3: number): number {
-  return roundTo(clampNonNegative(pm25UgM3) / CIGARETTE_EQUIVALENT_PM25_UG_M3, 2);
+  return roundNonNegative(clampNonNegative(pm25UgM3) / CIGARETTE_EQUIVALENT_PM25_UG_M3, 2);
 }
 
 function computeIndoorPm25Config(params: {
@@ -122,7 +190,7 @@ function computeIndoorPm25Config(params: {
 
   const infiltrated = clampNonNegative(params.ambientPm25) * ioRatio;
   const internalSources = (cookingAddition + incenseAddition + candleAddition) * sourceCaptureFactor;
-  return roundTo(infiltrated + internalSources, 2);
+  return roundNonNegative(infiltrated + internalSources, 2);
 }
 
 function resolveMemberHours(
@@ -208,7 +276,10 @@ function computeMemberDailyDoseUg(params: {
   });
 
   return {
-    doseUg: roundTo(indoorRestDose + indoorLightDose + outdoorLightDose + outdoorVigorousDose, 2),
+    doseUg: roundNonNegative(
+      indoorRestDose + indoorLightDose + outdoorLightDose + outdoorVigorousDose,
+      2
+    ),
     effectiveDailyVolumeM3: computeMemberDailyVolumeM3(hours, params.member.sensitivity),
   };
 }
@@ -264,7 +335,7 @@ export function simulateHouseholdImpact(input: ImpactSimulationInput): ImpactSim
           100,
           Math.max(
             0,
-            roundTo(
+            roundNonNegative(
               ((indoorPm25BaselineUgM3 - indoorPm25MitigatedUgM3) / indoorPm25BaselineUgM3) * 100,
               1,
             ),
@@ -294,7 +365,7 @@ export function simulateHouseholdImpact(input: ImpactSimulationInput): ImpactSim
     });
 
     const mitigatedClamped = Math.min(baselineMember.doseUg, mitigatedMember.doseUg);
-    const saved = roundTo(Math.max(0, baselineMember.doseUg - mitigatedClamped), 2);
+    const saved = roundNonNegative(Math.max(0, baselineMember.doseUg - mitigatedClamped), 2);
 
     pm25InhaledBaselineUg += baselineMember.doseUg;
     pm25InhaledMitigatedUg += mitigatedClamped;
@@ -309,9 +380,12 @@ export function simulateHouseholdImpact(input: ImpactSimulationInput): ImpactSim
     });
   }
 
-  pm25InhaledBaselineUg = roundTo(pm25InhaledBaselineUg, 2);
-  pm25InhaledMitigatedUg = roundTo(Math.min(pm25InhaledBaselineUg, pm25InhaledMitigatedUg), 2);
-  const pm25DoseSavedUg = roundTo(
+  pm25InhaledBaselineUg = roundNonNegative(pm25InhaledBaselineUg, 2);
+  pm25InhaledMitigatedUg = roundNonNegative(
+    Math.min(pm25InhaledBaselineUg, pm25InhaledMitigatedUg),
+    2
+  );
+  const pm25DoseSavedUg = roundNonNegative(
     Math.max(0, pm25InhaledBaselineUg - pm25InhaledMitigatedUg),
     2,
   );
@@ -328,41 +402,36 @@ export function simulateHouseholdImpact(input: ImpactSimulationInput): ImpactSim
   let noxSavedMg = 0;
 
   if (parsed.shiftCommuteToTransitOrEv && profile.commuteKmDaily > 0) {
-    const weeklyKm = clampNonNegative(profile.commuteKmDaily) * parsed.commuteDaysPerWeek;
-    const currentFactor = COMMUTE_EMISSION_FACTORS[profile.commuteMode];
-    const targetFactor = COMMUTE_EMISSION_FACTORS.public_transit;
-
-    co2eSavedKg += Math.max(0, currentFactor.co2eKgPerKm - targetFactor.co2eKgPerKm) * weeklyKm;
-    pm25EmittedSavedMg +=
-      Math.max(0, currentFactor.pm25MgPerKm - targetFactor.pm25MgPerKm) * weeklyKm;
-    noxSavedMg += Math.max(0, currentFactor.noxMgPerKm - targetFactor.noxMgPerKm) * weeklyKm;
+    const commuteSavings = computeCommuteWeeklySavings(
+      profile.commuteMode,
+      profile.commuteKmDaily,
+      parsed.commuteDaysPerWeek
+    );
+    co2eSavedKg += commuteSavings.co2eKg;
+    pm25EmittedSavedMg += commuteSavings.pm25Mg;
+    noxSavedMg += commuteSavings.noxMg;
   }
 
   if (parsed.switchToInductionCooking && profile.stoveType !== "induction_electric") {
-    const currentStove = STOVE_WEEKLY_EMISSION_FACTORS[profile.stoveType];
-    const inductionStove = STOVE_WEEKLY_EMISSION_FACTORS.induction_electric;
-
-    co2eSavedKg += Math.max(0, currentStove.co2eKgPerWeek - inductionStove.co2eKgPerWeek);
-    pm25EmittedSavedMg += Math.max(0, currentStove.pm25MgPerWeek - inductionStove.pm25MgPerWeek);
-    noxSavedMg += Math.max(0, currentStove.noxMgPerWeek - inductionStove.noxMgPerWeek);
+    const stoveSavings = computeStoveWeeklySavings(profile.stoveType);
+    co2eSavedKg += stoveSavings.co2eKg;
+    pm25EmittedSavedMg += stoveSavings.pm25Mg;
+    noxSavedMg += stoveSavings.noxMg;
   }
 
   if (parsed.eliminateIncenseAndCandles) {
-    if (profile.usesIncense) {
-      co2eSavedKg += INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.co2eKgPerWeek;
-      pm25EmittedSavedMg += INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.pm25MgPerWeek;
-      noxSavedMg += INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.noxMgPerWeek;
-    }
-    if (profile.usesCandles) {
-      co2eSavedKg += INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.co2eKgPerWeek;
-      pm25EmittedSavedMg += INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.pm25MgPerWeek;
-      noxSavedMg += INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.noxMgPerWeek;
-    }
+    const indoorSavings = computeIndoorCombustionWeeklySavings(
+      profile.usesIncense,
+      profile.usesCandles
+    );
+    co2eSavedKg += indoorSavings.co2eKg;
+    pm25EmittedSavedMg += indoorSavings.pm25Mg;
+    noxSavedMg += indoorSavings.noxMg;
   }
 
-  const roundedCo2eSavedKg = roundTo(co2eSavedKg, 2);
-  const roundedPm25EmittedSavedMg = roundTo(pm25EmittedSavedMg, 1);
-  const roundedNoxSavedMg = roundTo(noxSavedMg, 1);
+  const roundedCo2eSavedKg = roundNonNegative(co2eSavedKg, 2);
+  const roundedPm25EmittedSavedMg = roundNonNegative(pm25EmittedSavedMg, 1);
+  const roundedNoxSavedMg = roundNonNegative(noxSavedMg, 1);
 
   const impact: DirectImpactBreakdown = {
     pm25InhaledBaselineUg,
@@ -372,8 +441,8 @@ export function simulateHouseholdImpact(input: ImpactSimulationInput): ImpactSim
     co2eSavedKg: roundedCo2eSavedKg,
     pm25EmittedSavedMg: roundedPm25EmittedSavedMg,
     noxSavedMg: roundedNoxSavedMg,
-    community100HomesCo2eKg: roundTo(roundedCo2eSavedKg * 100, 1),
-    community100HomesPm25SavedG: roundTo((roundedPm25EmittedSavedMg * 100) / 1000, 2),
+    community100HomesCo2eKg: roundNonNegative(roundedCo2eSavedKg * 100, 1),
+    community100HomesPm25SavedG: roundNonNegative((roundedPm25EmittedSavedMg * 100) / 1000, 2),
   };
 
   return {

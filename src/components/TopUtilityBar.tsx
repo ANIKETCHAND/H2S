@@ -12,8 +12,8 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import type { AqiStandard } from "@/types/contracts";
-import { QUICK_CITIES, type HealthStatus } from "@/components/types";
+import { APP_CONFIG } from "@/config/app.config";
+import type { AqiStandard, HealthStatus } from "@/types/contracts";
 
 interface TopUtilityBarProps {
   currentCity: string;
@@ -157,7 +157,10 @@ export function TopUtilityBar({
                     id="city-search-input"
                     type="search"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      if (localValidationError) setLocalValidationError(null);
+                    }}
                     placeholder="Search city (e.g. New Delhi, London)"
                     className="w-full rounded-lg border border-slate-400 bg-white py-2 pr-3 pl-9 text-sm font-medium text-slate-900 placeholder:text-slate-600"
                   />
@@ -222,7 +225,7 @@ export function TopUtilityBar({
                 <span className="vg-muted-text font-semibold text-slate-700">
                   Quick cities:
                 </span>
-                {QUICK_CITIES.map((city) => {
+                {APP_CONFIG.quickCities.map((city) => {
                   const isActive =
                     currentCity.trim().toLowerCase() === city.toLowerCase();
                   return (

@@ -80,6 +80,32 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     ).toBeVisible();
   });
 
+  test("1b. initial load runs impact simulator once without idle loop or aborted simulation fetches", async ({
+    page,
+  }) => {
+    const simulateEvents: Array<{ status: string }> = [];
+    page.on("requestfinished", async (req) => {
+      if (req.url().includes("/api/impact/simulate") && req.method() === "POST") {
+        const res = await req.response();
+        simulateEvents.push({ status: String(res?.status() ?? "none") });
+      }
+    });
+    page.on("requestfailed", (req) => {
+      if (req.url().includes("/api/impact/simulate") && req.method() === "POST") {
+        simulateEvents.push({ status: `failed:${req.failure()?.errorText ?? "unknown"}` });
+      }
+    });
+
+    await page.goto("/");
+    await expect(
+      page.getByText(/Simulated Daily Exposure & Emissions Impact/i),
+    ).toBeVisible();
+    // Wait 700ms idle to confirm zero polling/looping or delayed aborts occur
+    await page.waitForTimeout(700);
+
+    expect(simulateEvents).toEqual([{ status: "200" }]);
+  });
+
   test("2. live city search, AQI standard toggle (US EPA 2024 <-> India CPCB NAQI), and invalid city 404 alert", async ({
     page,
   }) => {
@@ -182,9 +208,10 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
     await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
 
-    // Reload page and confirm persistence from SQLite/LibSQL
+    // Reload page and confirm persistence from SQLite/LibSQL + singular pluralization
     await page.reload();
     await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
+    await expect(page.getByText(/\(1 member\)/i)).toBeVisible();
 
     // Clean up test profile
     const deleteRes = await request.delete(`/api/profiles/${encodeURIComponent(createdId)}`);

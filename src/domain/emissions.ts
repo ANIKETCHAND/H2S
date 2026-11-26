@@ -9,16 +9,20 @@ import type {
   RoutineStep,
   SustainableAlternative,
 } from "@/types/contracts";
+import { getStandardFormalLabel } from "@/utils/format";
 import { computeWhoExceedance, selectBestVentilationWindow } from "./aqi";
 import {
   CIGARETTE_EQUIVALENT_CAVEAT,
-  COMMUTE_EMISSION_FACTORS,
-  INDOOR_COMBUSTION_WEEKLY_FACTORS,
   INDOOR_SOURCE_PM25_UG_M3,
   MASK_FILTRATION_EFFICIENCY,
-  STOVE_WEEKLY_EMISSION_FACTORS,
 } from "./constants";
-import { computeCigaretteEquivalent, simulateHouseholdImpact } from "./exposure";
+import {
+  computeCigaretteEquivalent,
+  computeCommuteWeeklySavings,
+  computeIndoorCombustionWeeklySavings,
+  computeStoveWeeklySavings,
+  simulateHouseholdImpact,
+} from "./exposure";
 
 export interface DeterministicBaselinePlanInput {
   profile: HouseholdProfileInput;
@@ -46,9 +50,25 @@ export interface DeterministicQuestionResult {
   suggestedFollowUps: string[];
 }
 
-function roundTo(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round((Number.isFinite(value) ? value : 0) * factor) / factor;
+function buildRecommendedSimulation(
+  profile: HouseholdProfileInput,
+  ambientPm25: number,
+  options: { enableHepa: boolean; enableCorsi: boolean }
+) {
+  return simulateHouseholdImpact({
+    profile,
+    ambientPm25,
+    maskType: "n95_kn95",
+    enableHepaPurifier: options.enableHepa,
+    enableCorsiRosenthal: options.enableCorsi,
+    sealWindowsDuringPeak: true,
+    useExhaustHoodWhenCooking: true,
+    eliminateIncenseAndCandles: true,
+    shiftCommuteToTransitOrEv:
+      profile.commuteMode === "car_petrol_diesel" || profile.commuteMode === "two_wheeler",
+    switchToInductionCooking: profile.stoveType === "biomass_solid_fuel",
+    commuteDaysPerWeek: 5,
+  });
 }
 
 function uniqueSensitivities(members: ReadonlyArray<HouseholdMember>): MemberSensitivity[] {
@@ -114,7 +134,7 @@ export function buildDeterministicBaselinePlan(
   const vulnerableNames = sensitiveMemberNames(profile.members);
   const hasSensitive = vulnerableNames.length > 0;
   const alertLevel = determineAlertLevel(airQuality, hasSensitive);
-  const standardLabel = airQuality.standard === "INDIA_CPCB" ? "India CPCB NAQI" : "US EPA AQI";
+  const standardLabel = getStandardFormalLabel(airQuality.standard);
   const ventRange = extractWindowShortRange(airQuality.bestVentilationWindow);
   const highSmog = pm25 > 35.4 || airQuality.inversionRisk === "high" || airQuality.inversionRisk === "severe";
 
@@ -369,17 +389,19 @@ export function buildDeterministicBaselinePlan(
     (profile.commuteMode === "car_petrol_diesel" || profile.commuteMode === "two_wheeler") &&
     profile.commuteKmDaily > 0
   ) {
-    const weeklyKm = profile.commuteKmDaily * 5;
-    const current = COMMUTE_EMISSION_FACTORS[profile.commuteMode];
-    const transit = COMMUTE_EMISSION_FACTORS.public_transit;
+    const commuteSavings = computeCommuteWeeklySavings(
+      profile.commuteMode,
+      profile.commuteKmDaily,
+      5
+    );
     sustainableAlternatives.push({
       id: "shift-commute-transit",
       domain: "commute",
       currentHabit: `${profile.commuteKmDaily} km/day by ${commuteLabels[profile.commuteMode]} (5 days/week)`,
       recommendedSwap: "Shift 3–5 commute days/week to metro, bus, or pooled EV transit",
-      co2eSavedKgPerWeek: roundTo((current.co2eKgPerKm - transit.co2eKgPerKm) * weeklyKm, 2),
-      pm25SavedMgPerWeek: roundTo((current.pm25MgPerKm - transit.pm25MgPerKm) * weeklyKm, 1),
-      noxSavedMgPerWeek: roundTo((current.noxMgPerKm - transit.noxMgPerKm) * weeklyKm, 1),
+      co2eSavedKgPerWeek: commuteSavings.co2eKg,
+      pm25SavedMgPerWeek: commuteSavings.pm25Mg,
+      noxSavedMgPerWeek: commuteSavings.noxMg,
       feasibility: "immediate",
     });
   } else {
@@ -396,8 +418,7 @@ export function buildDeterministicBaselinePlan(
   }
 
   if (profile.stoveType !== "induction_electric") {
-    const currentStove = STOVE_WEEKLY_EMISSION_FACTORS[profile.stoveType];
-    const induction = STOVE_WEEKLY_EMISSION_FACTORS.induction_electric;
+    const stoveSavings = computeStoveWeeklySavings(profile.stoveType);
     sustainableAlternatives.push({
       id: "adopt-induction-cooking",
       domain: "cooking",
@@ -406,18 +427,9 @@ export function buildDeterministicBaselinePlan(
         profile.stoveType === "biomass_solid_fuel"
           ? "Urgent shift to induction + clean LPG/PNG backup with outdoor venting"
           : "Adopt a portable single-burner induction cooktop for daily boiling, tea, and sautéing",
-      co2eSavedKgPerWeek: roundTo(
-        Math.max(0, currentStove.co2eKgPerWeek - induction.co2eKgPerWeek),
-        2,
-      ),
-      pm25SavedMgPerWeek: roundTo(
-        Math.max(0, currentStove.pm25MgPerWeek - induction.pm25MgPerWeek),
-        1,
-      ),
-      noxSavedMgPerWeek: roundTo(
-        Math.max(0, currentStove.noxMgPerWeek - induction.noxMgPerWeek),
-        1,
-      ),
+      co2eSavedKgPerWeek: stoveSavings.co2eKg,
+      pm25SavedMgPerWeek: stoveSavings.pm25Mg,
+      noxSavedMgPerWeek: stoveSavings.noxMg,
       feasibility: profile.stoveType === "biomass_solid_fuel" ? "immediate" : "short_term",
     });
   } else {
@@ -434,24 +446,19 @@ export function buildDeterministicBaselinePlan(
   }
 
   if (profile.usesIncense || profile.usesCandles) {
-    const co2e =
-      (profile.usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.co2eKgPerWeek : 0) +
-      (profile.usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.co2eKgPerWeek : 0);
-    const pm25Saved =
-      (profile.usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.pm25MgPerWeek : 0) +
-      (profile.usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.pm25MgPerWeek : 0);
-    const noxSaved =
-      (profile.usesIncense ? INDOOR_COMBUSTION_WEEKLY_FACTORS.incense.noxMgPerWeek : 0) +
-      (profile.usesCandles ? INDOOR_COMBUSTION_WEEKLY_FACTORS.candles.noxMgPerWeek : 0);
+    const indoorSavings = computeIndoorCombustionWeeklySavings(
+      profile.usesIncense,
+      profile.usesCandles
+    );
 
     sustainableAlternatives.push({
       id: "eliminate-indoor-smoke",
       domain: "indoor_habits",
       currentHabit: `Regular ${profile.usesIncense && profile.usesCandles ? "incense and candle" : profile.usesIncense ? "incense" : "candle"} burning`,
       recommendedSwap: "Switch to smokeless LED/electric alternatives during winter inversion months",
-      co2eSavedKgPerWeek: roundTo(co2e, 2),
-      pm25SavedMgPerWeek: roundTo(pm25Saved, 1),
-      noxSavedMgPerWeek: roundTo(noxSaved, 1),
+      co2eSavedKgPerWeek: indoorSavings.co2eKg,
+      pm25SavedMgPerWeek: indoorSavings.pm25Mg,
+      noxSavedMgPerWeek: indoorSavings.noxMg,
       feasibility: "immediate",
     });
   }
@@ -470,19 +477,9 @@ export function buildDeterministicBaselinePlan(
   });
 
   // Direct impact via simulator using recommended household mitigations
-  const simResult = simulateHouseholdImpact({
-    profile,
-    ambientPm25: pm25,
-    maskType: "n95_kn95",
-    enableHepaPurifier: profile.hasHepaPurifier || alertLevel === "emergency" || alertLevel === "high",
-    enableCorsiRosenthal: !profile.hasHepaPurifier,
-    sealWindowsDuringPeak: true,
-    useExhaustHoodWhenCooking: true,
-    eliminateIncenseAndCandles: true,
-    shiftCommuteToTransitOrEv:
-      profile.commuteMode === "car_petrol_diesel" || profile.commuteMode === "two_wheeler",
-    switchToInductionCooking: profile.stoveType === "biomass_solid_fuel",
-    commuteDaysPerWeek: 5,
+  const simResult = buildRecommendedSimulation(profile, pm25, {
+    enableHepa: profile.hasHepaPurifier || alertLevel === "emergency" || alertLevel === "high",
+    enableCorsi: !profile.hasHepaPurifier,
   });
 
   return {
@@ -512,19 +509,9 @@ export function answerQuestionDeterministically(
 
   const citedMetricDigest = `${airQuality.city}: ${standardLabel} AQI ${airQuality.aqi} (${airQuality.category}) | PM2.5 ${pm25} ug/m3 (${who.pm25Ratio24h.toFixed(1)}x WHO 24h) | Inversion: ${airQuality.inversionRisk} | Window: ${airQuality.bestVentilationWindow}`;
 
-  const simResult = simulateHouseholdImpact({
-    profile,
-    ambientPm25: airQuality.pollutants.pm25,
-    maskType: "n95_kn95",
-    enableHepaPurifier: !profile.hasHepaPurifier && !profile.hasCorsiRosenthal,
-    enableCorsiRosenthal: false,
-    sealWindowsDuringPeak: true,
-    useExhaustHoodWhenCooking: true,
-    eliminateIncenseAndCandles: true,
-    shiftCommuteToTransitOrEv:
-      profile.commuteMode === "car_petrol_diesel" || profile.commuteMode === "two_wheeler",
-    switchToInductionCooking: profile.stoveType === "biomass_solid_fuel",
-    commuteDaysPerWeek: 5,
+  const simResult = buildRecommendedSimulation(profile, airQuality.pollutants.pm25, {
+    enableHepa: !profile.hasHepaPurifier && !profile.hasCorsiRosenthal,
+    enableCorsi: false,
   });
 
   let answer: string;

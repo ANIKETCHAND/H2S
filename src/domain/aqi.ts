@@ -6,6 +6,13 @@ import type {
   PollutantMetrics,
 } from "@/types/contracts";
 import {
+  clampNonNegative,
+  roundTo,
+  roundToInteger,
+  truncateToDecimal,
+} from "@/utils/math";
+import { getStandardFormalLabel } from "@/utils/format";
+import {
   GAS_CONVERSION_25C,
   INDIA_CPCB_AQI_BREAKPOINTS,
   US_EPA_AQI_BREAKPOINTS,
@@ -81,30 +88,12 @@ const POLLUTANT_LABELS: Readonly<Record<PollutantKey, string>> = {
   co: "CO",
 };
 
-function sanitizeNonNegative(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function truncateToDecimal(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.floor(Number((sanitizeNonNegative(value) * factor).toFixed(6))) / factor;
-}
-
-function roundToInteger(value: number): number {
-  return Math.round(sanitizeNonNegative(value));
-}
-
-function roundTo(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round(Number.isFinite(value) ? value * factor : 0) / factor;
-}
-
 function interpolateBreakpoints(
   concentration: number,
   breakpoints: readonly AqiBreakpoint[],
   capAtMaxIndex: boolean,
 ): number {
-  const safeValue = sanitizeNonNegative(concentration);
+  const safeValue = clampNonNegative(concentration);
   const first = breakpoints[0];
   const last = breakpoints[breakpoints.length - 1];
   if (!first || !last) {
@@ -207,7 +196,7 @@ export function computeIndiaCpcbAqi(pollutants: PollutantMetrics): AqiComputatio
   const no2Rounded = roundToInteger(pollutants.no2);
   const o3Rounded = roundToInteger(pollutants.o3);
   const so2Rounded = roundToInteger(pollutants.so2);
-  const coMgM3 = roundTo(sanitizeNonNegative(pollutants.co) / GAS_CONVERSION_25C.coUgM3PerMgM3, 1);
+  const coMgM3 = roundTo(clampNonNegative(pollutants.co) / GAS_CONVERSION_25C.coUgM3PerMgM3, 1);
 
   const subIndices: Record<PollutantKey, number> = {
     pm25: interpolateBreakpoints(pm25Rounded, INDIA_CPCB_AQI_BREAKPOINTS.pm25, true),
@@ -225,12 +214,12 @@ export function computeIndiaCpcbAqi(pollutants: PollutantMetrics): AqiComputatio
  * Evaluates pollutant levels against WHO 2021 Air Quality Guidelines (all inputs in ug/m3).
  */
 export function computeWhoExceedance(pollutants: PollutantMetrics): WhoExceedanceResult {
-  const pm25 = sanitizeNonNegative(pollutants.pm25);
-  const pm10 = sanitizeNonNegative(pollutants.pm10);
-  const no2 = sanitizeNonNegative(pollutants.no2);
-  const o3 = sanitizeNonNegative(pollutants.o3);
-  const so2 = sanitizeNonNegative(pollutants.so2);
-  const co = sanitizeNonNegative(pollutants.co);
+  const pm25 = clampNonNegative(pollutants.pm25);
+  const pm10 = clampNonNegative(pollutants.pm10);
+  const no2 = clampNonNegative(pollutants.no2);
+  const o3 = clampNonNegative(pollutants.o3);
+  const so2 = clampNonNegative(pollutants.so2);
+  const co = clampNonNegative(pollutants.co);
 
   const pm25Ratio24h = roundTo(pm25 / WHO_2021_AQG.pm25.guideline24hUgM3, 2);
   const pm25RatioAnnual = roundTo(pm25 / WHO_2021_AQG.pm25.guidelineAnnualUgM3, 2);
@@ -283,8 +272,8 @@ export function computeWhoExceedance(pollutants: PollutantMetrics): WhoExceedanc
  * wind speed, temperature, and surface particulate/NO2 buildup.
  */
 export function assessInversionRisk(input: InversionAssessmentInput): InversionAssessmentResult {
-  const pm25 = sanitizeNonNegative(input.pm25);
-  const no2 = input.no2 !== undefined ? sanitizeNonNegative(input.no2) : undefined;
+  const pm25 = clampNonNegative(input.pm25);
+  const no2 = input.no2 !== undefined ? clampNonNegative(input.no2) : undefined;
   const wind =
     input.windSpeedKmh !== undefined && Number.isFinite(input.windSpeedKmh)
       ? Math.max(0, input.windSpeedKmh)
@@ -441,8 +430,8 @@ export function selectBestVentilationWindow(
       const point = hourlyForecast[start + offset];
       if (!point) continue;
 
-      const safePm25 = sanitizeNonNegative(point.pm25);
-      const safeAqi = sanitizeNonNegative(point.aqi);
+      const safePm25 = clampNonNegative(point.pm25);
+      const safeAqi = clampNonNegative(point.aqi);
       const windBonus =
         point.windSpeedKmh !== undefined && Number.isFinite(point.windSpeedKmh)
           ? Math.min(18, Math.max(0, point.windSpeedKmh)) * 0.6
@@ -512,10 +501,10 @@ export function selectBestVentilationWindow(
  * Generates a concise public health advisory grounded in standard, AQI, dominant pollutant, and inversion risk.
  */
 export function buildHealthAdvisory(input: HealthAdvisoryInput): string {
-  const standardLabel = input.standard === "INDIA_CPCB" ? "India CPCB NAQI" : "US EPA AQI";
+  const standardLabel = getStandardFormalLabel(input.standard);
   const pollutantLabel = POLLUTANT_LABELS[input.dominantPollutant];
-  const pm25Rounded = Math.round(sanitizeNonNegative(input.pm25));
-  const aqiRounded = Math.round(sanitizeNonNegative(input.aqi));
+  const pm25Rounded = Math.round(clampNonNegative(input.pm25));
+  const aqiRounded = Math.round(clampNonNegative(input.aqi));
 
   const isSevere =
     aqiRounded >= 301 ||

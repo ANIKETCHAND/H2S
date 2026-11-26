@@ -23,7 +23,7 @@ playwright-report/
 test-results/
 coverage/
 .vercel/
-logs/
-logs
+/logs/
+/logs
 *.log
 *.tsbuildinfo

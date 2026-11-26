@@ -1,15 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { ValidationError, toSafeErrorPayload } from "@/lib/security/sanitize";
+import type { NextRequest } from "next/server";
+import { ValidationError } from "@/errors";
 import { getAirQualityReport } from "@/lib/services/air-quality";
+import { createApiHandler, jsonOk } from "@/server/http";
 import { AqiStandardSchema } from "@/types/contracts";
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  try {
+export const GET = createApiHandler<NextRequest>(
+  {
+    routeName: "api-air-quality",
+    fallbackErrorMessage: "Failed to fetch air quality telemetry.",
+  },
+  async (request) => {
     const params = request.nextUrl.searchParams;
     const rawStandard = params.get("standard")?.trim();
-    const standard = rawStandard
-      ? AqiStandardSchema.parse(rawStandard)
-      : "US_EPA";
+    const standard = rawStandard ? AqiStandardSchema.parse(rawStandard) : "US_EPA";
 
     const rawCity = params.get("city")?.trim();
     const rawLat = params.get("lat")?.trim();
@@ -17,12 +20,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     if (rawLat !== undefined || rawLon !== undefined) {
       if (!rawLat || !rawLon) {
-        throw new ValidationError("Both 'lat' and 'lon' query parameters are required together.");
+        throw new ValidationError(
+          "Both 'lat' and 'lon' query parameters are required together."
+        );
       }
       const lat = Number(rawLat);
       const lon = Number(rawLon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        throw new ValidationError("Query parameters 'lat' and 'lon' must be valid numbers.");
+        throw new ValidationError(
+          "Query parameters 'lat' and 'lon' must be valid numbers."
+        );
       }
 
       const report = await getAirQualityReport({
@@ -31,7 +38,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         cityLabel: rawCity || undefined,
         standard,
       });
-      return NextResponse.json(report);
+      return jsonOk(report);
     }
 
     if (!rawCity) {
@@ -42,9 +49,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       city: rawCity,
       standard,
     });
-    return NextResponse.json(report);
-  } catch (error) {
-    const safe = toSafeErrorPayload(error, "Failed to fetch air quality telemetry.");
-    return NextResponse.json(safe.body, { status: safe.status });
+    return jsonOk(report);
   }
-}
+);

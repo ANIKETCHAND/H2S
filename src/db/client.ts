@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
-import { getServerEnv } from "@/lib/env";
+import { getServerConfig } from "@/config/server.config";
+import { DatabaseError } from "@/errors";
+import { logger } from "@/server/logging/logger";
 import * as schema from "./schema";
 
 export type VayuGuardDb = LibSQLDatabase<typeof schema>;
@@ -33,7 +35,7 @@ function getState(): DbSingletonState {
 }
 
 /**
- * Resolves the database URL safely across local dev, tests (:memory:), and Vercel serverless (/tmp).
+ * Resolves the database URL safely across local dev, tests (`:memory:`), and Vercel serverless (`/tmp`).
  */
 export function resolveDatabaseUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
@@ -41,9 +43,10 @@ export function resolveDatabaseUrl(rawUrl: string): string {
     return ":memory:";
   }
 
+  const { database } = getServerConfig();
   const effectiveUrl =
-    process.env.VERCEL === "1" && trimmed.startsWith("file:./")
-      ? "file:/tmp/vayuguard.db"
+    database.isVercel && trimmed.startsWith("file:") && !trimmed.startsWith("file:/")
+      ? database.vercelTmpDatabaseUrl
       : trimmed;
 
   if (effectiveUrl.startsWith("file:")) {
@@ -60,10 +63,13 @@ export function resolveDatabaseUrl(rawUrl: string): string {
   return effectiveUrl;
 }
 
+/**
+ * Returns the singleton LibSQL client, re-creating it if the effective URL changed.
+ */
 export function getDbClient(): Client {
   const state = getState();
-  const env = getServerEnv();
-  const desiredUrl = resolveDatabaseUrl(state.overrideUrl ?? env.DATABASE_URL);
+  const { database } = getServerConfig();
+  const desiredUrl = resolveDatabaseUrl(state.overrideUrl ?? database.url);
 
   if (state.client && state.activeUrl === desiredUrl) {
     return state.client;
@@ -85,7 +91,7 @@ export function getDbClient(): Client {
 
   const client = createClient({
     url: desiredUrl,
-    ...(isRemote && env.DATABASE_AUTH_TOKEN ? { authToken: env.DATABASE_AUTH_TOKEN } : {}),
+    ...(isRemote && database.authToken ? { authToken: database.authToken } : {}),
   });
 
   state.client = client;
@@ -94,11 +100,14 @@ export function getDbClient(): Client {
   return client;
 }
 
+/**
+ * Returns the Drizzle ORM database instance.
+ */
 export function getDb(): VayuGuardDb {
   const state = getState();
   getDbClient();
   if (!state.db) {
-    throw new Error("Database instance failed to initialize.");
+    throw new DatabaseError("Database instance failed to initialize.");
   }
   return state.db;
 }
@@ -126,12 +135,16 @@ export function resetDbClientForTests(url = ":memory:"): void {
   state.initPromise = null;
 }
 
+/**
+ * Executes a lightweight liveness query against the active database.
+ */
 export async function checkDatabaseHealth(): Promise<boolean> {
   try {
     const client = getDbClient();
     await client.execute("SELECT 1");
     return true;
-  } catch {
+  } catch (error) {
+    logger.warn("db-health", "Database health check failed", error);
     return false;
   }
 }

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getProfileById, saveRoutinePlan } from "@/db/repositories";
 import { buildDeterministicBaselinePlan } from "@/domain";
-import { NotFoundError } from "@/lib/security/sanitize";
+import { NotFoundError } from "@/errors";
 import { getAirQualityReport } from "@/lib/services/air-quality";
 import {
   generatePlanWithGemini,

@@ -30,7 +30,10 @@ import {
   SENSITIVITY_LABELS,
   STOVE_TYPE_LABELS,
   VENTILATION_TYPE_LABELS,
-} from "@/components/types";
+  buildBlankProfileDraft,
+  formatCountLabel,
+  profileToProfileInput,
+} from "@/utils";
 
 interface ProfileManagerProps {
   profiles: HouseholdProfile[];
@@ -48,65 +51,6 @@ interface ProfileManagerProps {
   onDeleteProfile: (id: string) => Promise<void>;
 }
 
-function buildBlankDraft(
-  report: AirQualityReport | null,
-  standard: AqiStandard,
-): HouseholdProfileInput {
-  return {
-    city: report?.city ?? "New Delhi",
-    country: report?.country ?? "India",
-    lat: report?.lat ?? 28.6139,
-    lon: report?.lon ?? 77.209,
-    homeType: "apartment",
-    ventilationType: "natural_windows",
-    hasHepaPurifier: false,
-    hasCorsiRosenthal: false,
-    stoveType: "lpg_gas",
-    hasExhaustHood: true,
-    commuteMode: "public_transit",
-    commuteKmDaily: 12,
-    usesIncense: false,
-    usesCandles: false,
-    aqiStandard: standard,
-    members: [
-      {
-        name: "Household Member",
-        ageYears: 35,
-        sensitivity: "general",
-        outdoorHoursDaily: 2,
-      },
-    ],
-  };
-}
-
-function profileToDraft(profile: HouseholdProfile): HouseholdProfileInput {
-  return {
-    city: profile.city,
-    country: profile.country,
-    lat: profile.lat,
-    lon: profile.lon,
-    homeType: profile.homeType,
-    ventilationType: profile.ventilationType,
-    hasHepaPurifier: profile.hasHepaPurifier,
-    hasCorsiRosenthal: profile.hasCorsiRosenthal,
-    stoveType: profile.stoveType,
-    hasExhaustHood: profile.hasExhaustHood,
-    commuteMode: profile.commuteMode,
-    commuteKmDaily: profile.commuteKmDaily,
-    usesIncense: profile.usesIncense,
-    usesCandles: profile.usesCandles,
-    aqiStandard: profile.aqiStandard,
-    members: profile.members.map((m) => ({
-      id: m.id,
-      name: m.name,
-      ageYears: m.ageYears,
-      sensitivity: m.sensitivity,
-      outdoorHoursDaily: m.outdoorHoursDaily ?? 2,
-      notes: m.notes,
-    })),
-  };
-}
-
 export function ProfileManager({
   profiles,
   activeProfileId,
@@ -121,7 +65,7 @@ export function ProfileManager({
 }: ProfileManagerProps) {
   const [editorMode, setEditorMode] = useState<"closed" | "create" | "edit">("closed");
   const [draft, setDraft] = useState<HouseholdProfileInput>(() =>
-    buildBlankDraft(currentReport, standard),
+    buildBlankProfileDraft(currentReport, standard),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -130,14 +74,14 @@ export function ProfileManager({
 
   const openCreateForm = () => {
     setValidationError(null);
-    setDraft(buildBlankDraft(currentReport, standard));
+    setDraft(buildBlankProfileDraft(currentReport, standard));
     setEditorMode("create");
   };
 
   const openEditForm = () => {
     if (!activeProfile) return;
     setValidationError(null);
-    setDraft(profileToDraft(activeProfile));
+    setDraft(profileToProfileInput(activeProfile));
     setEditorMode("edit");
   };
 
@@ -191,6 +135,17 @@ export function ProfileManager({
       setValidationError("City and country are required.");
       return;
     }
+    if (
+      !Number.isFinite(draft.lat) ||
+      draft.lat < -90 ||
+      draft.lat > 90 ||
+      !Number.isFinite(draft.lon) ||
+      draft.lon < -180 ||
+      draft.lon > 180
+    ) {
+      setValidationError("Latitude must be in [-90, 90] and longitude in [-180, 180].");
+      return;
+    }
     if (draft.members.some((m) => !m.name.trim())) {
       setValidationError("Every family member must have a name.");
       return;
@@ -201,9 +156,15 @@ export function ProfileManager({
       ...draft,
       city: draft.city.trim(),
       country: draft.country.trim(),
+      commuteKmDaily: Math.min(300, Math.max(0, Number.isFinite(draft.commuteKmDaily) ? draft.commuteKmDaily : 0)),
       members: draft.members.map((m) => ({
         ...m,
         name: m.name.trim(),
+        ageYears: Math.min(120, Math.max(0, Math.round(Number.isFinite(m.ageYears) ? m.ageYears : 0))),
+        outdoorHoursDaily:
+          m.outdoorHoursDaily !== undefined
+            ? Math.min(24, Math.max(0, Number.isFinite(m.outdoorHoursDaily) ? m.outdoorHoursDaily : 0))
+            : undefined,
       })),
     };
 
@@ -299,8 +260,7 @@ export function ProfileManager({
                   </div>
                   <div className="vg-muted-text mt-1 text-xs text-slate-700">
                     {HOME_TYPE_LABELS[profile.homeType]} ·{" "}
-                    {profile.members.length} member
-                    {profile.members.length === 1 ? "" : "s"} ·{" "}
+                    {formatCountLabel(profile.members.length, "member")} ·{" "}
                     {STOVE_TYPE_LABELS[profile.stoveType]}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">

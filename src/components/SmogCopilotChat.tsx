@@ -1,19 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   MessageSquare,
   Send,
   Sparkles,
 } from "lucide-react";
+import { APP_CONFIG } from "@/config/app.config";
 import type {
   AirQualityReport,
   ChatMessageRecord,
   HouseholdProfile,
   PromptTelemetry,
 } from "@/types/contracts";
-import { formatObservedTime, getAiModeBadge } from "@/components/types";
+import { formatCountLabel, formatObservedTime, getAiModeBadge } from "@/utils";
 
 interface SmogCopilotChatProps {
   profile: HouseholdProfile | null;
@@ -25,12 +26,6 @@ interface SmogCopilotChatProps {
   errorMessage: string | null;
   onSendMessage: (message: string) => Promise<void>;
 }
-
-const STARTER_QUESTIONS: readonly string[] = [
-  "When is it safest to open windows today?",
-  "How can I build a low-cost Corsi-Rosenthal filter?",
-  "What mask and commute timing protect our vulnerable members?",
-];
 
 export function SmogCopilotChat({
   profile,
@@ -44,6 +39,13 @@ export function SmogCopilotChat({
 }: SmogCopilotChatProps) {
   const [input, setInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const container = threadRef.current;
+    if (!container || messages.length === 0) return;
+    container.scrollTop = container.scrollHeight;
+  }, [messages.length]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,7 +65,8 @@ export function SmogCopilotChat({
   };
 
   const activeError = validationError ?? errorMessage;
-  const activeSuggestions = followUps.length > 0 ? followUps : STARTER_QUESTIONS;
+  const activeSuggestions =
+    followUps.length > 0 ? followUps : APP_CONFIG.starterChatQuestions;
 
   return (
     <section
@@ -82,7 +85,7 @@ export function SmogCopilotChat({
           <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
             Grounded conversational Q&amp;A tailored to{" "}
             {profile
-              ? `${profile.city}, ${profile.country} (${profile.members.length} members)`
+              ? `${profile.city}, ${profile.country} (${formatCountLabel(profile.members.length, "member")})`
               : "your active household profile"}
             {report && profile && report.city.toLowerCase() === profile.city.toLowerCase()
               ? ` · Live AQI ${report.aqi}`
@@ -125,6 +128,7 @@ export function SmogCopilotChat({
 
       {/* Live Conversation Thread */}
       <div
+        ref={threadRef}
         role="region"
         tabIndex={0}
         aria-live="polite"

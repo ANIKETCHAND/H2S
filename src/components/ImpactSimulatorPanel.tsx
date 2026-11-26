@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -10,6 +10,7 @@ import {
   Sliders,
   Trash2,
 } from "lucide-react";
+import { APP_CONFIG } from "@/config/app.config";
 import type {
   ActionCategory,
   ActionLogInput,
@@ -19,19 +20,22 @@ import type {
   ImpactSimulationResult,
   MaskType,
 } from "@/types/contracts";
-import { simulateImpact } from "@/components/api";
 import {
   ACTION_CATEGORY_LABELS,
   CIGARETTE_EQUIVALENT_CAVEAT,
-  formatNumber,
-  formatObservedTime,
   MASK_TYPE_LABELS,
   SENSITIVITY_LABELS,
-} from "@/components/types";
+  formatCountLabel,
+  formatNumber,
+  formatObservedTime,
+  getErrorMessage,
+  profileToProfileInput,
+} from "@/utils";
+import { simulateImpact } from "@/components/api";
 
 interface ImpactSimulatorPanelProps {
   profile: HouseholdProfile | null;
-  ambientPm25: number;
+  ambientPm25: number | null;
   communitySummary: CommunitySummary | null;
   isLogging: boolean;
   logError: string | null;
@@ -51,22 +55,10 @@ interface SimulatorControls {
   commuteDaysPerWeek: number;
 }
 
-const DEFAULT_CONTROLS: SimulatorControls = {
-  maskType: "n95_kn95",
-  enableHepaPurifier: false,
-  enableCorsiRosenthal: true,
-  sealWindowsDuringPeak: true,
-  useExhaustHoodWhenCooking: true,
-  eliminateIncenseAndCandles: true,
-  shiftCommuteToTransitOrEv: false,
-  switchToInductionCooking: false,
-  commuteDaysPerWeek: 5,
-};
-
 function buildControlsForProfile(profile: HouseholdProfile | null): SimulatorControls {
-  if (!profile) return DEFAULT_CONTROLS;
+  if (!profile) return { ...APP_CONFIG.defaultSimulatorControls };
   return {
-    ...DEFAULT_CONTROLS,
+    ...APP_CONFIG.defaultSimulatorControls,
     enableHepaPurifier: profile.hasHepaPurifier,
     enableCorsiRosenthal: profile.hasCorsiRosenthal || !profile.hasHepaPurifier,
     useExhaustHoodWhenCooking: true,
@@ -90,10 +82,13 @@ export function ImpactSimulatorPanel({
   const [simError, setSimError] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
   const [justLoggedMessage, setJustLoggedMessage] = useState<string | null>(null);
+  const justLoggedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const profileKey = profile?.id ?? "__default__";
-  const controls =
-    controlsByProfile[profileKey] ?? buildControlsForProfile(profile);
+  const controls = useMemo(
+    () => controlsByProfile[profileKey] ?? buildControlsForProfile(profile),
+    [controlsByProfile, profileKey, profile]
+  );
 
   const updateControls = (
     updater: (prev: SimulatorControls) => SimulatorControls,
@@ -107,49 +102,39 @@ export function ImpactSimulatorPanel({
     });
   };
 
-  // Run live simulation against /api/impact/simulate whenever inputs change
   useEffect(() => {
-    if (!profile) return;
+    return () => {
+      if (justLoggedTimerRef.current) {
+        clearTimeout(justLoggedTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Run live simulation against /api/impact/simulate once both profile and live report PM2.5 are ready
+  useEffect(() => {
+    if (!profile || ambientPm25 === null) return;
+    const targetPm25 = ambientPm25;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setIsSimulating(true);
       setSimError(null);
       try {
         const payload: ImpactSimulationInput = {
-          profile: {
-            city: profile.city,
-            country: profile.country,
-            lat: profile.lat,
-            lon: profile.lon,
-            homeType: profile.homeType,
-            ventilationType: profile.ventilationType,
-            hasHepaPurifier: profile.hasHepaPurifier,
-            hasCorsiRosenthal: profile.hasCorsiRosenthal,
-            stoveType: profile.stoveType,
-            hasExhaustHood: profile.hasExhaustHood,
-            commuteMode: profile.commuteMode,
-            commuteKmDaily: profile.commuteKmDaily,
-            usesIncense: profile.usesIncense,
-            usesCandles: profile.usesCandles,
-            aqiStandard: profile.aqiStandard,
-            members: profile.members,
-          },
-          ambientPm25,
+          profile: profileToProfileInput(profile),
+          ambientPm25: targetPm25,
           ...controls,
         };
         const res = await simulateImpact(payload, controller.signal);
         setSimulation(res);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setSimError(
-          err instanceof Error ? err.message : "Could not run impact simulation.",
-        );
+        setSimError(getErrorMessage(err, "Could not run impact simulation."));
       } finally {
         if (!controller.signal.aborted) {
           setIsSimulating(false);
         }
       }
-    }, 80);
+    }, APP_CONFIG.timings.simulatorDebounceMs);
 
     return () => {
       clearTimeout(timer);
@@ -167,7 +152,7 @@ export function ImpactSimulatorPanel({
     category: ActionCategory,
     fraction = 1,
   ) => {
-    if (!profile || !simulation) return;
+    if (!profile || !simulation || ambientPm25 === null) return;
     const ok = await onLogAction({
       profileId: profile.id,
       actionKey,
@@ -182,7 +167,12 @@ export function ImpactSimulatorPanel({
     });
     if (ok) {
       setJustLoggedMessage(`Logged "${title}" to Community Impact Tracker.`);
-      setTimeout(() => setJustLoggedMessage(null), 3500);
+      if (justLoggedTimerRef.current) {
+        clearTimeout(justLoggedTimerRef.current);
+      }
+      justLoggedTimerRef.current = setTimeout(() => {
+        setJustLoggedMessage(null);
+      }, APP_CONFIG.timings.actionLogToastDurationMs);
     }
   };
 
@@ -342,7 +332,7 @@ export function ImpactSimulatorPanel({
               <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                 <label htmlFor="commute-days-range">Commute Days per Week</label>
                 <span className="font-mono text-sm text-[#0B4F9C]">
-                  {controls.commuteDaysPerWeek} days/wk
+                  {formatCountLabel(controls.commuteDaysPerWeek, "day")}/wk
                 </span>
               </div>
               <input
@@ -373,6 +363,12 @@ export function ImpactSimulatorPanel({
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{simError}</span>
+            </div>
+          )}
+
+          {!simulation && !simError && (
+            <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4 text-xs text-slate-700" aria-live="polite">
+              Calculating live indoor PM2.5 and per-member inhalation impact...
             </div>
           )}
 
@@ -636,8 +632,8 @@ export function ImpactSimulatorPanel({
               </h3>
               {communitySummary && (
                 <span className="font-mono text-xs font-bold text-slate-700">
-                  {communitySummary.totalActionsLogged} actions ·{" "}
-                  {communitySummary.activeHouseholds} households
+                  {formatCountLabel(communitySummary.totalActionsLogged, "action")} ·{" "}
+                  {formatCountLabel(communitySummary.activeHouseholds, "household")}
                 </span>
               )}
             </div>

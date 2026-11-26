@@ -1,10 +1,12 @@
+import { INFRASTRUCTURE_CONFIG } from "@/config/server.config";
 import {
   getProfileById,
   listChatMessages,
   saveChatMessage,
 } from "@/db/repositories";
 import { answerQuestionDeterministically } from "@/domain";
-import { NotFoundError, sanitizeUserPromptInput } from "@/lib/security/sanitize";
+import { NotFoundError } from "@/errors";
+import { sanitizeUserPromptInput } from "@/server/security";
 import { getAirQualityReport } from "@/lib/services/air-quality";
 import {
   generateChatReplyWithGemini,
@@ -42,7 +44,10 @@ export async function handleChatTurn(
     standard: effectiveStandard,
   });
 
-  const history = await listChatMessages(profile.id, 10);
+  const history = await listChatMessages(
+    profile.id,
+    INFRASTRUCTURE_CONFIG.defaultChatServiceHistoryLimit
+  );
   const sanitized = sanitizeUserPromptInput(params.message);
 
   const deterministicFallback = answerQuestionDeterministically({

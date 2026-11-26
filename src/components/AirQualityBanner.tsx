@@ -14,15 +14,15 @@ import {
 } from "lucide-react";
 import type { AirQualityReport, PollutantKey } from "@/types/contracts";
 import {
+  POLLUTANT_META,
+  WHO_PM25_24H_GUIDELINE,
   formatNumber,
   formatObservedTime,
   getAqiVisualMeta,
   getInversionMeta,
   getSourceLabel,
   getStandardLabel,
-  POLLUTANT_META,
-  WHO_PM25_24H_GUIDELINE,
-} from "@/components/types";
+} from "@/utils";
 import { VentilationChart } from "@/components/VentilationChart";
 
 interface AirQualityBannerProps {

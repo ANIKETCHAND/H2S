@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "@/config/app.config";
 import type {
   ActionLogInput,
   ActionLogRecord,
@@ -8,12 +9,12 @@ import type {
   ChatResponse,
   CommunitySummary,
   GeneratedSmogPlan,
+  HealthStatus,
   HouseholdProfile,
   HouseholdProfileInput,
   ImpactSimulationInput,
   ImpactSimulationResult,
 } from "@/types/contracts";
-import type { HealthStatus } from "@/components/types";
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -46,6 +47,7 @@ async function parseErrorMessage(response: Response): Promise<string> {
 async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     ...init,
+    signal: init?.signal ?? AbortSignal.timeout(APP_CONFIG.timings.apiRequestTimeoutMs),
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),

@@ -23,11 +23,11 @@ import {
   POST as postRoutineGenerate,
 } from "@/app/api/routines/generate/route";
 import { resetDbClientForTests } from "@/db/client";
+import { clearAirQualityCachesForTests } from "@/lib/services/air-quality";
 import {
   chatRateLimiter,
   resetRateLimitersForTests,
-} from "@/lib/security/rate-limit";
-import { clearAirQualityCachesForTests } from "@/lib/services/air-quality";
+} from "@/server/security";
 
 function buildHourlyOpenMeteoMock() {
   const now = new Date();
@@ -172,9 +172,10 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     }
   });
 
-  it("GET /api/health returns database ok and capability flags", async () => {
+  it("GET /api/health returns database ok, X-Request-Id, and capability flags", async () => {
     const res = await getHealth();
     expect(res.status).toBe(200);
+    expect(res.headers.get("X-Request-Id")).toBeTruthy();
     const body = (await res.json()) as {
       ok: boolean;
       database: boolean;

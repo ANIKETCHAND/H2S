@@ -1,0 +1,217 @@
+import { getServerConfig } from "@/config/server.config";
+import { GAS_CONVERSION_25C } from "@/domain";
+import { logger } from "@/server/logging/logger";
+import type { PollutantMetrics } from "@/types/contracts";
+import { extractHourOfDay, formatHourLabel } from "@/utils/date";
+import { clampNonNegative, roundTo } from "@/utils/math";
+import { fetchOpenMeteoWeather, findCurrentHourIndex } from "./open-meteo.provider";
+import type {
+  CachedTelemetry,
+  GeocodedLocation,
+  HourlyTelemetrySlice,
+  OpenMeteoWeatherHourly,
+} from "./types";
+
+interface GooglePollutantEntry {
+  code?: string;
+  concentration?: {
+    value?: number;
+    units?: string;
+  };
+}
+
+function googleConcentrationToUgM3(
+  code: string,
+  value: number,
+  units: string | undefined
+): number {
+  const safeVal = clampNonNegative(value);
+  if (units === "PARTS_PER_MILLION") {
+    if (code === "co") return safeVal * GAS_CONVERSION_25C.coUgM3PerPpm;
+    return safeVal * 1000;
+  }
+  if (units === "PARTS_PER_BILLION") {
+    if (code === "no2") return safeVal * GAS_CONVERSION_25C.no2UgM3PerPpb;
+    if (code === "o3") return safeVal * GAS_CONVERSION_25C.o3UgM3PerPpb;
+    if (code === "so2") return safeVal * GAS_CONVERSION_25C.so2UgM3PerPpb;
+    if (code === "co") return (safeVal / 1000) * GAS_CONVERSION_25C.coUgM3PerPpm;
+  }
+  return safeVal;
+}
+
+function mapGooglePollutants(entries: GooglePollutantEntry[] | undefined): PollutantMetrics {
+  const metrics: PollutantMetrics = {
+    pm25: 0,
+    pm10: 0,
+    no2: 0,
+    o3: 0,
+    so2: 0,
+    co: 0,
+  };
+
+  for (const entry of entries ?? []) {
+    const code = (entry.code ?? "").toLowerCase();
+    const val = entry.concentration?.value;
+    if (typeof val !== "number" || !Number.isFinite(val)) continue;
+    const ugM3 = roundTo(
+      googleConcentrationToUgM3(code, val, entry.concentration?.units),
+      1
+    );
+
+    if (code === "pm25") metrics.pm25 = ugM3;
+    else if (code === "pm10") metrics.pm10 = ugM3;
+    else if (code === "no2") metrics.no2 = ugM3;
+    else if (code === "o3") metrics.o3 = ugM3;
+    else if (code === "so2") metrics.so2 = ugM3;
+    else if (code === "co") metrics.co = ugM3;
+  }
+
+  return metrics;
+}
+
+function extractWeatherValues(
+  weatherHourly: OpenMeteoWeatherHourly | null,
+  idx: number
+): Pick<HourlyTelemetrySlice, "temperatureC" | "windSpeedKmh" | "boundaryLayerHeightM"> {
+  const tempRaw = weatherHourly?.temperature_2m?.[idx];
+  const windRaw = weatherHourly?.wind_speed_10m?.[idx];
+  const blhRaw = weatherHourly?.boundary_layer_height?.[idx];
+  return {
+    temperatureC:
+      typeof tempRaw === "number" && Number.isFinite(tempRaw) ? tempRaw : undefined,
+    windSpeedKmh:
+      windRaw !== null && windRaw !== undefined
+        ? clampNonNegative(windRaw)
+        : undefined,
+    boundaryLayerHeightM:
+      blhRaw !== null && blhRaw !== undefined
+        ? clampNonNegative(blhRaw)
+        : undefined,
+  };
+}
+
+/**
+ * Fetches current and 24-hour forecast pollutant telemetry from Google Air Quality API
+ * enriched with Open-Meteo boundary-layer meteorology.
+ */
+export async function fetchGoogleAirQualityTelemetry(
+  loc: GeocodedLocation,
+  apiKey: string
+): Promise<CachedTelemetry | null> {
+  const { airQuality, urls } = getServerConfig();
+  try {
+    const now = new Date();
+    const end = new Date(now.getTime() + airQuality.forecastHours * 3600 * 1000);
+
+    const [currentRes, forecastRes, weatherHourly] = await Promise.all([
+      fetch(`${urls.googleAirQualityCurrent}?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          location: { latitude: loc.lat, longitude: loc.lon },
+          universalAqi: true,
+          extraComputations: [
+            "POLLUTANT_CONCENTRATION",
+            "DOMINANT_POLLUTANT_CONCENTRATION",
+          ],
+        }),
+        signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
+      }),
+      fetch(`${urls.googleAirQualityForecast}?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          location: { latitude: loc.lat, longitude: loc.lon },
+          period: {
+            startTime: now.toISOString(),
+            endTime: end.toISOString(),
+          },
+          pageSize: airQuality.forecastHours,
+          extraComputations: ["POLLUTANT_CONCENTRATION"],
+        }),
+        signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
+      }),
+      fetchOpenMeteoWeather(loc.lat, loc.lon),
+    ]);
+
+    if (!currentRes.ok) {
+      logger.warn(
+        "google-air-quality",
+        `Current conditions lookup failed with HTTP ${currentRes.status}`
+      );
+      return null;
+    }
+
+    const currentJson = (await currentRes.json()) as {
+      dateTime?: string;
+      pollutants?: GooglePollutantEntry[];
+    };
+    const currentPollutants = mapGooglePollutants(currentJson.pollutants);
+
+    const forecastJson = forecastRes.ok
+      ? ((await forecastRes.json()) as {
+          hourlyForecasts?: Array<{
+            dateTime?: string;
+            pollutants?: GooglePollutantEntry[];
+          }>;
+        })
+      : { hourlyForecasts: [] };
+
+    const rawForecasts = forecastJson.hourlyForecasts ?? [];
+    const weatherStartIdx = weatherHourly?.time
+      ? findCurrentHourIndex(
+          weatherHourly.time,
+          weatherHourly.utc_offset_seconds ?? 0
+        )
+      : 0;
+    const slices: HourlyTelemetrySlice[] = [];
+
+    if (rawForecasts.length > 0) {
+      for (
+        let idx = 0;
+        idx < Math.min(airQuality.forecastHours, rawForecasts.length);
+        idx += 1
+      ) {
+        const item = rawForecasts[idx];
+        const ts =
+          item?.dateTime ?? new Date(now.getTime() + idx * 3600_000).toISOString();
+        const pollutants =
+          idx === 0 && currentPollutants.pm25 > 0
+            ? currentPollutants
+            : mapGooglePollutants(item?.pollutants);
+        const hourOfDay = extractHourOfDay(ts, (now.getUTCHours() + idx) % 24);
+
+        slices.push({
+          timestampIso: ts,
+          hourLabel: formatHourLabel(ts, hourOfDay),
+          hourOfDay,
+          pollutants,
+          ...extractWeatherValues(weatherHourly, weatherStartIdx + idx),
+        });
+      }
+    } else {
+      const ts = currentJson.dateTime ?? now.toISOString();
+      const hourOfDay = extractHourOfDay(ts, now.getUTCHours());
+      slices.push({
+        timestampIso: ts,
+        hourLabel: formatHourLabel(ts, hourOfDay),
+        hourOfDay,
+        pollutants: currentPollutants,
+        ...extractWeatherValues(weatherHourly, weatherStartIdx),
+      });
+    }
+
+    return {
+      city: loc.city,
+      country: loc.country,
+      lat: loc.lat,
+      lon: loc.lon,
+      observedAtIso: currentJson.dateTime ?? now.toISOString(),
+      source: "google-air-quality",
+      slices,
+    };
+  } catch (error) {
+    logger.warn("google-air-quality", "Google Air Quality lookup failed", error);
+    return null;
+  }
+}

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { getServerConfig } from "@/config/server.config";
+import { RateLimitError } from "@/errors";
 
 export interface RateLimiterOptions {
   windowMs: number;
   maxRequests: number;
   name: string;
+  maxBuckets?: number;
 }
 
 export interface RateLimitResult {
@@ -13,28 +16,27 @@ export interface RateLimitResult {
 }
 
 /**
- * Sliding-window per-IP rate limiter for AI endpoints.
+ * Sliding-window per-IP rate limiter for AI and compute-intensive endpoints.
  */
 export class SlidingWindowRateLimiter {
   private readonly buckets = new Map<string, number[]>();
-  private readonly windowMs: number;
-  private readonly maxRequests: number;
+  private readonly resolveOptions: () => RateLimiterOptions;
   readonly name: string;
 
-  constructor(options: RateLimiterOptions) {
-    this.windowMs = options.windowMs;
-    this.maxRequests = options.maxRequests;
-    this.name = options.name;
+  constructor(options: RateLimiterOptions | (() => RateLimiterOptions)) {
+    this.resolveOptions = typeof options === "function" ? options : () => options;
+    this.name = this.resolveOptions().name;
   }
 
   check(key: string, nowMs = Date.now()): RateLimitResult {
-    const cutoff = nowMs - this.windowMs;
+    const { windowMs, maxRequests, maxBuckets = 1000 } = this.resolveOptions();
+    const cutoff = nowMs - windowMs;
     const existing = this.buckets.get(key) ?? [];
     const active = existing.filter((ts) => ts > cutoff);
 
-    if (active.length >= this.maxRequests) {
+    if (active.length >= maxRequests) {
       const oldest = active[0] ?? nowMs;
-      const retryAfterMs = Math.max(1000, oldest + this.windowMs - nowMs);
+      const retryAfterMs = Math.max(1000, oldest + windowMs - nowMs);
       this.buckets.set(key, active);
       return {
         allowed: false,
@@ -46,8 +48,7 @@ export class SlidingWindowRateLimiter {
     active.push(nowMs);
     this.buckets.set(key, active);
 
-    // Opportunistic cleanup so long-running processes stay bounded in memory
-    if (this.buckets.size > 1000) {
+    if (this.buckets.size > maxBuckets) {
       for (const [bucketKey, timestamps] of this.buckets.entries()) {
         const fresh = timestamps.filter((ts) => ts > cutoff);
         if (fresh.length === 0) {
@@ -60,7 +61,7 @@ export class SlidingWindowRateLimiter {
 
     return {
       allowed: true,
-      remaining: Math.max(0, this.maxRequests - active.length),
+      remaining: Math.max(0, maxRequests - active.length),
       retryAfterSeconds: 0,
     };
   }
@@ -74,16 +75,24 @@ export function createRateLimiter(options: RateLimiterOptions): SlidingWindowRat
   return new SlidingWindowRateLimiter(options);
 }
 
-export const planGenerationRateLimiter = createRateLimiter({
-  name: "routine-generate",
-  windowMs: 60_000,
-  maxRequests: 25,
+export const planGenerationRateLimiter = new SlidingWindowRateLimiter(() => {
+  const { rateLimits } = getServerConfig();
+  return {
+    name: "routine-generate",
+    windowMs: rateLimits.windowMs,
+    maxRequests: rateLimits.planMaxRequests,
+    maxBuckets: rateLimits.maxBuckets,
+  };
 });
 
-export const chatRateLimiter = createRateLimiter({
-  name: "chat",
-  windowMs: 60_000,
-  maxRequests: 35,
+export const chatRateLimiter = new SlidingWindowRateLimiter(() => {
+  const { rateLimits } = getServerConfig();
+  return {
+    name: "chat",
+    windowMs: rateLimits.windowMs,
+    maxRequests: rateLimits.chatMaxRequests,
+    maxBuckets: rateLimits.maxBuckets,
+  };
 });
 
 export function getClientIp(request: Request): string {
@@ -104,10 +113,11 @@ export function getClientIp(request: Request): string {
 }
 
 export function createRateLimitExceededResponse(retryAfterSeconds: number): NextResponse {
+  const err = new RateLimitError(retryAfterSeconds);
   return NextResponse.json(
     {
-      error: `Too many requests. Please wait ${retryAfterSeconds} seconds before trying again.`,
-      code: "RATE_LIMITED",
+      error: err.message,
+      code: err.code,
       retryAfterSeconds,
     },
     {

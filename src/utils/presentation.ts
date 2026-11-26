@@ -1,13 +1,14 @@
+import {
+  CIGARETTE_EQUIVALENT_CAVEAT,
+  WHO_2021_AQG,
+} from "@/domain/constants";
 import type {
   ActionCategory,
   AiMode,
   AirQualityDataSource,
-  AirQualityReport,
   AqiStandard,
   CommuteMode,
-  GeneratedSmogPlan,
   HomeType,
-  HouseholdProfile,
   InversionRisk,
   MaskType,
   MemberSensitivity,
@@ -15,14 +16,10 @@ import type {
   StoveType,
   VentilationType,
 } from "@/types/contracts";
+import { getStandardLabel } from "./format";
 
-export interface HealthStatus {
-  ok: boolean;
-  database: boolean;
-  aiConfigured: boolean;
-  mapsConfigured: boolean;
-  timestampIso: string;
-}
+export { CIGARETTE_EQUIVALENT_CAVEAT };
+export const WHO_PM25_24H_GUIDELINE = WHO_2021_AQG.pm25.guideline24hUgM3;
 
 export interface AqiVisualMeta {
   label: string;
@@ -32,17 +29,6 @@ export interface AqiVisualMeta {
   accentHex: string;
   severityLevel: "good" | "moderate" | "usg" | "unhealthy" | "very_unhealthy" | "hazardous";
 }
-
-export const QUICK_CITIES: readonly string[] = [
-  "New Delhi",
-  "Bengaluru",
-  "London",
-  "Salt Lake City",
-];
-
-export const WHO_PM25_24H_GUIDELINE = 15;
-export const CIGARETTE_EQUIVALENT_CAVEAT =
-  "Berkeley Earth epidemiological mortality-risk heuristic (~22 µg/m³ PM2.5/day ≈ 1 cigarette/day), not literal tobacco-smoke chemical equivalence.";
 
 export const SENSITIVITY_LABELS: Record<MemberSensitivity, string> = {
   infant_child: "Infant / Child",
@@ -105,17 +91,13 @@ export const POLLUTANT_META: Record<
   PollutantKey,
   { name: string; unit: string; who24h: string }
 > = {
-  pm25: { name: "PM2.5", unit: "µg/m³", who24h: "WHO 24h: 15" },
-  pm10: { name: "PM10", unit: "µg/m³", who24h: "WHO 24h: 45" },
-  no2: { name: "NO₂", unit: "µg/m³", who24h: "WHO 24h: 25" },
-  o3: { name: "O₃", unit: "µg/m³", who24h: "WHO 8h: 100" },
-  so2: { name: "SO₂", unit: "µg/m³", who24h: "WHO 24h: 40" },
-  co: { name: "CO", unit: "mg/m³", who24h: "WHO 24h: 4" },
+  pm25: { name: "PM2.5", unit: "µg/m³", who24h: `WHO 24h: ${WHO_2021_AQG.pm25.guideline24hUgM3}` },
+  pm10: { name: "PM10", unit: "µg/m³", who24h: `WHO 24h: ${WHO_2021_AQG.pm10.guideline24hUgM3}` },
+  no2: { name: "NO₂", unit: "µg/m³", who24h: `WHO 24h: ${WHO_2021_AQG.no2.guideline24hUgM3}` },
+  o3: { name: "O₃", unit: "µg/m³", who24h: `WHO 8h: ${WHO_2021_AQG.o3.guideline8hPeakUgM3}` },
+  so2: { name: "SO₂", unit: "µg/m³", who24h: `WHO 24h: ${WHO_2021_AQG.so2.guideline24hUgM3}` },
+  co: { name: "CO", unit: "mg/m³", who24h: `WHO 24h: ${WHO_2021_AQG.co.guideline24hMgM3}` },
 };
-
-export function getStandardLabel(standard: AqiStandard): string {
-  return standard === "US_EPA" ? "US EPA 2024" : "India CPCB NAQI";
-}
 
 export function getSourceLabel(source: AirQualityDataSource): {
   label: string;
@@ -159,7 +141,7 @@ export function getAiModeBadge(mode: AiMode | undefined): {
 export function getAqiVisualMeta(
   aqi: number,
   standard: AqiStandard,
-  category: string,
+  category: string
 ): AqiVisualMeta {
   const standardLabel = getStandardLabel(standard);
 
@@ -224,7 +206,6 @@ export function getAqiVisualMeta(
     };
   }
 
-  // US EPA 2024 breakpoints
   if (aqi <= 50) {
     return {
       label: category,
@@ -311,51 +292,4 @@ export function getInversionMeta(risk: InversionRisk): {
         classes: "bg-rose-50 text-rose-950 border-rose-800",
       };
   }
-}
-
-export function formatNumber(value: number, decimals = 1): string {
-  if (!Number.isFinite(value)) return "0";
-  return value.toFixed(decimals);
-}
-
-export function formatObservedTime(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export function buildCommunityBulletin(
-  report: AirQualityReport,
-  profile: HouseholdProfile,
-  plan: GeneratedSmogPlan,
-): string {
-  const standardText = getStandardLabel(report.standard);
-  const topSteps = plan.routineSteps
-    .slice(0, 3)
-    .map((step, idx) => `${idx + 1}. [${step.timeWindow}] ${step.title}: ${step.action}`)
-    .join("\n");
-
-  return [
-    `VAYUGUARD NEIGHBORHOOD / RWA & SCHOOL SMOG ADVISORY — ${report.city.toUpperCase()}, ${report.country.toUpperCase()}`,
-    `Status: AQI ${report.aqi} (${report.category}, ${standardText}) | PM2.5: ${formatNumber(report.pollutants.pm25, 1)} µg/m³ (${formatNumber(report.pollutants.pm25 / WHO_PM25_24H_GUIDELINE, 1)}x WHO 24h limit)`,
-    `Winter Inversion Risk: ${report.inversionRisk.toUpperCase()} — ${report.inversionReason}`,
-    `Best Clean-Air Ventilation Window: ${report.bestVentilationWindow}`,
-    "",
-    "RECOMMENDED COMMUNITY PROTOCOL TODAY:",
-    topSteps,
-    "",
-    `PROTECTING VULNERABLE NEIGHBORS (${profile.members.length}-member household benchmark):`,
-    `- Keep indoor spaces combustion-free (zero incense, candles, or open trash/leaf burning).`,
-    `- Use kitchen exhaust hoods during cooking and seal peak-inversion window gaps.`,
-    `- Wear snug N95/KN95 masks outdoors when PM2.5 exceeds 35 µg/m³.`,
-    "",
-    "100-HOME NEIGHBORHOOD SCALING IMPACT:",
-    `- Collective CO2e avoided: ${formatNumber(plan.directImpact.community100HomesCo2eKg, 1)} kg CO2e/week`,
-    `- Collective PM2.5 emissions avoided: ${formatNumber(plan.directImpact.community100HomesPm25SavedG, 1)} g PM2.5/week`,
-  ].join("\n");
 }

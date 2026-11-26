@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { APP_CONFIG } from "@/config/app.config";
 import type {
   ActionLogInput,
   AirQualityReport,
@@ -8,10 +9,12 @@ import type {
   ChatMessageRecord,
   CommunitySummary,
   GeneratedSmogPlan,
+  HealthStatus,
   HouseholdProfile,
   HouseholdProfileInput,
   PromptTelemetry,
 } from "@/types/contracts";
+import { getErrorMessage } from "@/utils";
 import {
   ApiClientError,
   createProfile,
@@ -27,7 +30,6 @@ import {
   sendChatMessage,
   updateProfile,
 } from "@/components/api";
-import type { HealthStatus } from "@/components/types";
 import { TopUtilityBar } from "@/components/TopUtilityBar";
 import { AirQualityBanner } from "@/components/AirQualityBanner";
 import { ProfileManager } from "@/components/ProfileManager";
@@ -37,11 +39,11 @@ import { SmogCopilotChat } from "@/components/SmogCopilotChat";
 
 export function VayuGuardDashboard() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [standard, setStandard] = useState<AqiStandard>("US_EPA");
+  const [standard, setStandard] = useState<AqiStandard>(APP_CONFIG.defaultStandard);
   const [highContrast, setHighContrast] = useState<boolean>(false);
   const [seniorMode, setSeniorMode] = useState<boolean>(false);
 
-  const [currentCity, setCurrentCity] = useState<string>("New Delhi");
+  const [currentCity, setCurrentCity] = useState<string>(APP_CONFIG.defaultCity);
   const [report, setReport] = useState<AirQualityReport | null>(null);
   const [isLoadingCity, setIsLoadingCity] = useState<boolean>(true);
   const [cityError, setCityError] = useState<string | null>(null);
@@ -66,11 +68,14 @@ export function VayuGuardDashboard() {
   const [isSendingChat, setIsSendingChat] = useState<boolean>(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
+  const airQualityReqIdRef = useRef<number>(0);
+
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
 
   const loadAirQualityForCity = useCallback(
     async (cityName: string, targetStandard: AqiStandard) => {
+      const reqId = ++airQualityReqIdRef.current;
       setIsLoadingCity(true);
       setCityError(null);
       try {
@@ -78,16 +83,20 @@ export function VayuGuardDashboard() {
           city: cityName,
           standard: targetStandard,
         });
+        if (reqId !== airQualityReqIdRef.current) return;
         setReport(nextReport);
         setCurrentCity(nextReport.city);
       } catch (err) {
+        if (reqId !== airQualityReqIdRef.current) return;
         const message =
           err instanceof ApiClientError
             ? err.message
             : "Unable to load air quality data for that city.";
         setCityError(message);
       } finally {
-        setIsLoadingCity(false);
+        if (reqId === airQualityReqIdRef.current) {
+          setIsLoadingCity(false);
+        }
       }
     },
     [],
@@ -95,6 +104,7 @@ export function VayuGuardDashboard() {
 
   const loadAirQualityForCoords = useCallback(
     async (lat: number, lon: number, targetStandard: AqiStandard) => {
+      const reqId = ++airQualityReqIdRef.current;
       setIsLoadingCity(true);
       setCityError(null);
       try {
@@ -103,16 +113,20 @@ export function VayuGuardDashboard() {
           lon,
           standard: targetStandard,
         });
+        if (reqId !== airQualityReqIdRef.current) return;
         setReport(nextReport);
         setCurrentCity(nextReport.city);
       } catch (err) {
+        if (reqId !== airQualityReqIdRef.current) return;
         const message =
           err instanceof ApiClientError
             ? err.message
             : "Unable to load air quality data for your coordinates.";
         setCityError(message);
       } finally {
-        setIsLoadingCity(false);
+        if (reqId === airQualityReqIdRef.current) {
+          setIsLoadingCity(false);
+        }
       }
     },
     [],
@@ -134,15 +148,15 @@ export function VayuGuardDashboard() {
         setHealth(healthResult.value);
       }
 
-      let initialCity = "New Delhi";
-      let initialStandard: AqiStandard = "US_EPA";
+      let initialCity: string = APP_CONFIG.defaultCity;
+      let initialStandard: AqiStandard = APP_CONFIG.defaultStandard;
 
       if (profilesResult.status === "fulfilled") {
         const list = profilesResult.value;
         setProfiles(list);
         let savedId: string | null = null;
         try {
-          savedId = window.localStorage.getItem("vayuguard_active_profile_id");
+          savedId = window.localStorage.getItem(APP_CONFIG.storageKeys.activeProfileId);
         } catch {
           savedId = null;
         }
@@ -217,7 +231,7 @@ export function VayuGuardDashboard() {
           "Location access was denied or unavailable. Please search a city by name.",
         );
       },
-      { timeout: 6000 },
+      { timeout: APP_CONFIG.timings.geolocationTimeoutMs },
     );
   };
 
@@ -235,9 +249,9 @@ export function VayuGuardDashboard() {
     setActiveProfileId(id);
     try {
       if (id) {
-        window.localStorage.setItem("vayuguard_active_profile_id", id);
+        window.localStorage.setItem(APP_CONFIG.storageKeys.activeProfileId, id);
       } else {
-        window.localStorage.removeItem("vayuguard_active_profile_id");
+        window.localStorage.removeItem(APP_CONFIG.storageKeys.activeProfileId);
       }
     } catch {
       // Ignore storage access errors in restricted browsers
@@ -265,9 +279,7 @@ export function VayuGuardDashboard() {
       setChatMessages([]);
       return true;
     } catch (err) {
-      setProfileError(
-        err instanceof Error ? err.message : "Failed to save new profile.",
-      );
+      setProfileError(getErrorMessage(err, "Failed to save new profile."));
       return false;
     } finally {
       setIsSavingProfile(false);
@@ -285,9 +297,7 @@ export function VayuGuardDashboard() {
       setProfiles((prev) => prev.map((p) => (p.id === id ? updated : p)));
       return true;
     } catch (err) {
-      setProfileError(
-        err instanceof Error ? err.message : "Failed to update profile.",
-      );
+      setProfileError(getErrorMessage(err, "Failed to update profile."));
       return false;
     } finally {
       setIsSavingProfile(false);
@@ -306,9 +316,7 @@ export function VayuGuardDashboard() {
         return remaining;
       });
     } catch (err) {
-      setProfileError(
-        err instanceof Error ? err.message : "Failed to delete profile.",
-      );
+      setProfileError(getErrorMessage(err, "Failed to delete profile."));
     }
   };
 
@@ -327,9 +335,7 @@ export function VayuGuardDashboard() {
       setPlan(res.plan);
       setReport(res.airQuality);
     } catch (err) {
-      setPlanError(
-        err instanceof Error ? err.message : "Failed to generate smog plan.",
-      );
+      setPlanError(getErrorMessage(err, "Failed to generate smog plan."));
     } finally {
       setIsGeneratingPlan(false);
     }
@@ -343,9 +349,7 @@ export function VayuGuardDashboard() {
       setCommunitySummary(res.summary);
       return true;
     } catch (err) {
-      setLogError(
-        err instanceof Error ? err.message : "Failed to log action.",
-      );
+      setLogError(getErrorMessage(err, "Failed to log action."));
       return false;
     } finally {
       setIsLoggingAction(false);
@@ -358,9 +362,7 @@ export function VayuGuardDashboard() {
       const res = await deleteCommunityLog(id);
       setCommunitySummary(res.summary);
     } catch (err) {
-      setLogError(
-        err instanceof Error ? err.message : "Failed to delete log entry.",
-      );
+      setLogError(getErrorMessage(err, "Failed to delete log entry."));
     }
   };
 
@@ -378,9 +380,7 @@ export function VayuGuardDashboard() {
       setChatFollowUps(res.suggestedFollowUps);
       setChatTelemetry(res.telemetry);
     } catch (err) {
-      setChatError(
-        err instanceof Error ? err.message : "Unable to reach VayuGuard assistant.",
-      );
+      setChatError(getErrorMessage(err, "Unable to reach VayuGuard assistant."));
     } finally {
       setIsSendingChat(false);
     }
@@ -447,7 +447,7 @@ export function VayuGuardDashboard() {
 
         <ImpactSimulatorPanel
           profile={activeProfile}
-          ambientPm25={report?.pollutants.pm25 ?? 65}
+          ambientPm25={report ? report.pollutants.pm25 : null}
           communitySummary={communitySummary}
           isLogging={isLoggingAction}
           logError={logError}

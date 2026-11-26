@@ -51,13 +51,13 @@ Large language models should **personalize, explain, and synthesize**—not inve
 └───────────────────────────────────┬───────────────────────────────────────┘
                                     │ Zod-validated JSON APIs (src/app/api/*)
 ┌───────────────────────────────────▼───────────────────────────────────────┐
-│ Application & Security Services (src/lib/**)                              │
-│  • air-quality.ts: Google Air Quality/Maps OR zero-key Open-Meteo +       │
-│    15-min rounded lat/lon TTL cache + deterministic seasonal fallback     │
+│ Application, Provider & Security Layer (src/lib/**, src/server/**)        │
+│  • air-quality.ts + src/server/providers/air-quality/: Google AQ/Maps OR  │
+│    zero-key Open-Meteo + 15-min lat/lon TTL cache + seasonal fallback     │
 │  • gemini.ts / plan-service.ts / chat-service.ts: @google/genai           │
 │    (gemini-3.1-flash-lite + cascade) JSON schema + deterministic fallback │
-│  • security/: Sliding-window rate limiter (429 + Retry-After),            │
-│    prompt-injection delimiter/sanitizer, safe error serialization         │
+│  • src/server/security/ + src/errors/ + src/server/http/: rate limiter    │
+│    (429 + Retry-After), injection sanitizer, secret redaction, API wrapper│
 └───────────────┬───────────────────────────────────────────┬───────────────┘
                 │                                           │
 ┌───────────────▼────────────────────┐   ┌──────────────────▼───────────────┐
@@ -91,7 +91,7 @@ Large language models should **personalize, explain, and synthesize**—not inve
 
 - **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and strict `Permissions-Policy`.
 - **Input Validation & AI Abuse Controls:** All API payloads are validated with strict `zod` schemas (`src/types/contracts.ts`); AI endpoints enforce a sliding-window per-IP rate limiter (`429` + `Retry-After`) and prompt-injection delimiting/control-character sanitization; error responses never expose stack traces or API keys.
-- **Server-Only Secrets (`src/lib/env.ts`):** Guards against client-side import; `.env` and `*.db` files are gitignored and audited by `scripts/check-repo.mjs`.
+- **Server-Only Secrets (`src/config/env.ts`):** Guards against client-side import; `.env` and `*.db` files are gitignored and audited by `scripts/check-repo.mjs`.
 - **WCAG 2.1 AA Accessibility:** Skip-to-main link, single `<h1>`, semantic landmarks, `:focus-visible` outlines, color + icon + text status pairing (never color-alone), `aria-live="polite"` chat updates, SVG chart paired with a toggleable HTML table, **High-Contrast Mode**, **Simple Senior Mode**, and automated `@axe-core/playwright` (`AxeBuilder`) verification asserting 0 serious/critical violations.
 
 ---

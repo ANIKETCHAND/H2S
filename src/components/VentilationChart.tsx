@@ -4,11 +4,11 @@ import React, { useMemo, useState } from "react";
 import { Table2, Wind } from "lucide-react";
 import type { AqiStandard, HourlyForecastPoint } from "@/types/contracts";
 import {
+  WHO_PM25_24H_GUIDELINE,
   formatNumber,
   getInversionMeta,
   getStandardLabel,
-  WHO_PM25_24H_GUIDELINE,
-} from "@/components/types";
+} from "@/utils";
 
 interface VentilationChartProps {
   hourlyForecast: HourlyForecastPoint[];
