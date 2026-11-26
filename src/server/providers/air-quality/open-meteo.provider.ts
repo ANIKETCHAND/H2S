@@ -1,61 +1,17 @@
 import { getServerConfig } from "@/config/server.config";
-import { logger } from "@/server/logging/logger";
+import {
+  findCurrentHourIndex,
+  getWeatherTelemetry,
+  type HourlyWeatherSlice,
+} from "@/server/providers/weather";
 import type { PollutantMetrics } from "@/types/contracts";
 import { extractHourOfDay, formatHourLabel } from "@/utils/date";
 import { clampNonNegative, roundTo } from "@/utils/math";
-import type {
-  CachedTelemetry,
-  GeocodedLocation,
-  HourlyTelemetrySlice,
-  OpenMeteoWeatherHourly,
-} from "./types";
-
-export function findCurrentHourIndex(times: string[], utcOffsetSeconds: number): number {
-  if (times.length === 0) return 0;
-  const localNowMs = Date.now() + utcOffsetSeconds * 1000;
-  const localHourPrefix = new Date(localNowMs).toISOString().slice(0, 13);
-  const exactIdx = times.findIndex((t) => t.startsWith(localHourPrefix));
-  return exactIdx >= 0 ? exactIdx : 0;
-}
+import type { CachedTelemetry, GeocodedLocation, HourlyTelemetrySlice } from "./types";
 
 /**
- * Fetches hourly boundary-layer meteorology (temperature, wind speed, mixing height)
- * from Open-Meteo Forecast API.
- */
-export async function fetchOpenMeteoWeather(
-  lat: number,
-  lon: number
-): Promise<OpenMeteoWeatherHourly | null> {
-  const { airQuality, urls } = getServerConfig();
-  const weatherUrl = `${urls.openMeteoWeather}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,boundary_layer_height&timezone=auto&forecast_days=${airQuality.forecastDays}`;
-
-  try {
-    const res = await fetch(weatherUrl, {
-      signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
-    });
-    if (!res.ok) {
-      logger.warn("open-meteo-weather", `HTTP ${res.status} fetching weather`);
-      return null;
-    }
-    const data = (await res.json()) as {
-      utc_offset_seconds?: number;
-      hourly?: OpenMeteoWeatherHourly;
-    };
-    if (!data.hourly) {
-      return null;
-    }
-    return {
-      ...data.hourly,
-      utc_offset_seconds: data.utc_offset_seconds,
-    };
-  } catch (error) {
-    logger.warn("open-meteo-weather", "Failed to fetch weather meteorology", error);
-    return null;
-  }
-}
-
-/**
- * Fetches hourly air quality concentrations and boundary-layer meteorology from Open-Meteo.
+ * Fetches hourly air quality concentrations and atmospheric weather telemetry
+ * from Open-Meteo (and unified Weather provider).
  */
 export async function fetchOpenMeteoTelemetry(
   loc: GeocodedLocation
@@ -63,9 +19,9 @@ export async function fetchOpenMeteoTelemetry(
   const { airQuality, urls } = getServerConfig();
   const aqUrl = `${urls.openMeteoAirQuality}?latitude=${loc.lat}&longitude=${loc.lon}&hourly=pm2_5,pm10,nitrogen_dioxide,ozone,sulphur_dioxide,carbon_monoxide,us_aqi,european_aqi&timezone=auto&forecast_days=${airQuality.forecastDays}`;
 
-  const [aqRes, weatherHourly] = await Promise.all([
+  const [aqRes, weatherBundle] = await Promise.all([
     fetch(aqUrl, { signal: AbortSignal.timeout(airQuality.fetchTimeoutMs) }),
-    fetchOpenMeteoWeather(loc.lat, loc.lon),
+    getWeatherTelemetry(loc.lat, loc.lon),
   ]);
 
   if (!aqRes.ok) {
@@ -85,28 +41,10 @@ export async function fetchOpenMeteoTelemetry(
     };
   };
 
-  const weatherByTime = new Map<
-    string,
-    { temp?: number; wind?: number; blh?: number }
-  >();
-  const weatherTimes = weatherHourly?.time ?? [];
-  for (let k = 0; k < weatherTimes.length; k += 1) {
-    const wt = weatherTimes[k];
-    if (!wt) continue;
-    const tVal = weatherHourly?.temperature_2m?.[k];
-    const wVal = weatherHourly?.wind_speed_10m?.[k];
-    const bVal = weatherHourly?.boundary_layer_height?.[k];
-    weatherByTime.set(wt, {
-      temp: typeof tVal === "number" && Number.isFinite(tVal) ? tVal : undefined,
-      wind:
-        typeof wVal === "number" && Number.isFinite(wVal)
-          ? Math.max(0, wVal)
-          : undefined,
-      blh:
-        typeof bVal === "number" && Number.isFinite(bVal)
-          ? Math.max(0, bVal)
-          : undefined,
-    });
+  const weatherByTime = new Map<string, HourlyWeatherSlice>();
+  for (const slice of weatherBundle.hourly) {
+    weatherByTime.set(slice.timestampIso, slice);
+    weatherByTime.set(slice.timestampIso.slice(0, 13), slice);
   }
 
   const times = aqJson.hourly?.time ?? [];
@@ -130,16 +68,22 @@ export async function fetchOpenMeteoTelemetry(
       co: roundTo(clampNonNegative(aqJson.hourly?.carbon_monoxide?.[i]), 1),
     };
 
-    const weatherSlice = weatherByTime.get(rawTime);
+    const weatherSlice =
+      weatherByTime.get(rawTime) ??
+      weatherByTime.get(rawTime.slice(0, 13)) ??
+      weatherBundle.hourly[i - startIndex];
 
     slices.push({
       timestampIso: rawTime,
       hourLabel: formatHourLabel(rawTime, hourOfDay),
       hourOfDay,
       pollutants,
-      temperatureC: weatherSlice?.temp,
-      windSpeedKmh: weatherSlice?.wind,
-      boundaryLayerHeightM: weatherSlice?.blh,
+      temperatureC: weatherSlice?.temperatureC,
+      windSpeedKmh: weatherSlice?.windSpeedKmh,
+      boundaryLayerHeightM: weatherSlice?.boundaryLayerHeightM,
+      humidityPct: weatherSlice?.humidityPct,
+      windDirectionDeg: weatherSlice?.windDirectionDeg,
+      conditionText: weatherSlice?.conditionText,
     });
   }
 
@@ -150,6 +94,7 @@ export async function fetchOpenMeteoTelemetry(
     lon: loc.lon,
     observedAtIso: new Date().toISOString(),
     source: "open-meteo",
+    weather: weatherBundle.current,
     slices,
   };
 }

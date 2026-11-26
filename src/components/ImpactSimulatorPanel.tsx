@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -8,6 +8,7 @@ import {
   Info,
   PlusCircle,
   Sliders,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
@@ -33,17 +34,7 @@ import {
 } from "@/utils";
 import { simulateImpact } from "@/components/api";
 
-interface ImpactSimulatorPanelProps {
-  profile: HouseholdProfile | null;
-  ambientPm25: number | null;
-  communitySummary: CommunitySummary | null;
-  isLogging: boolean;
-  logError: string | null;
-  onLogAction: (input: ActionLogInput) => Promise<boolean>;
-  onDeleteLog: (id: string) => Promise<void>;
-}
-
-interface SimulatorControls {
+export interface SimulatorControls {
   maskType: MaskType;
   enableHepaPurifier: boolean;
   enableCorsiRosenthal: boolean;
@@ -53,6 +44,76 @@ interface SimulatorControls {
   shiftCommuteToTransitOrEv: boolean;
   switchToInductionCooking: boolean;
   commuteDaysPerWeek: number;
+}
+
+export interface SimulatorPresetRequest {
+  nonce: number;
+  label: string;
+  patch: Partial<SimulatorControls>;
+}
+
+const SCENARIO_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  summary: string;
+  patch: Partial<SimulatorControls>;
+}> = [
+  {
+    id: "peak-lockdown",
+    label: "Peak Inversion Lockdown",
+    summary: "Seal windows + HEPA + Corsi-Rosenthal + N95/KN95",
+    patch: {
+      maskType: "n95_kn95",
+      enableHepaPurifier: true,
+      enableCorsiRosenthal: true,
+      sealWindowsDuringPeak: true,
+      useExhaustHoodWhenCooking: true,
+      eliminateIncenseAndCandles: true,
+      shiftCommuteToTransitOrEv: false,
+      switchToInductionCooking: false,
+    },
+  },
+  {
+    id: "diy-corsi",
+    label: "DIY Corsi-Rosenthal",
+    summary: "Low-cost MERV-13 DIY cube + sealed windows + N95",
+    patch: {
+      maskType: "n95_kn95",
+      enableHepaPurifier: false,
+      enableCorsiRosenthal: true,
+      sealWindowsDuringPeak: true,
+      useExhaustHoodWhenCooking: true,
+      eliminateIncenseAndCandles: true,
+      shiftCommuteToTransitOrEv: false,
+      switchToInductionCooking: false,
+    },
+  },
+  {
+    id: "clean-commute-induction",
+    label: "Clean Commute + Induction",
+    summary: "Transit/EV shift + electric induction + DIY filtration",
+    patch: {
+      maskType: "n95_kn95",
+      enableHepaPurifier: false,
+      enableCorsiRosenthal: true,
+      sealWindowsDuringPeak: true,
+      useExhaustHoodWhenCooking: true,
+      eliminateIncenseAndCandles: true,
+      shiftCommuteToTransitOrEv: true,
+      switchToInductionCooking: true,
+    },
+  },
+];
+
+interface ImpactSimulatorPanelProps {
+  profile: HouseholdProfile | null;
+  ambientPm25: number | null;
+  communitySummary: CommunitySummary | null;
+  isLogging: boolean;
+  logError: string | null;
+  externalPresetRequest?: SimulatorPresetRequest | null;
+  onLogAction: (input: ActionLogInput) => Promise<boolean>;
+  onDeleteLog: (id: string) => Promise<void>;
 }
 
 function buildControlsForProfile(profile: HouseholdProfile | null): SimulatorControls {
@@ -72,23 +133,39 @@ export function ImpactSimulatorPanel({
   communitySummary,
   isLogging,
   logError,
+  externalPresetRequest = null,
   onLogAction,
   onDeleteLog,
 }: ImpactSimulatorPanelProps) {
   const [controlsByProfile, setControlsByProfile] = useState<
     Record<string, SimulatorControls>
   >({});
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [simulation, setSimulation] = useState<ImpactSimulationResult | null>(null);
   const [simError, setSimError] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
   const [justLoggedMessage, setJustLoggedMessage] = useState<string | null>(null);
   const justLoggedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [lastExternalNonce, setLastExternalNonce] = useState<number>(0);
+  const commuteDaysId = useId();
 
   const profileKey = profile?.id ?? "__default__";
   const controls = useMemo(
     () => controlsByProfile[profileKey] ?? buildControlsForProfile(profile),
-    [controlsByProfile, profileKey, profile]
+    [controlsByProfile, profileKey, profile],
   );
+
+  if (externalPresetRequest && externalPresetRequest.nonce !== lastExternalNonce) {
+    setLastExternalNonce(externalPresetRequest.nonce);
+    setActivePresetId(null);
+    setControlsByProfile((prev) => {
+      const current = prev[profileKey] ?? buildControlsForProfile(profile);
+      return {
+        ...prev,
+        [profileKey]: { ...current, ...externalPresetRequest.patch },
+      };
+    });
+  }
 
   const updateControls = (
     updater: (prev: SimulatorControls) => SimulatorControls,
@@ -142,8 +219,16 @@ export function ImpactSimulatorPanel({
     };
   }, [profile, ambientPm25, controls]);
 
-  const toggleControl = (key: keyof Omit<SimulatorControls, "maskType" | "commuteDaysPerWeek">) => {
+  const toggleControl = (
+    key: keyof Omit<SimulatorControls, "maskType" | "commuteDaysPerWeek">,
+  ) => {
+    setActivePresetId(null);
     updateControls((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const applyScenarioPreset = (preset: (typeof SCENARIO_PRESETS)[number]) => {
+    setActivePresetId(preset.id);
+    updateControls((prev) => ({ ...prev, ...preset.patch }));
   };
 
   const handleLogCurrentChoices = async (
@@ -220,22 +305,63 @@ export function ImpactSimulatorPanel({
 
   return (
     <section
+      id="impact-simulator-section"
       aria-labelledby="impact-simulator-heading"
       className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="border-b border-slate-200 pb-4">
-        <h2
-          id="impact-simulator-heading"
-          className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2
+              id="impact-simulator-heading"
+              className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
+            >
+              <Sliders className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
+              Interactive Direct Impact Simulator &amp; Community Tracker
+            </h2>
+            <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
+              Choose a scenario preset or toggle protections to quantify indoor PM2.5
+              reduction, per-member µg dose avoided (EPA Exposure Factors Handbook),
+              emissions saved, and log choices to SQLite.
+            </p>
+          </div>
+          {externalPresetRequest && (
+            <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-900">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Testing: {externalPresetRequest.label}
+            </span>
+          )}
+        </div>
+
+        {/* One-Click Scenario Preset Chips */}
+        <div
+          role="group"
+          aria-label="Impact simulator scenario presets"
+          className="mt-3 flex flex-wrap items-center gap-2"
         >
-          <Sliders className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
-          Interactive Direct Impact Simulator &amp; Community Tracker
-        </h2>
-        <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-          Toggle real-world protections to quantify indoor PM2.5 reduction, per-member
-          µg dose avoided (EPA Exposure Factors Handbook), emissions saved, and log
-          committed choices to the database.
-        </p>
+          <span className="vg-muted-text text-xs font-bold text-slate-700">
+            Quick scenarios:
+          </span>
+          {SCENARIO_PRESETS.map((preset) => {
+            const isSelected = activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={isSelected}
+                title={preset.summary}
+                onClick={() => applyScenarioPreset(preset)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                  isSelected
+                    ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
+                    : "border-slate-400 bg-slate-50 text-slate-900 hover:bg-blue-50 hover:text-[#0B4F9C]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -260,9 +386,10 @@ export function ImpactSimulatorPanel({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() =>
-                      updateControls((prev) => ({ ...prev, maskType: maskKey }))
-                    }
+                    onClick={() => {
+                      setActivePresetId(null);
+                      updateControls((prev) => ({ ...prev, maskType: maskKey }));
+                    }}
                     className={`rounded-lg border p-2 text-left transition ${
                       isSelected
                         ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
@@ -330,24 +457,25 @@ export function ImpactSimulatorPanel({
             {/* Commute Days Slider */}
             <div className="mt-4 border-t border-slate-300 pt-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                <label htmlFor="commute-days-range">Commute Days per Week</label>
+                <label htmlFor={commuteDaysId}>Commute Days per Week</label>
                 <span className="font-mono text-sm text-[#0B4F9C]">
                   {formatCountLabel(controls.commuteDaysPerWeek, "day")}/wk
                 </span>
               </div>
               <input
-                id="commute-days-range"
+                id={commuteDaysId}
                 type="range"
                 min={0}
                 max={7}
                 step={1}
                 value={controls.commuteDaysPerWeek}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setActivePresetId(null);
                   updateControls((prev) => ({
                     ...prev,
                     commuteDaysPerWeek: Number(e.target.value),
-                  }))
-                }
+                  }));
+                }}
                 className="mt-1.5 w-full accent-[#0B4F9C]"
               />
             </div>
@@ -367,7 +495,10 @@ export function ImpactSimulatorPanel({
           )}
 
           {!simulation && !simError && (
-            <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4 text-xs text-slate-700" aria-live="polite">
+            <div
+              className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4 text-xs text-slate-700"
+              aria-live="polite"
+            >
               Calculating live indoor PM2.5 and per-member inhalation impact...
             </div>
           )}
@@ -380,7 +511,7 @@ export function ImpactSimulatorPanel({
                   <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
                     Simulated Daily Exposure &amp; Emissions Impact
                   </h3>
-                  <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-900">
+                  <span className="vg-badge rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-900">
                     -{formatNumber(simulation.indoorReductionPct, 0)}% Indoor PM2.5
                     {isSimulating ? " · Updating" : ""}
                   </span>
@@ -401,7 +532,12 @@ export function ImpactSimulatorPanel({
                         style={{
                           width: `${Math.min(
                             100,
-                            Math.max(8, (simulation.indoorPm25BaselineUgM3 / Math.max(20, simulation.indoorPm25BaselineUgM3)) * 100),
+                            Math.max(
+                              8,
+                              (simulation.indoorPm25BaselineUgM3 /
+                                Math.max(20, simulation.indoorPm25BaselineUgM3)) *
+                                100,
+                            ),
                           )}%`,
                         }}
                       />
@@ -437,7 +573,7 @@ export function ImpactSimulatorPanel({
 
                 {/* 4 Quantitative Impact Cards */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       Dose Avoided
                     </div>
@@ -447,7 +583,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">PM2.5 / day</div>
                   </div>
 
-                  <div className="rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       Cigarette Equiv.
                     </div>
@@ -457,7 +593,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">cigs / day avoided</div>
                   </div>
 
-                  <div className="rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       CO2e Saved
                     </div>
@@ -467,7 +603,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">weekly footprint</div>
                   </div>
 
-                  <div className="rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       100-Home Scale
                     </div>
@@ -481,7 +617,7 @@ export function ImpactSimulatorPanel({
                 </div>
 
                 {/* Berkeley Earth Explicit Scientific Caveat */}
-                <p className="mt-3 flex items-start gap-1.5 rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-800">
+                <p className="vg-subcard mt-3 flex items-start gap-1.5 rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-800">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
                   <span>{CIGARETTE_EQUIVALENT_CAVEAT}</span>
                 </p>
@@ -641,25 +777,25 @@ export function ImpactSimulatorPanel({
             {communitySummary ? (
               <>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
                     <span className="block text-slate-700">Total Dose Avoided</span>
                     <span className="font-mono text-sm font-extrabold text-slate-900">
                       {formatNumber(communitySummary.totalPm25DoseSavedUg, 0)} µg
                     </span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
                     <span className="block text-slate-700">Total CO2e Saved</span>
                     <span className="font-mono text-sm font-extrabold text-emerald-900">
                       {formatNumber(communitySummary.totalCo2eSavedKg, 1)} kg
                     </span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
                     <span className="block text-slate-700">Cigarette Equiv.</span>
                     <span className="font-mono text-sm font-extrabold text-slate-900">
                       {formatNumber(communitySummary.cigaretteEquivalentsAvoided, 1)}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
                     <span className="block text-slate-700">100-Home Projection</span>
                     <span className="font-mono text-sm font-extrabold text-[#0B4F9C]">
                       {formatNumber(communitySummary.projected100HomesCo2eKg, 0)} kg

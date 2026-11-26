@@ -20,6 +20,12 @@ export const EXTERNAL_API_URLS = {
   googleGeocoding: "https://maps.googleapis.com/maps/api/geocode/json",
   googleAirQualityCurrent: "https://airquality.googleapis.com/v1/currentConditions:lookup",
   googleAirQualityForecast: "https://airquality.googleapis.com/v1/forecast:lookup",
+  googleAirQualityHeatmapTiles: "https://airquality.googleapis.com/v1/mapTypes",
+  googleWeatherCurrent: "https://weather.googleapis.com/v1/currentConditions:lookup",
+  googleWeatherHourly: "https://weather.googleapis.com/v1/forecast/hours:lookup",
+  googleOAuthAuthorize: "https://accounts.google.com/o/oauth2/v2/auth",
+  googleOAuthToken: "https://oauth2.googleapis.com/token",
+  googleOAuthUserInfo: "https://openidconnect.googleapis.com/v1/userinfo",
   openMeteoGeocoding: "https://geocoding-api.open-meteo.com/v1/search",
   openMeteoAirQuality: "https://air-quality-api.open-meteo.com/v1/air-quality",
   openMeteoWeather: "https://api.open-meteo.com/v1/forecast",
@@ -86,6 +92,11 @@ export const INFRASTRUCTURE_CONFIG = {
   defaultChatServiceHistoryLimit: 10,
   defaultActionLogLimit: 50,
   recentActionsDisplayLimit: 25,
+  sessionCookieName: "vayuguard_session",
+  oauthStateCookieName: "vayuguard_oauth_state",
+  sessionMaxAgeSeconds: 60 * 60 * 24 * 7,
+  oauthStateMaxAgeSeconds: 60 * 10,
+  heatmapTileProxyPath: "/api/maps/aq-tile" as const,
 } as const;
 
 /**
@@ -110,6 +121,22 @@ export function getServerConfig() {
       googleMapsApiKey: env.GOOGLE_MAPS_API_KEY,
       forecastHours: INFRASTRUCTURE_CONFIG.airQualityForecastHours,
       forecastDays: INFRASTRUCTURE_CONFIG.airQualityForecastDays,
+    },
+    maps: {
+      serverApiKey: env.GOOGLE_MAPS_API_KEY,
+      browserApiKey: env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null,
+      interactiveGoogleMaps: Boolean(env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY),
+      heatmapTileProxyPath: INFRASTRUCTURE_CONFIG.heatmapTileProxyPath,
+    },
+    auth: {
+      googleClientId: env.GOOGLE_CLIENT_ID,
+      googleClientSecret: env.GOOGLE_CLIENT_SECRET,
+      googleOAuthConfigured: env.hasGoogleOAuthConfigured,
+      authSecret: env.AUTH_SECRET,
+      sessionCookieName: INFRASTRUCTURE_CONFIG.sessionCookieName,
+      oauthStateCookieName: INFRASTRUCTURE_CONFIG.oauthStateCookieName,
+      sessionMaxAgeSeconds: INFRASTRUCTURE_CONFIG.sessionMaxAgeSeconds,
+      oauthStateMaxAgeSeconds: INFRASTRUCTURE_CONFIG.oauthStateMaxAgeSeconds,
     },
     rateLimits: {
       windowMs: env.RATE_LIMIT_WINDOW_MS,

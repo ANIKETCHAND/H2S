@@ -3,9 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function waitForTransitions(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    await Promise.allSettled(
-      document.getAnimations().map((animation) => animation.finished),
-    );
+    const finiteAnimations = document.getAnimations().filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return timing?.iterations !== Infinity;
+    });
+    await Promise.allSettled(finiteAnimations.map((animation) => animation.finished));
   });
 }
 
@@ -34,8 +36,174 @@ async function runWcagAudit(page: Page, contextLabel: string): Promise<void> {
   ).toEqual([]);
 }
 
+function airQualityCityMatches(url: string, expectedCityLower: string): boolean {
+  if (!url.includes("/api/air-quality")) return false;
+  try {
+    const cityParam = new URL(url).searchParams.get("city");
+    return cityParam?.trim().toLowerCase() === expectedCityLower;
+  } catch {
+    return false;
+  }
+}
+
 test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () => {
-  test("1. initial dashboard load, security headers, health check, and seeded household profile", async ({
+  test("0. landing page (/): quick-check widget, exposure teaser slider, solution tabs, Google/Demo sign-in persistence, sign out, and WCAG 2.1 AA audit", async ({
+    page,
+    request,
+  }) => {
+    const landingRes = await request.get("/");
+    expect(landingRes.ok()).toBe(true);
+    const headers = landingRes.headers();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /Defend Your Family From Winter Smog/i,
+    );
+    await expect(page.locator("header")).toBeVisible();
+    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator("footer")).toBeVisible();
+
+    // Interactive Landing City Quick-Check widget
+    const quickCheckSection = page.locator("#quick-check");
+    await expect(quickCheckSection.getByText(/Live AQI/i)).toBeVisible();
+
+    const londonQuickReq = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "london"),
+    );
+    await quickCheckSection.getByRole("button", { name: "London" }).click();
+    expect((await londonQuickReq).ok()).toBe(true);
+    await expect(quickCheckSection.getByText(/Live AQI · London/i)).toBeVisible();
+    await expect(
+      quickCheckSection.getByRole("link", { name: /Open London in Workspace/i }),
+    ).toBeVisible();
+
+    // Switch landing quick-check standard between US EPA 2024 and India CPCB NAQI
+    const indiaQuickReq = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/air-quality") &&
+        res.url().includes("standard=INDIA_CPCB"),
+    );
+    await quickCheckSection
+      .getByRole("button", { name: "India CPCB NAQI" })
+      .click();
+    expect((await indiaQuickReq).ok()).toBe(true);
+
+    // Search custom city in landing quick-check
+    const quickInput = quickCheckSection.getByLabel(
+      "Search city for quick air quality preview",
+    );
+    await quickInput.fill("Salt Lake City");
+    const slcQuickReq = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "salt lake city"),
+    );
+    await quickCheckSection.getByRole("button", { name: /Check City/i }).click();
+    expect((await slcQuickReq).ok()).toBe(true);
+    await expect(
+      quickCheckSection.getByText(/Live AQI · Salt Lake City/i),
+    ).toBeVisible();
+
+    // Interactive Exposure Teaser Slider & Protection Stack Radio Group
+    const teaserSection = page.locator("#exposure-teaser");
+    const pm25Slider = teaserSection.getByLabel("Ambient Outdoor PM2.5");
+    await pm25Slider.fill("220");
+    await expect(teaserSection.getByText("220 µg/m³").first()).toBeVisible();
+
+    const beforeDoseText = await teaserSection
+      .getByText("PM2.5 Dose Avoided")
+      .locator("..")
+      .innerText();
+    await teaserSection.getByRole("radio", { name: "HEPA + N95/KN95" }).click();
+    await expect(
+      teaserSection.getByRole("radio", { name: "HEPA + N95/KN95" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect
+      .poll(async () =>
+        teaserSection.getByText("PM2.5 Dose Avoided").locator("..").innerText(),
+      )
+      .not.toBe(beforeDoseText);
+
+    // 3-Step Interactive Solution Showcase Tabs
+    const showcaseSection = page.locator("#solution-showcase");
+    await showcaseSection.getByRole("tab", { name: /STEP 02/i }).click();
+    await expect(showcaseSection.getByRole("tabpanel")).toContainText(
+      /Gemini Structured JSON/i,
+    );
+    await showcaseSection.getByRole("tab", { name: /STEP 03/i }).click();
+    await expect(showcaseSection.getByRole("tabpanel")).toContainText(
+      /EPA Exposure Factors Handbook/i,
+    );
+
+    // Full WCAG 2.1 AA AxeBuilder audit on / Landing Page
+    await runWcagAudit(page, "landing-page-default");
+
+    // Google/Demo Sign-In Modal & Form Flow -> navigates to /dashboard, persists across reload, Sign Out works
+    const sessionRes = await request.get("/api/auth/session");
+    expect(sessionRes.ok()).toBe(true);
+    const sessionJson = (await sessionRes.json()) as {
+      googleOAuthConfigured: boolean;
+    };
+
+    await page
+      .getByRole("button", { name: /Continue with Google \/ Demo/i })
+      .click();
+    const authDialog = page.getByRole("dialog", { name: /Sign in to VayuGuard/i });
+    await expect(authDialog).toBeVisible();
+
+    if (!sessionJson.googleOAuthConfigured) {
+      await authDialog
+        .getByRole("button", { name: /Continue with Google/i })
+        .click();
+      await expect(
+        authDialog.getByText(
+          /Google OAuth Client ID is not configured in this local environment/i,
+        ),
+      ).toBeVisible();
+    }
+
+    const demoFamilyName = `Verma Family ${Date.now().toString().slice(-4)}`;
+    await authDialog.getByLabel("Family or Name").fill(demoFamilyName);
+    await authDialog.getByLabel("Email (optional)").fill("verma@vayuguard.local");
+
+    const demoAuthPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/auth/demo") && res.request().method() === "POST",
+    );
+    await authDialog
+      .getByRole("button", { name: /Sign in as Demo Family/i })
+      .click();
+    const demoAuthRes = await demoAuthPromise;
+    expect(demoAuthRes.status()).toBe(200);
+
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("VayuGuard");
+    await expect(page.getByText(demoFamilyName).first()).toBeVisible();
+    await expect(page.getByText("Demo Family").first()).toBeVisible();
+
+    // Reload /dashboard and confirm HttpOnly session cookie persists
+    await page.reload();
+    await expect(page.getByText(demoFamilyName).first()).toBeVisible();
+    const signOutBtn = page.getByRole("button", { name: /Sign Out/i });
+    await expect(signOutBtn).toBeVisible();
+
+    // Sign Out clears session and persists signed-out state across reload
+    const logoutPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/auth/logout") && res.request().method() === "POST",
+    );
+    await signOutBtn.click();
+    expect((await logoutPromise).status()).toBe(200);
+    await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
+  });
+
+  test("1. dashboard (/dashboard): security headers, health check, weather telemetry card, map explorer, and 24h scrubber & table", async ({
     page,
     request,
   }) => {
@@ -46,12 +214,23 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       database: boolean;
       aiConfigured: boolean;
       mapsConfigured: boolean;
+      googleOAuthConfigured: boolean;
       timestampIso: string;
     };
     expect(healthJson.ok).toBe(true);
     expect(healthJson.database).toBe(true);
+    expect(typeof healthJson.googleOAuthConfigured).toBe("boolean");
 
-    const pageRes = await request.get("/");
+    const mapsConfigRes = await request.get("/api/maps/config");
+    expect(mapsConfigRes.ok()).toBe(true);
+    const mapsConfigJson = (await mapsConfigRes.json()) as {
+      interactiveGoogleMaps: boolean;
+      browserApiKey: string | null;
+      heatmapTileProxyPath: string;
+    };
+    expect(mapsConfigJson.heatmapTileProxyPath).toBe("/api/maps/aq-tile");
+
+    const pageRes = await request.get("/dashboard");
     expect(pageRes.ok()).toBe(true);
     const headers = pageRes.headers();
     expect(headers["x-content-type-options"]).toBe("nosniff");
@@ -59,7 +238,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["content-security-policy"]).toContain("default-src 'self'");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("VayuGuard");
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
@@ -72,15 +251,108 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.getByText(/Winter Inversion Trap Risk/i)).toBeVisible();
     await expect(page.getByText(/Best Ventilation Window/i).first()).toBeVisible();
 
-    // Toggle 24-hour accessible hourly data table
-    const tableToggle = page.getByRole("button", { name: /Show Hourly Data Table/i });
+    // Weather Telemetry Card
+    const weatherCard = page.getByLabel("Live atmospheric and weather telemetry");
+    await expect(weatherCard).toBeVisible();
+    await expect(weatherCard.getByText("Temperature")).toBeVisible();
+    await expect(weatherCard.getByText("Feels Like")).toBeVisible();
+    await expect(weatherCard.getByText("Humidity")).toBeVisible();
+    await expect(weatherCard.getByText("Wind & Compass")).toBeVisible();
+    await expect(weatherCard.getByText("Pressure")).toBeVisible();
+    await expect(weatherCard.getByText("Precipitation")).toBeVisible();
+    await expect(weatherCard.getByText("Boundary Layer")).toBeVisible();
+    await expect(
+      weatherCard.getByText(
+        /Google Weather|Open-Meteo Weather|Seasonal Weather Fallback/i,
+      ),
+    ).toBeVisible();
+
+    // Interactive Smog & Wind-Plume Geo Explorer (layers, zoom, pin click, coordinate click)
+    const mapSection = page.locator("section").filter({
+      has: page.getByRole("heading", {
+        level: 2,
+        name: /Interactive Smog & Wind-Plume Geo Explorer/i,
+      }),
+    });
+    await expect(mapSection).toBeVisible();
+
+    const plumeBtn = mapSection.getByRole("button", { name: "PM2.5 Plume" });
+    const windBtn = mapSection.getByRole("button", { name: "Wind Vectors" });
+    const familyPinsBtn = mapSection.getByRole("button", { name: "Family Pins" });
+    await expect(plumeBtn).toHaveAttribute("aria-pressed", "true");
+    await plumeBtn.click();
+    await expect(plumeBtn).toHaveAttribute("aria-pressed", "false");
+    await plumeBtn.click();
+    await expect(plumeBtn).toHaveAttribute("aria-pressed", "true");
+
+    await windBtn.click();
+    await expect(windBtn).toHaveAttribute("aria-pressed", "false");
+    await windBtn.click();
+    await familyPinsBtn.click();
+    await expect(familyPinsBtn).toHaveAttribute("aria-pressed", "false");
+    await familyPinsBtn.click();
+
+    if (!mapsConfigJson.interactiveGoogleMaps) {
+      await mapSection.getByRole("button", { name: "Zoom in map" }).click();
+      await expect(mapSection.getByText("1.5x")).toBeVisible();
+      await mapSection.getByRole("button", { name: "Zoom out map" }).click();
+      await expect(mapSection.getByText("1.0x")).toBeVisible();
+    }
+
+    // Pin click updates live city banner & telemetry
+    const pinGroup = mapSection.getByRole("group", {
+      name: /Quick station and family map pins/i,
+    });
+    const londonPinReq = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "london"),
+    );
+    await pinGroup.getByRole("button", { name: "London" }).click();
+    expect((await londonPinReq).ok()).toBe(true);
+    await expect(
+      page.getByRole("heading", { level: 2, name: /London, United Kingdom/i }),
+    ).toBeVisible();
+
+    // Return to New Delhi via map pin and test coordinate click on SVG if in Geo Explorer mode
+    const delhiPinReq = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "new delhi"),
+    );
+    await pinGroup.getByRole("button", { name: /New Delhi/i }).click();
+    expect((await delhiPinReq).ok()).toBe(true);
+    await expect(
+      page.getByRole("heading", { level: 2, name: /New Delhi, India/i }),
+    ).toBeVisible();
+
+    if (!mapsConfigJson.interactiveGoogleMaps) {
+      const mapSvg = mapSection.getByRole("img", {
+        name: /Interactive global air quality and wind plume map/i,
+      });
+      const coordReq = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/air-quality") &&
+          res.url().includes("lat=") &&
+          res.url().includes("lon="),
+      );
+      await mapSvg.click({ position: { x: 100, y: 240 } });
+      expect((await coordReq).ok()).toBe(true);
+      await expect(mapSection.getByText(/Sampled /i)).toBeVisible();
+    }
+
+    // 24h Scrubber + Activity Safety Matrix + Accessible Hourly Data Table
+    const scrubber = page.getByLabel(/Scrub 24h Window/i);
+    await scrubber.fill("6");
+    await expect(page.getByText("Mask Grade").first()).toBeVisible();
+    await expect(page.getByText("Walk / Jog").first()).toBeVisible();
+
+    const tableToggle = page.getByRole("button", {
+      name: /Show Hourly Data Table/i,
+    });
     await tableToggle.click();
     await expect(
       page.getByRole("table", { name: /24-hour hourly air quality/i }),
     ).toBeVisible();
   });
 
-  test("1b. initial load runs impact simulator once without idle loop or aborted simulation fetches", async ({
+  test("1b. initial /dashboard load runs impact simulator once without idle loop or aborted simulation fetches", async ({
     page,
   }) => {
     const simulateEvents: Array<{ status: string }> = [];
@@ -92,11 +364,13 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     });
     page.on("requestfailed", (req) => {
       if (req.url().includes("/api/impact/simulate") && req.method() === "POST") {
-        simulateEvents.push({ status: `failed:${req.failure()?.errorText ?? "unknown"}` });
+        simulateEvents.push({
+          status: `failed:${req.failure()?.errorText ?? "unknown"}`,
+        });
       }
     });
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(
       page.getByText(/Simulated Daily Exposure & Emissions Impact/i),
     ).toBeVisible();
@@ -106,23 +380,25 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     expect(simulateEvents).toEqual([{ status: "200" }]);
   });
 
-  test("2. live city search, AQI standard toggle (US EPA 2024 <-> India CPCB NAQI), and invalid city 404 alert", async ({
+  test("2. /dashboard live city search, AQI standard toggle (US EPA 2024 <-> India CPCB NAQI), and invalid city 404 alert", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/WHO 2021 Guideline Exceedance/i)).toBeVisible();
 
-    const usEpaBtn = page.getByRole("button", { name: "US EPA 2024" });
-    const indiaCpcbBtn = page.getByRole("button", { name: "India CPCB NAQI" });
+    const header = page.locator("header");
+    const usEpaBtn = header.getByRole("button", { name: "US EPA 2024" });
+    const indiaCpcbBtn = header.getByRole("button", { name: "India CPCB NAQI" });
     await expect(usEpaBtn).toBeVisible();
     await expect(indiaCpcbBtn).toBeVisible();
 
-    // Seeded New Delhi profile defaults to INDIA_CPCB; switch to US_EPA then back to INDIA_CPCB
-    const currentIsIndia = (await indiaCpcbBtn.getAttribute("aria-pressed")) === "true";
+    const currentIsIndia =
+      (await indiaCpcbBtn.getAttribute("aria-pressed")) === "true";
     if (currentIsIndia) {
       const toUsReq = page.waitForResponse(
         (res) =>
-          res.url().includes("/api/air-quality") && res.url().includes("standard=US_EPA"),
+          res.url().includes("/api/air-quality") &&
+          res.url().includes("standard=US_EPA"),
       );
       await usEpaBtn.click();
       expect((await toUsReq).ok()).toBe(true);
@@ -149,13 +425,11 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
     // Search a valid city
     const cityInput = page.getByLabel("Search city for live air quality");
-    const checkCityBtn = page.getByRole("button", { name: /Check City/i });
+    const checkCityBtn = header.getByRole("button", { name: /Check City/i });
 
     await cityInput.fill("London");
-    const validSearchPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes("/api/air-quality") &&
-        res.url().toLowerCase().includes("london"),
+    const validSearchPromise = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "london"),
     );
     await checkCityBtn.click();
     const validRes = await validSearchPromise;
@@ -169,7 +443,8 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await cityInput.fill(invalidCity);
     const invalidSearchPromise = page.waitForResponse(
       (res) =>
-        res.url().includes("/api/air-quality") && res.url().includes(invalidCity),
+        res.url().includes("/api/air-quality") &&
+        res.url().includes(invalidCity),
     );
     await checkCityBtn.click();
     const invalidRes = await invalidSearchPromise;
@@ -177,51 +452,88 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.getByRole("alert").first()).toBeVisible();
   });
 
-  test("3. create new family profile and verify SQLite persistence across reload", async ({
+  test("3. /dashboard create, edit, and verify SQLite persistence of family profile across reload", async ({
     page,
     request,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
 
     const uniqueMemberName = `E2E-Tester-${Date.now()}`;
+    let createdId: string | null = null;
 
-    await page.getByRole("button", { name: /New Family Profile/i }).click();
-    const createForm = page.getByRole("form", { name: /Create new household profile/i });
-    await expect(createForm).toBeVisible();
+    try {
+      await page.getByRole("button", { name: /New Family Profile/i }).click();
+      const createForm = page.getByRole("form", {
+        name: /Create new household profile/i,
+      });
+      await expect(createForm).toBeVisible();
 
-    await createForm.getByLabel("City").fill("Salt Lake City");
-    await createForm.getByLabel("Country").fill("United States");
-    await createForm.getByLabel("Latitude").fill("40.7608");
-    await createForm.getByLabel("Longitude").fill("-111.891");
-    await createForm.getByLabel("Member Name").first().fill(uniqueMemberName);
-    await createForm.getByLabel("Sensitivity Group").first().selectOption("asthma_copd");
+      await createForm.getByLabel("City").fill("Salt Lake City");
+      await createForm.getByLabel("Country").fill("United States");
+      await createForm.getByLabel("Latitude").fill("40.7608");
+      await createForm.getByLabel("Longitude").fill("-111.891");
+      await createForm.getByLabel("Member Name").first().fill(uniqueMemberName);
+      await createForm
+        .getByLabel("Sensitivity Group")
+        .first()
+        .selectOption("asthma_copd");
 
-    const createProfilePromise = page.waitForResponse(
-      (res) => res.url().includes("/api/profiles") && res.request().method() === "POST",
-    );
-    await createForm.getByRole("button", { name: /Create Household Profile/i }).click();
-    const createRes = await createProfilePromise;
-    expect(createRes.status()).toBe(201);
-    const createdJson = (await createRes.json()) as { profile: { id: string } };
-    const createdId = createdJson.profile.id;
+      const createProfilePromise = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/profiles") &&
+          res.request().method() === "POST",
+      );
+      await createForm
+        .getByRole("button", { name: /Create Household Profile/i })
+        .click();
+      const createRes = await createProfilePromise;
+      expect(createRes.status()).toBe(201);
+      const createdJson = (await createRes.json()) as {
+        profile: { id: string };
+      };
+      createdId = createdJson.profile.id;
 
-    await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
+      await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
 
-    // Reload page and confirm persistence from SQLite/LibSQL + singular pluralization
-    await page.reload();
-    await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
-    await expect(page.getByText(/\(1 member\)/i)).toBeVisible();
+      // Update profile via Edit Active form (PATCH /api/profiles/:id)
+      await page.getByRole("button", { name: /Edit Active/i }).click();
+      const editForm = page.getByRole("form", {
+        name: /Edit active household profile/i,
+      });
+      await expect(editForm).toBeVisible();
+      await editForm.getByLabel("Daily Commute (km)").fill("14");
 
-    // Clean up test profile
-    const deleteRes = await request.delete(`/api/profiles/${encodeURIComponent(createdId)}`);
-    expect(deleteRes.ok()).toBe(true);
+      const patchProfilePromise = page.waitForResponse(
+        (res) =>
+          res.url().includes(`/api/profiles/${createdId}`) &&
+          res.request().method() === "PATCH",
+      );
+      await editForm
+        .getByRole("button", { name: /Save Profile Changes/i })
+        .click();
+      expect((await patchProfilePromise).ok()).toBe(true);
+
+      // Reload page and confirm persistence from SQLite/LibSQL + singular pluralization
+      await page.reload();
+      await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
+      await expect(page.getByText(/\(1 member\)/i)).toBeVisible();
+      await expect(page.getByText(/14 km\/day/i)).toBeVisible();
+    } finally {
+      if (createdId) {
+        const deleteRes = await request.delete(
+          `/api/profiles/${encodeURIComponent(createdId)}`,
+        );
+        expect(deleteRes.ok()).toBe(true);
+      }
+    }
   });
 
-  test("4. generate personalized smog plan, switch tabs, and inspect GenAI Prompt Telemetry drawer", async ({
+  test("4. /dashboard generate smog plan, Mark Done logging to DB, switch tabs, and inspect Prompt Telemetry drawer", async ({
     page,
+    request,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
 
     const generateBtn = page.getByRole("button", {
@@ -231,69 +543,124 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
     const planPromise = page.waitForResponse(
       (res) =>
-        res.url().includes("/api/routines/generate") && res.request().method() === "POST",
+        res.url().includes("/api/routines/generate") &&
+        res.request().method() === "POST",
     );
     await generateBtn.click();
     const planRes = await planPromise;
     expect(planRes.ok()).toBe(true);
 
-    const tablist = page.getByRole("tablist", { name: /Smog action plan sections/i });
+    const tablist = page.getByRole("tablist", {
+      name: /Smog action plan sections/i,
+    });
     await expect(tablist).toBeVisible();
 
-    await page.getByRole("tab", { name: "Indoor Air Quality Hacks" }).click();
-    await expect(page.getByText(/Safety note:/i).first()).toBeVisible();
-
-    await page.getByRole("tab", { name: "Sustainable Alternatives" }).click();
-    await expect(page.getByText(/kg CO2e\/wk/i).first()).toBeVisible();
-
-    await page.getByRole("tab", { name: "Community / RWA Advisory" }).click();
-    await expect(
-      page.getByText(/100-Home Neighborhood Carbon Reduction/i),
-    ).toBeVisible();
-
+    // Routine tab + "Mark Done & Log Impact" persisting directly to /api/logs
     await page.getByRole("tab", { name: "Low-Emission Daily Routine" }).click();
-    await expect(page.getByText(/-%?\d+% PM2\.5|%\s*PM2\.5/i).first()).toBeVisible();
-
-    const telemetryToggle = page.getByRole("button", {
-      name: /Inspect GenAI Prompt & Grounding/i,
-    });
-    await telemetryToggle.click();
-    await expect(telemetryToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/gemini-/i).first()).toBeVisible();
     await expect(
-      page.getByText(/gemini-live|deterministic-fallback/i).first(),
+      page.getByText(/-%?\d+% PM2\.5|%\s*PM2\.5/i).first(),
     ).toBeVisible();
-    await expect(page.getByText(/Grounded Context Digest/i)).toBeVisible();
-    await expect(page.getByText(/System Prompt Preview/i)).toBeVisible();
+
+    let createdLogId: string | null = null;
+    try {
+      const markDoneBtn = page
+        .getByRole("button", { name: /Mark Done & Log Impact/i })
+        .first();
+      await expect(markDoneBtn).toBeVisible();
+      const markLogPromise = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/logs") && res.request().method() === "POST",
+      );
+      await markDoneBtn.click();
+      const markLogRes = await markLogPromise;
+      expect(markLogRes.status()).toBe(201);
+      const markLogJson = (await markLogRes.json()) as {
+        log: { id: string; title: string };
+      };
+      createdLogId = markLogJson.log.id;
+      await expect(
+        page.getByRole("button", { name: /Logged to Tracker/i }).first(),
+      ).toBeVisible();
+
+      // Verify remaining tabs
+      await page.getByRole("tab", { name: "Indoor Air Quality Hacks" }).click();
+      await expect(page.getByText(/Safety note:/i).first()).toBeVisible();
+
+      await page.getByRole("tab", { name: "Sustainable Alternatives" }).click();
+      await expect(page.getByText(/kg CO2e\/wk/i).first()).toBeVisible();
+
+      await page.getByRole("tab", { name: "Community / RWA Advisory" }).click();
+      await expect(
+        page.getByText(/100-Home Neighborhood Carbon Reduction/i),
+      ).toBeVisible();
+
+      // Expand GenAI Prompt & Grounding Telemetry drawer
+      const telemetryToggle = page.getByRole("button", {
+        name: /Inspect GenAI Prompt & Grounding/i,
+      });
+      await telemetryToggle.click();
+      await expect(telemetryToggle).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByText(/gemini-/i).first()).toBeVisible();
+      await expect(
+        page.getByText(/gemini-live|deterministic-fallback/i).first(),
+      ).toBeVisible();
+      await expect(page.getByText(/Grounded Context Digest/i)).toBeVisible();
+      await expect(page.getByText(/System Prompt Preview/i)).toBeVisible();
+    } finally {
+      if (createdLogId) {
+        const cleanupRes = await request.delete(
+          `/api/logs?id=${encodeURIComponent(createdLogId)}`,
+        );
+        expect(cleanupRes.ok()).toBe(true);
+      }
+    }
   });
 
-  test("5. interactive Direct Impact Simulator toggles and persistent Community Tracker log", async ({
+  test("5. /dashboard Direct Impact Simulator scenario presets, manual switches, and persistent Community Tracker log", async ({
     page,
     request,
   }) => {
-    await page.goto("/");
-    await expect(page.getByText(/Simulated Daily Exposure & Emissions Impact/i)).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(
+      page.getByText(/Simulated Daily Exposure & Emissions Impact/i),
+    ).toBeVisible();
 
-    // Capture initial indoor mitigated text before toggling
-    const hepaSwitch = page.getByRole("switch", { name: /HEPA Air Purifier/i });
-    const transitSwitch = page.getByRole("switch", {
-      name: /Shift Commute to Transit\/EV/i,
-    });
     const beforeCo2Text = await page
       .getByText("CO2e Saved", { exact: true })
       .locator("..")
       .innerText();
 
-    const simPromise = page.waitForResponse(
+    // Click "Clean Commute + Induction" scenario preset chip
+    const presetSimPromise = page.waitForResponse(
       (res) =>
-        res.url().includes("/api/impact/simulate") && res.request().method() === "POST",
+        res.url().includes("/api/impact/simulate") &&
+        res.request().method() === "POST",
     );
-    await transitSwitch.click();
-    await hepaSwitch.click();
-    const simRes = await simPromise;
-    expect(simRes.ok()).toBe(true);
+    const cleanCommutePresetBtn = page.getByRole("button", {
+      name: "Clean Commute + Induction",
+    });
+    await cleanCommutePresetBtn.click();
+    expect((await presetSimPromise).ok()).toBe(true);
+    await expect(cleanCommutePresetBtn).toHaveAttribute("aria-pressed", "true");
 
+    const transitSwitch = page.getByRole("switch", {
+      name: /Shift Commute to Transit\/EV/i,
+    });
+    const inductionSwitch = page.getByRole("switch", {
+      name: /Switch to Induction/i,
+    });
     await expect(transitSwitch).toHaveAttribute("aria-checked", "true");
+    await expect(inductionSwitch).toHaveAttribute("aria-checked", "true");
+
+    // Also toggle HEPA Air Purifier switch manually
+    const hepaSwitch = page.getByRole("switch", { name: /HEPA Air Purifier/i });
+    const manualSimPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/impact/simulate") &&
+        res.request().method() === "POST",
+    );
+    await hepaSwitch.click();
+    expect((await manualSimPromise).ok()).toBe(true);
     await expect(hepaSwitch).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/Berkeley Earth/i).first()).toBeVisible();
 
@@ -303,37 +670,45 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       )
       .not.toBe(beforeCo2Text);
 
-    // Log action to SQLite via /api/logs and verify across page reload
-    const logPromise = page.waitForResponse(
-      (res) => res.url().includes("/api/logs") && res.request().method() === "POST",
-    );
-    await page.getByRole("button", { name: /Log This Choice to Tracker/i }).click();
-    const logRes = await logPromise;
-    expect(logRes.status()).toBe(201);
-    const logJson = (await logRes.json()) as {
-      log: { id: string; title: string };
-      summary: { totalActionsLogged: number };
-    };
+    let createdLogId: string | null = null;
+    try {
+      // Log action to SQLite via /api/logs and verify across page reload
+      const logPromise = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/logs") && res.request().method() === "POST",
+      );
+      await page
+        .getByRole("button", { name: /Log This Choice to Tracker/i })
+        .click();
+      const logRes = await logPromise;
+      expect(logRes.status()).toBe(201);
+      const logJson = (await logRes.json()) as {
+        log: { id: string; title: string };
+        summary: { totalActionsLogged: number };
+      };
+      createdLogId = logJson.log.id;
 
-    await expect(page.getByRole("status").first()).toContainText(/Logged/i);
+      await expect(page.getByRole("status").first()).toContainText(/Logged/i);
 
-    await page.reload();
-    await expect(page.getByText(logJson.log.title).first()).toBeVisible();
-    await expect(
-      page.getByText(new RegExp(`${logJson.summary.totalActionsLogged} actions`, "i")),
-    ).toBeVisible();
-
-    // Clean up test log
-    const deleteRes = await request.delete(
-      `/api/logs?id=${encodeURIComponent(logJson.log.id)}`,
-    );
-    expect(deleteRes.ok()).toBe(true);
+      await page.reload();
+      await expect(page.getByText(logJson.log.title).first()).toBeVisible();
+      await expect(
+        page.getByText(new RegExp(`${logJson.summary.totalActionsLogged} actions?`, "i")),
+      ).toBeVisible();
+    } finally {
+      if (createdLogId) {
+        const deleteRes = await request.delete(
+          `/api/logs?id=${encodeURIComponent(createdLogId)}`,
+        );
+        expect(deleteRes.ok()).toBe(true);
+      }
+    }
   });
 
-  test("6. GenAI Assistant chat empty-input validation and grounded Q&A round-trip", async ({
+  test("6. /dashboard GenAI Assistant chat validation, grounded Q&A round-trip, telemetry, and auto-scroll", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
 
     const chatInput = page.getByLabel(
@@ -350,43 +725,67 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     ).toBeVisible();
 
     // Valid grounded chat turn
-    const question = "When is the safest 2-hour window to open windows today?";
-    await chatInput.fill(question);
-    const chatPromise = page.waitForResponse(
+    const q1 = "When is the safest 2-hour window to open windows today?";
+    await chatInput.fill(q1);
+    const chatPromise1 = page.waitForResponse(
       (res) => res.url().includes("/api/chat") && res.request().method() === "POST",
     );
     await askButton.click();
-    const chatRes = await chatPromise;
-    expect(chatRes.ok()).toBe(true);
+    expect((await chatPromise1).ok()).toBe(true);
 
-    await expect(page.getByText(question).first()).toBeVisible();
+    await expect(page.getByText(q1).first()).toBeVisible();
     await expect(page.getByText(/Grounded metrics:/i).first()).toBeVisible();
+
+    const telemetryBtn = page.getByRole("button", { name: /Telemetry/i });
+    await expect(telemetryBtn).toBeVisible();
+    await telemetryBtn.click();
+    await expect(telemetryBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/Digest:/i)).toBeVisible();
+
+    const threadRegion = page.getByRole("region", {
+      name: /Conversation history with VayuGuard Assistant/i,
+    });
+    await expect(threadRegion).toBeVisible();
+    const scrollCheck = await threadRegion.evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      scrollTop: el.scrollTop,
+    }));
+    expect(scrollCheck.scrollTop).toBeGreaterThanOrEqual(0);
+    if (scrollCheck.scrollHeight > scrollCheck.clientHeight) {
+      expect(scrollCheck.scrollTop).toBeGreaterThan(0);
+    }
   });
 
-  test("7. accessibility toggles (High-Contrast & Simple Senior Mode) and full WCAG 2.1 AA AxeBuilder audit", async ({
+  test("7. /dashboard accessibility toggles (High-Contrast & Simple Senior Mode) and full WCAG 2.1 AA AxeBuilder audits across all 3 themes", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/WHO 2021 Guideline Exceedance/i)).toBeVisible();
 
     // Open hourly table & generate plan + open telemetry drawer so all interactive regions are audited
     await page.getByRole("button", { name: /Show Hourly Data Table/i }).click();
     const planPromise = page.waitForResponse(
       (res) =>
-        res.url().includes("/api/routines/generate") && res.request().method() === "POST",
+        res.url().includes("/api/routines/generate") &&
+        res.request().method() === "POST",
     );
-    await page.getByRole("button", { name: /Generate Smog Action Plan/i }).click();
+    await page
+      .getByRole("button", { name: /Generate Smog Action Plan/i })
+      .click();
     expect((await planPromise).ok()).toBe(true);
-    await page.getByRole("button", { name: /Inspect GenAI Prompt & Grounding/i }).click();
+    await page
+      .getByRole("button", { name: /Inspect GenAI Prompt & Grounding/i })
+      .click();
 
     // Audit 1: Default Theme
-    await runWcagAudit(page, "default-theme");
+    await runWcagAudit(page, "dashboard-default-theme");
 
     // Audit 2: High-Contrast Mode
     const highContrastBtn = page.getByRole("button", { name: "High-Contrast" });
     await highContrastBtn.click();
     await expect(highContrastBtn).toHaveAttribute("aria-pressed", "true");
-    await runWcagAudit(page, "high-contrast-mode");
+    await runWcagAudit(page, "dashboard-high-contrast-mode");
 
     // Turn off High-Contrast and test Simple Senior Mode
     await highContrastBtn.click();
@@ -395,7 +794,9 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     const seniorBtn = page.getByRole("button", { name: "Simple Senior Mode" });
     await seniorBtn.click();
     await expect(seniorBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/Plain-Language Summary for Today:/i)).toBeVisible();
-    await runWcagAudit(page, "simple-senior-mode");
+    await expect(
+      page.getByText(/Plain-Language Summary for Today:/i),
+    ).toBeVisible();
+    await runWcagAudit(page, "dashboard-simple-senior-mode");
   });
 });

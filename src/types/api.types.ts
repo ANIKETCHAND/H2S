@@ -6,8 +6,16 @@ export interface HealthStatus {
   database: boolean;
   aiConfigured: boolean;
   mapsConfigured: boolean;
+  googleOAuthConfigured?: boolean;
   timestampIso: string;
 }
+
+export const MapsConfigResponseSchema = z.object({
+  interactiveGoogleMaps: z.boolean(),
+  browserApiKey: z.string().nullable(),
+  heatmapTileProxyPath: z.literal("/api/maps/aq-tile"),
+});
+export type MapsConfigResponse = z.infer<typeof MapsConfigResponseSchema>;
 
 export const GenerateRoutineRequestSchema = z
   .object({

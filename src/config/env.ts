@@ -32,6 +32,10 @@ const ServerEnvSchema = z.object({
     .optional()
     .transform((value) => (value && value.length > 0 ? value : "gemini-3.1-flash-lite")),
   GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
+  NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
+  GOOGLE_CLIENT_ID: optionalNonEmptyString,
+  GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
+  AUTH_SECRET: optionalNonEmptyString,
   DATABASE_URL: z
     .string()
     .trim()
@@ -52,6 +56,8 @@ export type ServerEnv = z.infer<typeof ServerEnvSchema> & {
   isProduction: boolean;
   hasGeminiApiKey: boolean;
   hasGoogleMapsApiKey: boolean;
+  hasBrowserMapsApiKey: boolean;
+  hasGoogleOAuthConfigured: boolean;
 };
 
 /**
@@ -66,6 +72,10 @@ export function getServerEnv(): ServerEnv {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     GEMINI_MODEL: process.env.GEMINI_MODEL,
     GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
+    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    AUTH_SECRET: process.env.AUTH_SECRET,
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_AUTH_TOKEN: process.env.DATABASE_AUTH_TOKEN,
     AQ_CACHE_TTL_MS: process.env.AQ_CACHE_TTL_MS,
@@ -83,6 +93,8 @@ export function getServerEnv(): ServerEnv {
     isProduction: parsed.NODE_ENV === "production",
     hasGeminiApiKey: Boolean(parsed.GEMINI_API_KEY),
     hasGoogleMapsApiKey: Boolean(parsed.GOOGLE_MAPS_API_KEY),
+    hasBrowserMapsApiKey: Boolean(parsed.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY),
+    hasGoogleOAuthConfigured: Boolean(parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET),
   };
 }
 
@@ -94,6 +106,8 @@ export function getConfiguredSecrets(): string[] {
   return [
     env.GEMINI_API_KEY,
     env.GOOGLE_MAPS_API_KEY,
+    env.GOOGLE_CLIENT_SECRET,
+    env.AUTH_SECRET,
     env.DATABASE_AUTH_TOKEN,
   ].filter((value): value is string => Boolean(value && value.length >= 6));
 }

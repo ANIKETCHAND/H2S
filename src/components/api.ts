@@ -8,12 +8,16 @@ import type {
   ChatRequest,
   ChatResponse,
   CommunitySummary,
+  DemoSignInRequest,
   GeneratedSmogPlan,
   HealthStatus,
   HouseholdProfile,
   HouseholdProfileInput,
   ImpactSimulationInput,
   ImpactSimulationResult,
+  MapsConfigResponse,
+  SessionStatusResponse,
+  UserSession,
 } from "@/types/contracts";
 
 export class ApiClientError extends Error {
@@ -192,5 +196,32 @@ export async function sendChatMessage(request: ChatRequest): Promise<ChatRespons
   return requestJson<ChatResponse>("/api/chat", {
     method: "POST",
     body: JSON.stringify(request),
+  });
+}
+
+export async function fetchAuthSession(): Promise<SessionStatusResponse> {
+  return requestJson<SessionStatusResponse>("/api/auth/session", {
+    cache: "no-store",
+  });
+}
+
+export async function signInDemoFamily(
+  input: DemoSignInRequest,
+): Promise<{ user: UserSession }> {
+  return requestJson<{ user: UserSession }>("/api/auth/demo", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function signOutSession(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>("/api/auth/logout", {
+    method: "POST",
+  });
+}
+
+export async function fetchMapsConfig(): Promise<MapsConfigResponse> {
+  return requestJson<MapsConfigResponse>("/api/maps/config", {
+    cache: "no-store",
   });
 }

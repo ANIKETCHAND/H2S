@@ -26,6 +26,7 @@ export const GET = createApiHandler<Request | undefined>(
         database,
         aiConfigured: env.hasGeminiApiKey,
         mapsConfigured: env.hasGoogleMapsApiKey,
+        googleOAuthConfigured: env.hasGoogleOAuthConfigured,
         timestampIso: new Date().toISOString(),
       },
       { status: database ? 200 : 503 }

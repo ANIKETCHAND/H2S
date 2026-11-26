@@ -1,5 +1,5 @@
-import { VayuGuardDashboard } from "@/components/VayuGuardDashboard";
+import { LandingExperience } from "@/components/LandingExperience";
 
 export default function HomePage() {
-  return <VayuGuardDashboard />;
+  return <LandingExperience />;
 }

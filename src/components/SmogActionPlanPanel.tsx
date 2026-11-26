@@ -12,14 +12,19 @@ import {
   Leaf,
   Megaphone,
   ShieldAlert,
+  Sliders,
   Sparkles,
   Wrench,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import type {
+  ActionCategory,
+  ActionLogInput,
   AirQualityReport,
   GeneratedSmogPlan,
   HouseholdProfile,
+  IaqHack,
+  RoutineStep,
 } from "@/types/contracts";
 import {
   SENSITIVITY_LABELS,
@@ -27,6 +32,7 @@ import {
   formatNumber,
   getAiModeBadge,
 } from "@/utils";
+import type { SimulatorControls } from "@/components/ImpactSimulatorPanel";
 
 type PlanTabId = "routine" | "hacks" | "alternatives" | "community";
 
@@ -35,9 +41,12 @@ interface SmogActionPlanPanelProps {
   report: AirQualityReport | null;
   plan: GeneratedSmogPlan | null;
   isGenerating: boolean;
+  isLoggingAction: boolean;
   errorMessage: string | null;
   seniorMode: boolean;
   onGeneratePlan: () => void;
+  onLogAction: (input: ActionLogInput) => Promise<boolean>;
+  onTestInSimulator: (label: string, patch: Partial<SimulatorControls>) => void;
 }
 
 const PLAN_TABS: readonly { id: PlanTabId; label: string }[] = [
@@ -47,26 +56,75 @@ const PLAN_TABS: readonly { id: PlanTabId; label: string }[] = [
   { id: "community", label: "Community / RWA Advisory" },
 ];
 
+function inferCategoryFromStep(step: RoutineStep): ActionCategory {
+  const hay = `${step.id} ${step.title} ${step.action}`.toLowerCase();
+  if (/(commute|transit|roadside|traffic)/.test(hay)) return "commute";
+  if (/(cook|stove|kitchen|exhaust)/.test(hay)) return "cooking";
+  if (/(incense|candle|combustion|smoke)/.test(hay)) return "combustion_free";
+  if (/(mask|n95|kn95)/.test(hay)) return "masking";
+  if (/(hepa|corsi|purifier|filter)/.test(hay)) return "filtration";
+  return "ventilation";
+}
+
+function mapHackCategoryToActionCategory(category: IaqHack["category"]): ActionCategory {
+  switch (category) {
+    case "filtration":
+      return "filtration";
+    case "cooking":
+      return "cooking";
+    case "combustion_free":
+      return "combustion_free";
+    case "sealing":
+    case "ventilation":
+      return "ventilation";
+  }
+}
+
+function buildPatchFromText(text: string): Partial<SimulatorControls> {
+  const lower = text.toLowerCase();
+  if (/(corsi|merv)/.test(lower)) {
+    return { enableCorsiRosenthal: true, sealWindowsDuringPeak: true };
+  }
+  if (/(hepa|clean room|purifier)/.test(lower)) {
+    return { enableHepaPurifier: true, sealWindowsDuringPeak: true };
+  }
+  if (/(commute|transit|ev|mask|n95)/.test(lower)) {
+    return { maskType: "n95_kn95", shiftCommuteToTransitOrEv: true };
+  }
+  if (/(cook|stove|induction|hood)/.test(lower)) {
+    return { useExhaustHoodWhenCooking: true, switchToInductionCooking: true };
+  }
+  if (/(incense|candle|combustion)/.test(lower)) {
+    return { eliminateIncenseAndCandles: true };
+  }
+  return { sealWindowsDuringPeak: true, enableCorsiRosenthal: true };
+}
+
 export function SmogActionPlanPanel({
   profile,
   report,
   plan,
   isGenerating,
+  isLoggingAction,
   errorMessage,
   seniorMode,
   onGeneratePlan,
+  onLogAction,
+  onTestInSimulator,
 }: SmogActionPlanPanelProps) {
   const [activeTab, setActiveTab] = useState<PlanTabId>("routine");
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const [copiedBulletin, setCopiedBulletin] = useState<boolean>(false);
+  const [loggedIds, setLoggedIds] = useState<Record<string, boolean>>({});
+  const [logToast, setLogToast] = useState<string | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     return () => {
-      if (copiedTimerRef.current) {
-        clearTimeout(copiedTimerRef.current);
-      }
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
 
@@ -80,14 +138,55 @@ export function SmogActionPlanPanel({
     try {
       await navigator.clipboard.writeText(bulletinText);
       setCopiedBulletin(true);
-      if (copiedTimerRef.current) {
-        clearTimeout(copiedTimerRef.current);
-      }
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
       copiedTimerRef.current = setTimeout(() => {
         setCopiedBulletin(false);
       }, APP_CONFIG.timings.copyFeedbackDurationMs);
     } catch {
       setCopiedBulletin(false);
+    }
+  };
+
+  const handleMarkItemDone = async (params: {
+    itemId: string;
+    title: string;
+    category: ActionCategory;
+    reductionPct: number;
+  }) => {
+    if (!profile || !plan) return;
+    const doseSaved = Math.max(
+      10,
+      Math.round((plan.directImpact.pm25DoseSavedUg * params.reductionPct) / 100),
+    );
+    const co2eSaved =
+      params.category === "commute" || params.category === "cooking"
+        ? Number((plan.directImpact.co2eSavedKg * 0.4).toFixed(2))
+        : 0.4;
+    const pm25EmittedSaved =
+      params.category === "commute" ||
+      params.category === "cooking" ||
+      params.category === "combustion_free"
+        ? Math.max(50, Math.round(plan.directImpact.pm25EmittedSavedMg * 0.35))
+        : 40;
+
+    const ok = await onLogAction({
+      profileId: profile.id,
+      actionKey: params.itemId.slice(0, 80),
+      title: params.title.slice(0, 160),
+      category: params.category,
+      pm25DoseSavedUg: doseSaved,
+      co2eSavedKg: co2eSaved,
+      pm25EmittedSavedMg: pm25EmittedSaved,
+      notes: `${plan.city} · Logged from Smog Action Plan`,
+    });
+
+    if (ok) {
+      setLoggedIds((prev) => ({ ...prev, [params.itemId]: true }));
+      setLogToast(`Logged "${params.title}" (-${doseSaved} µg PM2.5 dose) to tracker.`);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => {
+        setLogToast(null);
+      }, APP_CONFIG.timings.actionLogToastDurationMs);
     }
   };
 
@@ -164,6 +263,16 @@ export function SmogActionPlanPanel({
         </div>
       )}
 
+      {logToast && (
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950 sm:text-sm"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
+          <span>{logToast}</span>
+        </div>
+      )}
+
       {!plan ? (
         <div className="vg-subcard mt-4 rounded-xl border border-dashed border-slate-400 bg-slate-50/70 p-6 text-center">
           <p className="text-sm font-semibold text-slate-900 sm:text-base">
@@ -182,7 +291,7 @@ export function SmogActionPlanPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${
+                  className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${
                     plan.alertLevel === "emergency" || plan.alertLevel === "high"
                       ? "border-red-700 bg-red-50 text-red-900"
                       : plan.alertLevel === "elevated"
@@ -194,7 +303,7 @@ export function SmogActionPlanPanel({
                   Alert: {plan.alertLevel}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${aiBadge.classes}`}
+                  className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${aiBadge.classes}`}
                 >
                   <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                   {aiBadge.label}
@@ -254,55 +363,98 @@ export function SmogActionPlanPanel({
               aria-labelledby="plan-tab-routine"
               className="grid grid-cols-1 gap-3 md:grid-cols-2"
             >
-              {plan.routineSteps.map((step) => (
-                <article
-                  key={step.id}
-                  className="vg-subcard rounded-xl border border-slate-300 bg-white p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-extrabold text-[#0B4F9C]">
-                      {step.timeWindow}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase ${
-                          step.priority === "critical"
-                            ? "border-red-700 bg-red-50 text-red-900"
-                            : step.priority === "high"
-                              ? "border-amber-700 bg-amber-50 text-amber-900"
-                              : "border-slate-400 bg-slate-100 text-slate-900"
+              {plan.routineSteps.map((step) => {
+                const isLogged = Boolean(loggedIds[step.id]);
+                const category = inferCategoryFromStep(step);
+                return (
+                  <article
+                    key={step.id}
+                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-4"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-extrabold text-[#0B4F9C]">
+                          {step.timeWindow}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase ${
+                              step.priority === "critical"
+                                ? "border-red-700 bg-red-50 text-red-900"
+                                : step.priority === "high"
+                                  ? "border-amber-700 bg-amber-50 text-amber-900"
+                                  : "border-slate-400 bg-slate-100 text-slate-900"
+                            }`}
+                          >
+                            {step.priority}
+                          </span>
+                          <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
+                            -{step.estimatedPm25ReductionPct}% PM2.5
+                          </span>
+                        </div>
+                      </div>
+                      <h3 className="mt-2 text-base font-extrabold text-slate-900">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1 text-sm font-medium text-slate-900">
+                        {step.action}
+                      </p>
+                      {!seniorMode && (
+                        <p className="vg-muted-text mt-1.5 text-xs text-slate-700">
+                          Why: {step.rationale}
+                        </p>
+                      )}
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        {step.targetGroups.map((group) => (
+                          <span
+                            key={group}
+                            className="rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                          >
+                            {SENSITIVITY_LABELS[group]}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                      <button
+                        type="button"
+                        disabled={isLoggingAction || !profile}
+                        onClick={() =>
+                          void handleMarkItemDone({
+                            itemId: step.id,
+                            title: step.title,
+                            category,
+                            reductionPct: step.estimatedPm25ReductionPct,
+                          })
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                          isLogged
+                            ? "vg-secondary-btn border-emerald-700 bg-emerald-50 text-emerald-950"
+                            : "vg-primary-btn border-[#0B4F9C] bg-[#0B4F9C] text-white hover:bg-[#083D7A]"
                         }`}
                       >
-                        {step.priority}
-                      </span>
-                      <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
-                        -{step.estimatedPm25ReductionPct}% PM2.5
-                      </span>
-                    </div>
-                  </div>
-                  <h3 className="mt-2 text-base font-extrabold text-slate-900">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {step.action}
-                  </p>
-                  {!seniorMode && (
-                    <p className="vg-muted-text mt-1.5 text-xs text-slate-700">
-                      Why: {step.rationale}
-                    </p>
-                  )}
-                  <div className="mt-2.5 flex flex-wrap gap-1">
-                    {step.targetGroups.map((group) => (
-                      <span
-                        key={group}
-                        className="rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isLogged ? "Logged to Tracker" : "Mark Done & Log Impact"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onTestInSimulator(
+                            step.title,
+                            buildPatchFromText(`${step.id} ${step.title} ${step.action}`),
+                          )
+                        }
+                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
                       >
-                        {SENSITIVITY_LABELS[group]}
-                      </span>
-                    ))}
-                  </div>
-                </article>
-              ))}
+                        <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+                        Test in Simulator
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
 
@@ -314,42 +466,85 @@ export function SmogActionPlanPanel({
               aria-labelledby="plan-tab-hacks"
               className="grid grid-cols-1 gap-3 md:grid-cols-2"
             >
-              {plan.iaqHacks.map((hack) => (
-                <article
-                  key={hack.id}
-                  className="vg-subcard rounded-xl border border-slate-300 bg-white p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold uppercase text-[#0B4F9C]">
-                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
-                      {hack.category.replaceAll("_", " ")}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full border border-slate-400 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-900">
-                        {hack.costTier === "free"
-                          ? "Free ($0)"
-                          : hack.costTier === "low_cost_diy"
-                            ? `Low-Cost DIY (~$${hack.estimatedCostUsd})`
-                            : `Upgrade (~$${hack.estimatedCostUsd})`}
-                      </span>
-                      <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
-                        {hack.effectivenessPct}% effective
-                      </span>
+              {plan.iaqHacks.map((hack) => {
+                const isLogged = Boolean(loggedIds[hack.id]);
+                const category = mapHackCategoryToActionCategory(hack.category);
+                return (
+                  <article
+                    key={hack.id}
+                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-4"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase text-[#0B4F9C]">
+                          <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                          {hack.category.replaceAll("_", " ")}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full border border-slate-400 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-900">
+                            {hack.costTier === "free"
+                              ? "Free ($0)"
+                              : hack.costTier === "low_cost_diy"
+                                ? `Low-Cost DIY (~$${hack.estimatedCostUsd})`
+                                : `Upgrade (~$${hack.estimatedCostUsd})`}
+                          </span>
+                          <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
+                            {hack.effectivenessPct}% effective
+                          </span>
+                        </div>
+                      </div>
+                      <h3 className="mt-2 text-base font-extrabold text-slate-900">
+                        {hack.title}
+                      </h3>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-900">
+                        {hack.steps.map((stepText, idx) => (
+                          <li key={idx}>{stepText}</li>
+                        ))}
+                      </ol>
+                      <div className="mt-3 rounded-lg border border-amber-700/60 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
+                        Safety note: {hack.safetyNote}
+                      </div>
                     </div>
-                  </div>
-                  <h3 className="mt-2 text-base font-extrabold text-slate-900">
-                    {hack.title}
-                  </h3>
-                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-900">
-                    {hack.steps.map((stepText, idx) => (
-                      <li key={idx}>{stepText}</li>
-                    ))}
-                  </ol>
-                  <div className="mt-3 rounded-lg border border-amber-700/60 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
-                    Safety note: {hack.safetyNote}
-                  </div>
-                </article>
-              ))}
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                      <button
+                        type="button"
+                        disabled={isLoggingAction || !profile}
+                        onClick={() =>
+                          void handleMarkItemDone({
+                            itemId: hack.id,
+                            title: hack.title,
+                            category,
+                            reductionPct: hack.effectivenessPct,
+                          })
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                          isLogged
+                            ? "vg-secondary-btn border-emerald-700 bg-emerald-50 text-emerald-950"
+                            : "vg-primary-btn border-[#0B4F9C] bg-[#0B4F9C] text-white hover:bg-[#083D7A]"
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isLogged ? "Logged to Tracker" : "Mark Done & Log Impact"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onTestInSimulator(
+                            hack.title,
+                            buildPatchFromText(`${hack.id} ${hack.title}`),
+                          )
+                        }
+                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+                      >
+                        <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+                        Test in Simulator
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
 

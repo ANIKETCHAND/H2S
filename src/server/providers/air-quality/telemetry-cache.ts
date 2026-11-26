@@ -1,3 +1,4 @@
+import { clearWeatherCacheForTests } from "@/server/providers/weather";
 import type { CachedTelemetry, GeocodedLocation } from "./types";
 
 interface CacheEntry<T> {
@@ -25,9 +26,10 @@ export function getTelemetryCache(): Map<string, CacheEntry<CachedTelemetry>> {
 }
 
 /**
- * Clears in-memory geocoding and telemetry TTL caches (primarily for isolated tests).
+ * Clears in-memory geocoding, air-quality, and weather TTL caches (primarily for isolated tests).
  */
 export function clearAirQualityCachesForTests(): void {
   getGeocodeCache().clear();
   getTelemetryCache().clear();
+  clearWeatherCacheForTests();
 }

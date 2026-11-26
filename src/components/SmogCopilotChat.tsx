@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
   MessageSquare,
   Send,
   Sparkles,
@@ -39,13 +42,14 @@ export function SmogCopilotChat({
 }: SmogCopilotChatProps) {
   const [input, setInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [showChatTelemetry, setShowChatTelemetry] = useState<boolean>(false);
   const threadRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const container = threadRef.current;
     if (!container || messages.length === 0) return;
     container.scrollTop = container.scrollHeight;
-  }, [messages.length]);
+  }, [messages.length, isSending]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,16 +99,46 @@ export function SmogCopilotChat({
         </div>
 
         {lastTelemetry && (
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-              getAiModeBadge(lastTelemetry.aiMode).classes
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {getAiModeBadge(lastTelemetry.aiMode).label} · {Math.round(lastTelemetry.latencyMs)} ms
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                getAiModeBadge(lastTelemetry.aiMode).classes
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {getAiModeBadge(lastTelemetry.aiMode).label} ·{" "}
+              {Math.round(lastTelemetry.latencyMs)} ms
+            </span>
+            <button
+              type="button"
+              aria-expanded={showChatTelemetry}
+              onClick={() => setShowChatTelemetry((prev) => !prev)}
+              className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+            >
+              <Cpu className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
+              Telemetry
+              {showChatTelemetry ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         )}
       </div>
+
+      {showChatTelemetry && lastTelemetry && (
+        <div className="vg-terminal mt-3 rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-100">
+          <div className="flex flex-wrap gap-4 font-mono">
+            <span>Model: {lastTelemetry.model}</span>
+            <span>Mode: {lastTelemetry.aiMode}</span>
+            <span>Latency: {Math.round(lastTelemetry.latencyMs)} ms</span>
+          </div>
+          <p className="mt-1.5 font-mono text-blue-200">
+            Digest: {lastTelemetry.contextDigest}
+          </p>
+        </div>
+      )}
 
       {/* Starter & Follow-up Question Chips */}
       <div className="mt-4">
@@ -164,9 +198,7 @@ export function SmogCopilotChat({
                       {isAssistant ? "VayuGuard Assistant" : "You"}
                     </span>
                     <span
-                      className={
-                        isAssistant ? "text-slate-600" : "text-blue-100"
-                      }
+                      className={isAssistant ? "text-slate-600" : "text-blue-100"}
                     >
                       {formatObservedTime(msg.createdAtIso)}
                     </span>
@@ -178,9 +210,7 @@ export function SmogCopilotChat({
                       </span>
                     )}
                   </div>
-                  <p className="whitespace-pre-line leading-relaxed">
-                    {msg.content}
-                  </p>
+                  <p className="whitespace-pre-line leading-relaxed">{msg.content}</p>
                   {isAssistant && msg.citedMetricDigest && (
                     <div className="mt-2 rounded-md border border-blue-200 bg-blue-50/80 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-blue-950">
                       Grounded metrics: {msg.citedMetricDigest}
@@ -190,6 +220,14 @@ export function SmogCopilotChat({
               </div>
             );
           })
+        )}
+
+        {isSending && (
+          <div className="flex items-start">
+            <div className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">
+              Analyzing live atmospheric telemetry and household profile...
+            </div>
+          </div>
         )}
       </div>
 

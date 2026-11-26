@@ -172,11 +172,13 @@ export function buildContextDigest(
 
   const safeCity = stripControlChars(airQuality.city);
   const safeCountry = stripControlChars(airQuality.country);
+  const safeCondition = stripControlChars(airQuality.weather.conditionText);
 
   const parts = [
     `City: ${safeCity}, ${safeCountry} [${airQuality.source}]`,
     `AQI: ${airQuality.aqi} (${airQuality.standard}: ${airQuality.category}) | US EPA=${airQuality.usEpaAqi}, CPCB=${airQuality.indiaCpcbAqi}`,
     `Pollutants: PM2.5=${airQuality.pollutants.pm25.toFixed(1)} ug/m3, PM10=${airQuality.pollutants.pm10.toFixed(1)}, NO2=${airQuality.pollutants.no2.toFixed(1)}, O3=${airQuality.pollutants.o3.toFixed(1)}`,
+    `Weather: Temp=${airQuality.weather.temperatureC.toFixed(1)}C (feels ${airQuality.weather.feelsLikeC.toFixed(1)}C), Humidity=${Math.round(airQuality.weather.humidityPct)}%, Wind=${airQuality.weather.windSpeedKmh.toFixed(1)} km/h ${airQuality.weather.windCompass}, Condition=${safeCondition} [${airQuality.weather.weatherSource}]`,
     `Inversion: ${airQuality.inversionRisk.toUpperCase()} | Best Window: ${airQuality.bestVentilationWindow}`,
     `Household: ${profile.homeType}, ${profile.ventilationType}, HEPA=${profile.hasHepaPurifier}, CRBox=${profile.hasCorsiRosenthal}, Stove=${profile.stoveType}(hood=${profile.hasExhaustHood}), Commute=${profile.commuteMode} ${profile.commuteKmDaily}km/d, Incense=${profile.usesIncense}, Candles=${profile.usesCandles}`,
     `Members: ${memberSummary}`,

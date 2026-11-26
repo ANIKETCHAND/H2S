@@ -1,6 +1,6 @@
 # VayuGuard — Demo Video Walkthrough Script (< 4 Minutes)
 
-> **Target Runtime:** `3:35` (strictly under Hack2skill's 4-minute limit)  
+> **Target Runtime:** `3:45` (strictly under Hack2skill's 4-minute limit)  
 > **Vertical:** `[Challenge 6] Urban Air Quality Assistant`  
 > **Recording Resolution:** `1920×1080` (browser zoom `100%`, clean desktop, no `.env` files visible on screen)
 
@@ -8,8 +8,8 @@
 
 ## Pre-Recording Checklist
 
-1. Verify `GET /api/health` returns `{ ok: true, database: true }` (`aiConfigured: true` if recording with a live `GEMINI_API_KEY`, or confirm deterministic fallback badge if recording offline).
-2. Start clean production or dev server: `npm run build && npm run start` (or `npm run dev`) on `http://localhost:3000`.
+1. Verify `GET /api/health` returns `{ ok: true, database: true }` (`aiConfigured: true` if recording with a live `GEMINI_API_KEY`, or note the deterministic fallback badge if recording zero-key).
+2. Start a clean production or dev server: `npm run build && npm run start` (or `npm run dev`) on `http://localhost:3000`.
 3. Clear any test logs from previous dry runs so the Community Impact Tracker reflects clean seeded baseline data.
 4. Keep browser DevTools closed unless showing network/accessibility cleanly; keep focus visible for keyboard demonstrations.
 
@@ -17,50 +17,54 @@
 
 ## Timestamped Walkthrough Script
 
-### 0:00 – 0:30 | Hook, Problem & Atmospheric Command Overview
-- **On Screen:** Open VayuGuard dashboard (`http://localhost:3000`). Show the **Live Smog & Winter Inversion Command Banner** for the seeded **New Delhi** household.
-- **Narration:**
-  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap cold polluted air near street level overnight, while infiltration and indoor cooking spike PM2.5 inside our homes. Meet **VayuGuard**, an Urban Air Quality Assistant built for Challenge 6 that pairs deterministic exposure science with structured Gemini planning to protect vulnerable households."
-- **Highlight:** Point cursor to AQI badge, **WHO 2021 Guideline Exceedance** multiplier, **Winter Inversion Trap Risk** banner, **Best Ventilation Window**, and click **`Show Hourly Data Table`** on the **24-Hour Clean-Air Ventilation Window Chart**.
-
-### 0:30 – 1:15 | Live City Search, Standard Toggle & Invalid City Error Handling
+### 0:00 – 0:40 | Landing Page (`/`): Hook, Live Quick-Check & Exposure Lab Slider
+- **On Screen:** Open VayuGuard Landing Page (`http://localhost:3000`). Show the Atmospheric Civic Hero and the dark **Live Telemetry Preview** card.
 - **Actions:**
-  1. Toggle the AQI standard switch between **`India CPCB NAQI`** and **`US EPA 2024`** — show live recalculation of index value and category label.
-  2. Type **`Salt Lake City`** (or **`London`**) into the **City Search** input and click **`Check City`**. Wait for live Open-Meteo / Google Air Quality telemetry to load.
-  3. Type an invalid city name such as **`AtlantisInvalidCity999`** and click **`Check City`** to demonstrate graceful `404` inline error handling (`role="alert"`), then click the **`New Delhi`** quick chip to return cleanly.
+  1. In **Live City Smog & Weather Quick-Check**, click **`London`** and toggle **`India CPCB NAQI`** <-> **`US EPA 2024`**, then click **`New Delhi`** back on.
+  2. In **Interactive Indoor vs. Outdoor Exposure Lab**, slide **Ambient Outdoor PM2.5** to `220 µg/m³` and toggle between **`Open Windows`** and **`HEPA + N95/KN95`** to show real-time inhaled-dose reduction.
+  3. Click **`STEP 02`** and **`STEP 03`** in the **3-Step Atmospheric Civic Architecture** tabs.
 - **Narration:**
-  > "Users can inspect any city worldwide and switch instantly between the May 2024 US EPA breakpoints and India's CPCB NAQI scale. VayuGuard fetches live pollutant and boundary-layer meteorology—showing why morning low-mixing layers drive inversion risk and highlighting the afternoon clean-air ventilation window. Invalid queries fail gracefully with accessible inline alerts rather than crashing."
+  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap polluted cold air at breathing height while indoor cooking and infiltration amplify exposure inside our homes. Meet **VayuGuard** for Challenge 6. Right on the landing page, families can check live city smog, weather, and boundary-layer inversion risk, and preview how filtration and masks cut inhaled PM2.5 dose using EPA exposure math."
 
-### 1:15 – 1:50 | Creating a Vulnerable Family Profile (Persisted in SQLite/LibSQL)
+### 0:40 – 1:10 | Google Sign-In / Demo Family Onboarding -> `/dashboard`
 - **Actions:**
-  1. Click **`New Family Profile`** in the **Family & Community Household Profiles** panel.
-  2. Create a new household profile (e.g., City: `New Delhi`, Home: `Apartment`, Ventilation: `Natural Windows`, Stove: `LPG Cylinder Gas`, Commute: `Petrol / Diesel Car` `18 km/day`, `Uses Incense`: checked) and click **`Add Family Member`** to add a sensitive member (e.g., `Rohan`, age `6`, `Infant / Child`, or `Asha`, age `71`, `Asthma / COPD`).
-  3. Click **`Create Household Profile`** and show it selected as Active.
+  1. Click **`Continue with Google / Demo`** (or scroll to **Google Sign-In & Guided Family Onboarding**).
+  2. Click **`Continue with Google`** (explain OAuth 2.0 + PKCE when `GOOGLE_CLIENT_ID` is set, or show the transparent setup guidance locally), then enter a family name (e.g., `Sharma Family`) and click **`Sign in as Demo Family`**.
+  3. Show the automatic navigation to **`/dashboard`** with the **`Demo Family`** session badge and **`Sign Out`** button in the top bar.
 - **Narration:**
-  > "Generic advice treats every resident identically. Here we create a real household profile—tracking stove fuel, exhaust hood usage, daily commute kilometers, incense, and vulnerable family members like infants or seniors with asthma—persisted directly in SQLite via Drizzle ORM and LibSQL."
+  > "VayuGuard supports full Google OAuth 2.0 with PKCE when configured, plus a one-click Demo Family session backed by SQLite and HMAC-signed `HttpOnly` cookies—landing us cleanly inside our live command workspace."
 
-### 1:50 – 2:35 | Structured Gemini Plan & Inspectable Prompt Telemetry Drawer
+### 1:10 – 1:55 | `/dashboard`: Weather Telemetry, Interactive Map Explorer & 24h Scrubber
 - **Actions:**
-  1. Click **`Generate Smog Action Plan`**.
-  2. Switch through the plan tabs: **`Low-Emission Daily Routine`**, **`Indoor Air Quality Hacks`** (point out DIY Corsi-Rosenthal cost tier & safety note), **`Sustainable Alternatives`** (weekly CO2e & NOx saved), and **`Community / RWA Advisory`** (100-home scaling bulletin).
-  3. Expand **`Inspect GenAI Prompt & Grounding`** telemetry panel to display `model`, `aiMode`, `latencyMs`, `schemaEnforced`, `contextDigest`, and `systemPromptPreview`.
+  1. Highlight the **Live Smog & Winter Inversion Command Banner** (`WHO 2021 Guideline Exceedance`, `Winter Inversion Trap Risk`, `Best Ventilation Window`) and the **Atmospheric & Weather Conditions** strip (`Temperature`, `Feels Like`, `Humidity`, `Wind & Compass`, `Pressure`, `Precipitation`, `Boundary Layer`, `UV Index`, and `Google Weather` / `Open-Meteo Weather` badge).
+  2. In **Interactive Smog & Wind-Plume Geo Explorer**, toggle **`PM2.5 Plume`** / **`Wind Vectors`**, click **`Zoom in map`**, click a pin such as **`London`** (or click coordinates on the map) to fetch live weather + AQI, then return to **`New Delhi`** and type an invalid city (`AtlantisInvalidCity999`) in the top search bar to show graceful `404` inline `role="alert"` handling.
+  3. Drag the **`Scrub 24h Window`** slider on the **24-Hour Clean-Air Ventilation Window Chart** to update the live **Activity Safety Matrix** (`Windows`, `Walk / Jog`, `Mask Grade`, `BLH & Wind`), and toggle **`Show Hourly Data Table`**.
 - **Narration:**
-  > "Notice how VayuGuard avoids LLM math hallucinations: every exposure dose and emission metric is calculated deterministically first, then passed into **Gemini (`gemini-3.1-flash-lite`)** with strict JSON Schema + Zod validation. Expanding the **Inspect GenAI Prompt & Grounding** drawer shows exact model latency, schema enforcement, and the grounded telemetry digest sent to the model."
+  > "Inside `/dashboard`, VayuGuard fuses live air quality with weather and boundary-layer height. We can toggle smog-plume and wind-vector map layers, sample any coordinates or family pin live, scrub hour-by-hour through the activity safety matrix, and inspect an accessible data table—with graceful inline errors if an invalid city is entered."
 
-### 2:35 – 3:10 | Interactive Direct Impact Simulator & Persistent Tracker
+### 1:55 – 2:35 | Family Profile, Gemini Smog Action Plan, `"Mark Done"` & Prompt Telemetry
 - **Actions:**
-  1. In the **Direct Impact Simulator**, switch mask protection from `None` → **`N95/KN95`**, toggle on **`Corsi-Rosenthal DIY`** (or **`HEPA Purifier`**), **`Seal Peak Windows`**, and **`Shift Commute to Transit/EV`**.
-  2. Point out real-time updates to **Before/After Indoor PM2.5**, **Per-Member µg Dose Avoided**, **Berkeley Earth Cigarette-Equivalent Reduction** (explicitly mentioning the epidemiological risk caveat shown on screen), **kg CO2e saved**, and **100-home projection**.
-  3. Click **`Log This Choice to Tracker`**, observe the new record in the Community Log Feed, and **refresh the browser (`F5` / reload)** to prove full database persistence.
+  1. Point to the active **New Delhi** household profile (or click **`New Family Profile`** to show home/stove/commute fields and sensitive member tags like `Infant / Child` or `Asthma / COPD`).
+  2. Click **`Generate Smog Action Plan`**.
+  3. On **`Low-Emission Daily Routine`**, click **`Mark Done & Log Impact`** on the first step to log it directly to SQLite, then switch across **`Indoor Air Quality Hacks`**, **`Sustainable Alternatives`**, and **`Community / RWA Advisory`**.
+  4. Expand **`Inspect GenAI Prompt & Grounding`** to show `model` (`gemini-3.1-flash-lite` cascade), `aiMode`, `latencyMs`, `schemaEnforced`, live weather-enriched `contextDigest`, and `systemPromptPreview`.
 - **Narration:**
-  > "In the Direct Impact Simulator, families see immediate quantified trade-offs—how sealing windows during inversion hours and running a low-cost Corsi-Rosenthal filter slashes indoor PM2.5 and inhaled micrograms across each family member, alongside Berkeley Earth's cigarette-equivalent risk context. Logging an action updates our neighborhood tracker and persists cleanly across page reloads."
+  > "All exposure and emission numbers are calculated deterministically before calling **Gemini (`gemini-3.1-flash-lite`)** with strict Zod JSON schema enforcement—eliminating LLM math hallucinations. Every routine step can be marked done to log real impact in one click, and the Prompt Telemetry drawer lets judges inspect exact model grounding and schema enforcement."
 
-### 3:10 – 3:45 | Live Grounded GenAI Chat, Accessibility Modes & Closing
+### 2:35 – 3:10 | Direct Impact Simulator Presets & Persistent Community Tracker
 - **Actions:**
-  1. Type a question in **VayuGuard GenAI Assistant**, e.g.: *"What time should my family open windows today and is a surgical mask enough for school drop-off?"* and click **`Ask VayuGuard`**. Show the grounded answer with `Grounded metrics:` digest and clickable follow-up chips.
-  2. Toggle **`High-Contrast`** and **`Simple Senior Mode`** in the top utility bar to demonstrate WCAG 2.1 AA inclusive design.
+  1. Scroll to **Interactive Direct Impact Simulator & Community Tracker**.
+  2. Click the **`Clean Commute + Induction`** (or **`DIY Corsi-Rosenthal`**) preset chip, then point out real-time updates to **Before/After Indoor PM2.5**, **Per-Member µg Dose Avoided**, **Berkeley Earth Cigarette-Equivalent** (citing the on-screen epidemiological caveat), **CO2e Saved**, and **100-Home Scale**.
+  3. Click **`Log This Choice to Tracker`**, observe the new SQLite log row, and **reload the page (`F5`)** to prove both the persistent tracker entry AND the signed-in session survive reload.
 - **Narration:**
-  > "Our grounded assistant answers real household questions using live meteorological context—never ungrounded generic text. Finally, built-in **High-Contrast** and **Simple Senior** modes—verified with automated `axe-core` WCAG 2.1 AA audits—ensure critical smog warnings stay readable for every age group. Thanks for watching!"
+  > "One-click scenario presets let families test sealing windows, DIY Corsi-Rosenthal cubes, or shifting to transit and induction—updating per-member inhaled micrograms and Berkeley Earth's risk heuristic instantly. Logging an action saves to SQLite and persists cleanly across page reloads."
+
+### 3:10 – 3:45 | Grounded GenAI Chat Copilot, Accessibility Modes & Closing
+- **Actions:**
+  1. In **VayuGuard GenAI Assistant**, ask *"When is the safest 2-hour window to open windows today?"* (or click a starter chip) and click **`Ask VayuGuard`**. Show auto-scroll, `Grounded metrics:` digest, and the **`Telemetry`** drawer.
+  2. Toggle **`High-Contrast`** and **`Simple Senior Mode`** in the top utility bar (both persisted across `/` and `/dashboard`), then wrap up.
+- **Narration:**
+  > "Finally, our grounded chat copilot answers household questions with cited live metrics, while persisted **High-Contrast** and **Simple Senior** modes—verified with automated `axe-core` WCAG 2.1 AA audits across both routes—keep critical smog guidance accessible for everyone. Thanks for watching!"
 
 ---
 
@@ -70,10 +74,11 @@
 Smog alerts shouldn't just tell families the air is bad—they should show the exact hours to ventilate, the indoor PM2.5 dose saved for vulnerable loved ones, and the neighborhood emissions avoided.
 
 For #BuildwithAI #PromptWarsVirtual (#Challenge6: Urban Air Quality Assistant), I built VayuGuard:
-- Live air quality + winter thermal inversion & boundary-layer meteorology (US EPA May 2024 & India CPCB NAQI + WHO 2021 AQGs)
-- Deterministic EPA inhaled-dose & DEFRA/EPA emission math separated from Gemini structured JSON outputs (`gemini-3.1-flash-lite`) to eliminate hallucinations
-- Inspectable Prompt Telemetry drawer, Interactive Direct Impact Simulator (N95, HEPA, DIY Corsi-Rosenthal, clean commute/stove swaps), & SQLite/LibSQL Community Tracker
-- WCAG 2.1 AA accessible with High-Contrast & Simple Senior modes verified via axe-core & Playwright
+- Interactive Landing & Exposure Lab (`/`) + Google OAuth 2.0 / Demo Family Sign-In -> `/dashboard` Command Workspace
+- Live Google Weather / Open-Meteo atmospheric telemetry + thermal inversion boundary-layer detection + interactive Smog & Wind-Plume Map Explorer
+- Deterministic EPA inhaled-dose & DEFRA/EPA emission math separated from Gemini structured JSON outputs (`gemini-3.1-flash-lite`) with inspectable Prompt Telemetry & one-click routine logging
+- Direct Impact Simulator presets (N95, HEPA, DIY Corsi-Rosenthal, clean commute/induction) + SQLite/LibSQL Community Tracker
+- WCAG 2.1 AA accessible with persisted High-Contrast & Simple Senior modes verified via axe-core & Playwright
 
 Demo walkthrough & source code attached! Feedback welcome 👇
 

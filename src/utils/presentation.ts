@@ -9,12 +9,14 @@ import type {
   AqiStandard,
   CommuteMode,
   HomeType,
+  HourlyForecastPoint,
   InversionRisk,
   MaskType,
   MemberSensitivity,
   PollutantKey,
   StoveType,
   VentilationType,
+  WeatherDataSource,
 } from "@/types/contracts";
 import { getStandardLabel } from "./format";
 
@@ -292,4 +294,100 @@ export function getInversionMeta(risk: InversionRisk): {
         classes: "bg-rose-50 text-rose-950 border-rose-800",
       };
   }
+}
+
+/**
+ * Returns badge text and style classes for the live weather telemetry source.
+ */
+export function getWeatherSourceBadge(source: WeatherDataSource): {
+  label: string;
+  classes: string;
+} {
+  switch (source) {
+    case "google-weather":
+      return {
+        label: "Google Weather",
+        classes: "bg-blue-50 text-blue-900 border-blue-700",
+      };
+    case "open-meteo":
+      return {
+        label: "Open-Meteo Weather",
+        classes: "bg-teal-50 text-teal-900 border-teal-700",
+      };
+    case "deterministic-fallback":
+      return {
+        label: "Seasonal Weather Fallback",
+        classes: "bg-amber-50 text-amber-900 border-amber-700",
+      };
+  }
+}
+
+export interface ActivitySafetyMatrix {
+  windowsAction: string;
+  windowsSafe: boolean;
+  walkJogAdvice: string;
+  walkJogLevel: "ok" | "caution" | "indoors";
+  maskGrade: string;
+  dispersionSummary: string;
+}
+
+/**
+ * Derives actionable hourly guidance for window ventilation, outdoor exercise,
+ * respirator grade, and boundary-layer atmospheric dispersion.
+ */
+export function computeActivitySafetyMatrix(
+  point: HourlyForecastPoint,
+  standard: AqiStandard,
+): ActivitySafetyMatrix {
+  const highThreshold = standard === "INDIA_CPCB" ? 200 : 150;
+  const moderateThreshold = 100;
+  const isSevere =
+    point.inversionRisk === "severe" ||
+    point.aqi > highThreshold ||
+    point.pm25 > 65;
+  const isModerate =
+    !isSevere &&
+    (point.inversionRisk === "high" ||
+      point.aqi > moderateThreshold ||
+      point.pm25 > 35.4);
+
+  const windowsAction = point.ventilationWindowOpen
+    ? "Open 20–30m Cross-Draft"
+    : "Seal Windows & Filter";
+
+  const walkJogAdvice = isSevere
+    ? "Move Exercise Indoors"
+    : isModerate
+      ? "Shorten & Avoid Roads"
+      : "Outdoor Walk / Jog OK";
+
+  const walkJogLevel: ActivitySafetyMatrix["walkJogLevel"] = isSevere
+    ? "indoors"
+    : isModerate
+      ? "caution"
+      : "ok";
+
+  const maskGrade = isSevere
+    ? "Tight N95 / KN95 Required"
+    : isModerate
+      ? "N95 / KN95 Recommended"
+      : "Optional (Sensitive: KN95)";
+
+  const windText =
+    typeof point.windSpeedKmh === "number"
+      ? `${point.windSpeedKmh.toFixed(1)} km/h`
+      : "Calm";
+  const blhText =
+    typeof point.boundaryLayerHeightM === "number"
+      ? `${Math.round(point.boundaryLayerHeightM)} m BLH`
+      : "Mixing est.";
+
+  return {
+    windowsAction,
+    windowsSafe: point.ventilationWindowOpen,
+    walkJogAdvice,
+    walkJogLevel,
+    maskGrade,
+    dispersionSummary: `${blhText} · ${windText}`,
+  };
 }

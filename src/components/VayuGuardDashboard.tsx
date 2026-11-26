@@ -13,6 +13,8 @@ import type {
   HouseholdProfile,
   HouseholdProfileInput,
   PromptTelemetry,
+  SessionStatusResponse,
+  UserSession,
 } from "@/types/contracts";
 import { getErrorMessage } from "@/utils";
 import {
@@ -21,6 +23,7 @@ import {
   deleteCommunityLog,
   deleteProfile,
   fetchAirQuality,
+  fetchAuthSession,
   fetchCommunityLogs,
   fetchHealth,
   fetchProfiles,
@@ -28,20 +31,30 @@ import {
   generateSmogPlan,
   logCommunityAction,
   sendChatMessage,
+  signOutSession,
   updateProfile,
 } from "@/components/api";
 import { TopUtilityBar } from "@/components/TopUtilityBar";
 import { AirQualityBanner } from "@/components/AirQualityBanner";
+import { InteractiveSmogMap } from "@/components/InteractiveSmogMap";
 import { ProfileManager } from "@/components/ProfileManager";
 import { SmogActionPlanPanel } from "@/components/SmogActionPlanPanel";
-import { ImpactSimulatorPanel } from "@/components/ImpactSimulatorPanel";
+import {
+  ImpactSimulatorPanel,
+  type SimulatorControls,
+  type SimulatorPresetRequest,
+} from "@/components/ImpactSimulatorPanel";
 import { SmogCopilotChat } from "@/components/SmogCopilotChat";
+import { AuthModal } from "@/components/AuthOnboardingPanel";
+import { useAccessibilityPreferences } from "@/components/useAccessibilityPreferences";
 
 export function VayuGuardDashboard() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [session, setSession] = useState<SessionStatusResponse | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [standard, setStandard] = useState<AqiStandard>(APP_CONFIG.defaultStandard);
-  const [highContrast, setHighContrast] = useState<boolean>(false);
-  const [seniorMode, setSeniorMode] = useState<boolean>(false);
+  const { highContrast, seniorMode, toggleHighContrast, toggleSeniorMode } =
+    useAccessibilityPreferences();
 
   const [currentCity, setCurrentCity] = useState<string>(APP_CONFIG.defaultCity);
   const [report, setReport] = useState<AirQualityReport | null>(null);
@@ -61,6 +74,10 @@ export function VayuGuardDashboard() {
     useState<CommunitySummary | null>(null);
   const [isLoggingAction, setIsLoggingAction] = useState<boolean>(false);
   const [logError, setLogError] = useState<string | null>(null);
+
+  const [externalPresetRequest, setExternalPresetRequest] =
+    useState<SimulatorPresetRequest | null>(null);
+  const presetNonceRef = useRef<number>(0);
 
   const [chatMessages, setChatMessages] = useState<ChatMessageRecord[]>([]);
   const [chatFollowUps, setChatFollowUps] = useState<string[]>([]);
@@ -132,20 +149,25 @@ export function VayuGuardDashboard() {
     [],
   );
 
-  // Initial bootstrap: health, profiles, community logs, and initial city AQ
+  // Initial bootstrap: health, auth session, profiles, community logs, and initial city AQ
   useEffect(() => {
     let active = true;
     async function bootstrap() {
-      const [healthResult, profilesResult, logsResult] = await Promise.allSettled([
-        fetchHealth(),
-        fetchProfiles(),
-        fetchCommunityLogs(),
-      ]);
+      const [healthResult, sessionResult, profilesResult, logsResult] =
+        await Promise.allSettled([
+          fetchHealth(),
+          fetchAuthSession(),
+          fetchProfiles(),
+          fetchCommunityLogs(),
+        ]);
 
       if (!active) return;
 
       if (healthResult.status === "fulfilled") {
         setHealth(healthResult.value);
+      }
+      if (sessionResult.status === "fulfilled") {
+        setSession(sessionResult.value);
       }
 
       let initialCity: string = APP_CONFIG.defaultCity;
@@ -171,6 +193,21 @@ export function VayuGuardDashboard() {
             setStandard(preferred.aqiStandard);
           }
         }
+      }
+
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryCity = urlParams.get("city")?.trim();
+        const queryStandard = urlParams.get("standard");
+        if (queryCity) {
+          initialCity = queryCity;
+        }
+        if (queryStandard === "US_EPA" || queryStandard === "INDIA_CPCB") {
+          initialStandard = queryStandard;
+          setStandard(queryStandard);
+        }
+      } catch {
+        // Ignore query parsing issues
       }
 
       if (logsResult.status === "fulfilled") {
@@ -209,9 +246,19 @@ export function VayuGuardDashboard() {
     };
   }, [activeProfileId]);
 
-  const handleSearchCity = (city: string) => {
-    void loadAirQualityForCity(city, standard);
-  };
+  const handleSearchCity = useCallback(
+    (city: string) => {
+      void loadAirQualityForCity(city, standard);
+    },
+    [loadAirQualityForCity, standard],
+  );
+
+  const handleSelectCoords = useCallback(
+    (lat: number, lon: number) => {
+      void loadAirQualityForCoords(lat, lon, standard);
+    },
+    [loadAirQualityForCoords, standard],
+  );
 
   const handleUseCurrentLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -366,6 +413,20 @@ export function VayuGuardDashboard() {
     }
   };
 
+  const handleTestInSimulator = (
+    label: string,
+    patch: Partial<SimulatorControls>,
+  ) => {
+    presetNonceRef.current += 1;
+    setExternalPresetRequest({
+      nonce: presetNonceRef.current,
+      label,
+      patch,
+    });
+    const el = document.getElementById("impact-simulator-section");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handleSendChat = async (message: string) => {
     if (!activeProfile) return;
     setIsSendingChat(true);
@@ -383,6 +444,27 @@ export function VayuGuardDashboard() {
       setChatError(getErrorMessage(err, "Unable to reach VayuGuard assistant."));
     } finally {
       setIsSendingChat(false);
+    }
+  };
+
+  const handleSignedIn = (user: UserSession) => {
+    setSession((prev) => ({
+      authenticated: true,
+      user,
+      googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
+    }));
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOutSession();
+      setSession((prev) => ({
+        authenticated: false,
+        user: null,
+        googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
+      }));
+    } catch {
+      // Keep UI resilient
     }
   };
 
@@ -404,12 +486,15 @@ export function VayuGuardDashboard() {
         isLoadingCity={isLoadingCity}
         cityError={cityError}
         health={health}
+        session={session}
         onSearchCity={handleSearchCity}
         onUseCurrentLocation={handleUseCurrentLocation}
         onChangeStandard={handleChangeStandard}
-        onToggleHighContrast={() => setHighContrast((prev) => !prev)}
-        onToggleSeniorMode={() => setSeniorMode((prev) => !prev)}
+        onToggleHighContrast={toggleHighContrast}
+        onToggleSeniorMode={toggleSeniorMode}
         onDismissError={() => setCityError(null)}
+        onOpenSignIn={() => setAuthModalOpen(true)}
+        onSignOut={() => void handleSignOut()}
       />
 
       <main
@@ -420,6 +505,14 @@ export function VayuGuardDashboard() {
           report={report}
           isLoading={isLoadingCity}
           seniorMode={seniorMode}
+        />
+
+        <InteractiveSmogMap
+          report={report}
+          profiles={profiles}
+          isLoading={isLoadingCity}
+          onSelectCoords={handleSelectCoords}
+          onSelectCity={handleSearchCity}
         />
 
         <ProfileManager
@@ -440,9 +533,12 @@ export function VayuGuardDashboard() {
           report={report}
           plan={plan}
           isGenerating={isGeneratingPlan}
+          isLoggingAction={isLoggingAction}
           errorMessage={planError}
           seniorMode={seniorMode}
           onGeneratePlan={() => void handleGeneratePlan()}
+          onLogAction={handleLogAction}
+          onTestInSimulator={handleTestInSimulator}
         />
 
         <ImpactSimulatorPanel
@@ -451,6 +547,7 @@ export function VayuGuardDashboard() {
           communitySummary={communitySummary}
           isLogging={isLoggingAction}
           logError={logError}
+          externalPresetRequest={externalPresetRequest}
           onLogAction={handleLogAction}
           onDeleteLog={handleDeleteLog}
         />
@@ -466,6 +563,21 @@ export function VayuGuardDashboard() {
           onSendMessage={handleSendChat}
         />
       </main>
+
+      <AuthModal
+        open={authModalOpen}
+        session={session}
+        redirectTo="/dashboard"
+        onClose={() => setAuthModalOpen(false)}
+        onSignedIn={handleSignedIn}
+        onSignedOut={() => {
+          setSession((prev) => ({
+            authenticated: false,
+            user: null,
+            googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
+          }));
+        }}
+      />
 
       <footer className="vg-card mt-10 border-t border-slate-300 bg-white py-6">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs text-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">

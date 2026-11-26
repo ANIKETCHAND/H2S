@@ -1,4 +1,8 @@
-import type { AirQualityDataSource, PollutantMetrics } from "@/types/contracts";
+import type {
+  AirQualityDataSource,
+  PollutantMetrics,
+  WeatherMetrics,
+} from "@/types/contracts";
 
 export interface GeocodedLocation {
   city: string;
@@ -15,6 +19,9 @@ export interface HourlyTelemetrySlice {
   temperatureC?: number;
   windSpeedKmh?: number;
   boundaryLayerHeightM?: number;
+  humidityPct?: number;
+  windDirectionDeg?: number;
+  conditionText?: string;
 }
 
 export interface CachedTelemetry {
@@ -24,13 +31,6 @@ export interface CachedTelemetry {
   lon: number;
   observedAtIso: string;
   source: AirQualityDataSource;
+  weather: WeatherMetrics;
   slices: HourlyTelemetrySlice[];
-}
-
-export interface OpenMeteoWeatherHourly {
-  utc_offset_seconds?: number;
-  time?: string[];
-  temperature_2m?: Array<number | null>;
-  wind_speed_10m?: Array<number | null>;
-  boundary_layer_height?: Array<number | null>;
 }

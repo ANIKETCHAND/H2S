@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Table2, Wind } from "lucide-react";
+import React, { useId, useMemo, useState } from "react";
+import { Shield, Table2, Wind } from "lucide-react";
 import type { AqiStandard, HourlyForecastPoint } from "@/types/contracts";
 import {
   WHO_PM25_24H_GUIDELINE,
+  computeActivitySafetyMatrix,
   formatNumber,
   getInversionMeta,
   getStandardLabel,
@@ -23,6 +24,7 @@ export function VentilationChart({
 }: VentilationChartProps) {
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [showTable, setShowTable] = useState<boolean>(false);
+  const scrubberId = useId();
 
   const points = useMemo(() => hourlyForecast.slice(0, 24), [hourlyForecast]);
 
@@ -93,6 +95,9 @@ export function VentilationChart({
   const safeIndex = Math.min(selectedIndex, points.length - 1);
   const activePoint = points[safeIndex] ?? points[0];
   const activeCoord = chartMetrics.coords[safeIndex];
+  const safetyMatrix = activePoint
+    ? computeActivitySafetyMatrix(activePoint, standard)
+    : null;
 
   return (
     <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
@@ -120,46 +125,120 @@ export function VentilationChart({
         </button>
       </div>
 
-      {/* Selected hour live readout */}
-      {activePoint && (
+      {/* Selected hour live readout + Activity Safety Matrix */}
+      {activePoint && safetyMatrix && (
         <div
           aria-live="polite"
-          className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm"
+          className="vg-subcard mb-3 space-y-2.5 rounded-xl border border-slate-300 bg-white p-3 text-xs sm:text-sm"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono font-bold text-slate-900">
-              {activePoint.hourLabel}
-            </span>
-            <span className="font-semibold text-slate-900">
-              PM2.5: {formatNumber(activePoint.pm25, 1)} µg/m³
-            </span>
-            <span className="vg-muted-text text-slate-700">
-              AQI ({getStandardLabel(standard)}): {activePoint.aqi}
-            </span>
-            {typeof activePoint.windSpeedKmh === "number" && (
-              <span className="vg-muted-text text-slate-700">
-                Wind: {formatNumber(activePoint.windSpeedKmh, 1)} km/h
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-mono font-extrabold text-slate-900">
+                {activePoint.hourLabel}
               </span>
-            )}
-            {typeof activePoint.boundaryLayerHeightM === "number" && (
-              <span className="vg-muted-text text-slate-700">
-                BLH: {Math.round(activePoint.boundaryLayerHeightM)} m
+              <span className="font-semibold text-slate-900">
+                PM2.5: {formatNumber(activePoint.pm25, 1)} µg/m³
               </span>
-            )}
+              <span className="vg-muted-text text-slate-700">
+                AQI ({getStandardLabel(standard)}): {activePoint.aqi}
+              </span>
+              {typeof activePoint.temperatureC === "number" && (
+                <span className="vg-muted-text text-slate-700">
+                  Temp: {formatNumber(activePoint.temperatureC, 1)}°C
+                </span>
+              )}
+              {typeof activePoint.humidityPct === "number" && (
+                <span className="vg-muted-text text-slate-700">
+                  RH: {Math.round(activePoint.humidityPct)}%
+                </span>
+              )}
+            </div>
+            <span
+              className={`vg-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                activePoint.ventilationWindowOpen
+                  ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                  : "border-amber-700 bg-amber-50 text-amber-900"
+              }`}
+            >
+              {activePoint.ventilationWindowOpen
+                ? "Ventilation Open"
+                : "Keep Windows Sealed"}
+            </span>
           </div>
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-              activePoint.ventilationWindowOpen
-                ? "border-emerald-700 bg-emerald-50 text-emerald-900"
-                : "border-amber-700 bg-amber-50 text-amber-900"
-            }`}
-          >
-            {activePoint.ventilationWindowOpen
-              ? "Ventilation Open"
-              : "Keep Windows Sealed"}
-          </span>
+
+          {/* Live Activity Safety Matrix */}
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-2.5 sm:grid-cols-4">
+            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+                Windows
+              </span>
+              <span
+                className={`mt-0.5 block text-xs font-extrabold ${
+                  safetyMatrix.windowsSafe ? "text-emerald-900" : "text-amber-900"
+                }`}
+              >
+                {safetyMatrix.windowsAction}
+              </span>
+            </div>
+
+            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+                Walk / Jog
+              </span>
+              <span
+                className={`mt-0.5 block text-xs font-extrabold ${
+                  safetyMatrix.walkJogLevel === "ok"
+                    ? "text-emerald-900"
+                    : safetyMatrix.walkJogLevel === "caution"
+                      ? "text-amber-900"
+                      : "text-red-900"
+                }`}
+              >
+                {safetyMatrix.walkJogAdvice}
+              </span>
+            </div>
+
+            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
+              <span className="vg-muted-text flex items-center gap-1 text-[11px] font-bold uppercase text-slate-700">
+                <Shield className="h-3 w-3 text-[#0B4F9C]" aria-hidden="true" />
+                Mask Grade
+              </span>
+              <span className="mt-0.5 block text-xs font-extrabold text-slate-900">
+                {safetyMatrix.maskGrade}
+              </span>
+            </div>
+
+            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+                BLH &amp; Wind
+              </span>
+              <span className="mt-0.5 block font-mono text-xs font-extrabold text-slate-900">
+                {safetyMatrix.dispersionSummary}
+              </span>
+            </div>
+          </div>
         </div>
       )}
+
+      {/* Interactive 24h Scrubber */}
+      <div className="mb-3 flex flex-col gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4">
+        <label
+          htmlFor={scrubberId}
+          className="text-xs font-bold whitespace-nowrap text-slate-900"
+        >
+          Scrub 24h Window ({activePoint?.hourLabel ?? "00:00"}):
+        </label>
+        <input
+          id={scrubberId}
+          type="range"
+          min={0}
+          max={Math.max(0, points.length - 1)}
+          step={1}
+          value={safeIndex}
+          onChange={(e) => setSelectedIndex(Number(e.target.value))}
+          className="w-full accent-[#0B4F9C]"
+        />
+      </div>
 
       {/* Responsive SVG chart */}
       <div

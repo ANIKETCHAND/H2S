@@ -134,6 +134,39 @@
   border: 2px solid #000000 !important;
 }
 
+.vg-root[data-contrast="high"] a.vg-primary-btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] a.vg-secondary-btn {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-badge {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+@keyframes vg-pulse-ring {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(1.06);
+  }
+}
+
+.vg-animate-plume {
+  animation: vg-pulse-ring 4s ease-in-out infinite;
+}
+
 /* Simple Senior Mode: larger readable typography, wider breathing room, >=48px controls */
 .vg-root[data-senior="true"] {
   font-size: 1.125rem;
@@ -146,7 +179,9 @@
 
 .vg-root[data-senior="true"] button,
 .vg-root[data-senior="true"] input,
-.vg-root[data-senior="true"] select {
+.vg-root[data-senior="true"] select,
+.vg-root[data-senior="true"] a.vg-primary-btn,
+.vg-root[data-senior="true"] a.vg-secondary-btn {
   min-height: 48px;
 }
 

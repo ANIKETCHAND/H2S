@@ -72,6 +72,17 @@ const DDL_STATEMENTS: readonly string[] = [
     cited_metric_digest TEXT,
     created_at_iso TEXT NOT NULL
   );`,
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    google_sub TEXT UNIQUE,
+    email TEXT,
+    name TEXT NOT NULL,
+    avatar_url TEXT,
+    provider TEXT NOT NULL,
+    created_at_iso TEXT NOT NULL,
+    last_login_iso TEXT NOT NULL
+  );`,
+  "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);",
   "CREATE INDEX IF NOT EXISTS idx_aq_snapshots_cache_key ON air_quality_snapshots(cache_key);",
   "CREATE INDEX IF NOT EXISTS idx_routine_plans_profile ON routine_plans(profile_id, generated_at_iso);",
   "CREATE INDEX IF NOT EXISTS idx_action_logs_profile ON action_logs(profile_id, completed_at_iso);",

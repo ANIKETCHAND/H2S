@@ -45,6 +45,9 @@ export function buildAirQualityReportFromTelemetry(
       temperatureC: slice.temperatureC,
       windSpeedKmh: slice.windSpeedKmh,
       boundaryLayerHeightM: slice.boundaryLayerHeightM,
+      humidityPct: slice.humidityPct,
+      windDirectionDeg: slice.windDirectionDeg,
+      conditionText: slice.conditionText,
       ventilationWindowOpen: false,
     };
   });
@@ -98,6 +101,7 @@ export function buildAirQualityReportFromTelemetry(
     category: selectedResult.category,
     dominantPollutant: selectedResult.dominantPollutant,
     pollutants: currentSlice.pollutants,
+    weather: telemetry.weather,
     inversionRisk: currentInversion.risk,
     inversionReason: currentInversion.reason,
     bestVentilationWindow: windowSelection.windowLabel,

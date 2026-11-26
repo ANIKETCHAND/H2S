@@ -90,6 +90,19 @@ const SAMPLE_AQ: AirQualityReport = {
     so2: 18,
     co: 1.9,
   },
+  weather: {
+    temperatureC: 9.5,
+    feelsLikeC: 8.9,
+    humidityPct: 78,
+    windSpeedKmh: 3.2,
+    windDirectionDeg: 315,
+    windCompass: "NW",
+    pressureHpa: 1018,
+    precipitationProbPct: 5,
+    uvIndex: 1.1,
+    conditionText: "Winter haze",
+    weatherSource: "open-meteo",
+  },
   inversionRisk: "severe",
   inversionReason: "Low wind speed (3.2 km/h) and shallow boundary layer (140 m).",
   bestVentilationWindow: "13:00 - 15:00",
@@ -370,6 +383,8 @@ describe("Gemini schema & fallback telemetry", () => {
     expect(result.telemetry.aiMode).toBe("deterministic-fallback");
     expect(result.telemetry.schemaEnforced).toBe(true);
     expect(result.telemetry.contextDigest).toContain("New Delhi");
+    expect(result.telemetry.contextDigest).toContain("Weather: Temp=9.5C");
+    expect(result.telemetry.contextDigest).toContain("Wind=3.2 km/h NW");
     expect(result.payload.routineSteps.length).toBeGreaterThanOrEqual(2);
   });
 

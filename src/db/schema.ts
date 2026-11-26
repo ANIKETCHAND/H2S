@@ -79,6 +79,18 @@ export const chatMessages = sqliteTable("chat_messages", {
   createdAtIso: text("created_at_iso").notNull(),
 });
 
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  googleSub: text("google_sub").unique(),
+  email: text("email"),
+  name: text("name").notNull(),
+  avatarUrl: text("avatar_url"),
+  provider: text("provider").notNull(),
+  createdAtIso: text("created_at_iso").notNull(),
+  lastLoginIso: text("last_login_iso").notNull(),
+});
+
+export type UserRow = typeof users.$inferSelect;
 export type HouseholdProfileRow = typeof householdProfiles.$inferSelect;
 export type RoutinePlanRow = typeof routinePlans.$inferSelect;
 export type ActionLogRow = typeof actionLogs.$inferSelect;

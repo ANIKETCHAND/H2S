@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getAirQuality } from "@/app/api/air-quality/route";
+import { POST as postAuthDemo } from "@/app/api/auth/demo/route";
+import { GET as getAuthGoogleCallback } from "@/app/api/auth/google/callback/route";
+import { GET as getAuthGoogleStart } from "@/app/api/auth/google/route";
+import { POST as postAuthLogout } from "@/app/api/auth/logout/route";
+import { GET as getAuthSession } from "@/app/api/auth/session/route";
 import { POST as postChat } from "@/app/api/chat/route";
 import { GET as getHealth } from "@/app/api/health/route";
 import { POST as postImpactSimulate } from "@/app/api/impact/simulate/route";
@@ -9,6 +14,8 @@ import {
   GET as getLogs,
   POST as postLogs,
 } from "@/app/api/logs/route";
+import { GET as getAqTile } from "@/app/api/maps/aq-tile/[z]/[x]/[y]/route";
+import { GET as getMapsConfig } from "@/app/api/maps/config/route";
 import {
   DELETE as deleteProfileById,
   GET as getProfileByIdRoute,
@@ -42,7 +49,14 @@ function buildHourlyOpenMeteoMock() {
   const so2: number[] = [];
   const co: number[] = [];
   const temp: number[] = [];
+  const apparentTemp: number[] = [];
+  const humidity: number[] = [];
   const wind: number[] = [];
+  const windDir: number[] = [];
+  const pressure: number[] = [];
+  const precipProb: number[] = [];
+  const uvIndex: number[] = [];
+  const weatherCode: number[] = [];
   const blh: number[] = [];
 
   for (let h = 0; h < 48; h += 1) {
@@ -57,7 +71,14 @@ function buildHourlyOpenMeteoMock() {
     so2.push(14);
     co.push(isAfternoon ? 750 : 1850);
     temp.push(isAfternoon ? 19.5 : 8.5);
+    apparentTemp.push(isAfternoon ? 18.7 : 7.6);
+    humidity.push(isAfternoon ? 44 : 78);
     wind.push(isAfternoon ? 14.0 : 3.2);
+    windDir.push(isAfternoon ? 290 : 315);
+    pressure.push(1018.5);
+    precipProb.push(5);
+    uvIndex.push(isAfternoon ? 5.1 : 0.3);
+    weatherCode.push(isAfternoon ? 1 : 45);
     blh.push(isAfternoon ? 820 : 140);
   }
 
@@ -75,10 +96,18 @@ function buildHourlyOpenMeteoMock() {
       },
     },
     weatherPayload: {
+      utc_offset_seconds: 0,
       hourly: {
         time: times,
         temperature_2m: temp,
+        apparent_temperature: apparentTemp,
+        relative_humidity_2m: humidity,
         wind_speed_10m: wind,
+        wind_direction_10m: windDir,
+        surface_pressure: pressure,
+        precipitation_probability: precipProb,
+        uv_index: uvIndex,
+        weather_code: weatherCode,
         boundary_layer_height: blh,
       },
     },
@@ -149,10 +178,18 @@ function installFetchMock() {
 describe("VayuGuard API Integration Suite (:memory: DB)", () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalMapsKey = process.env.GOOGLE_MAPS_API_KEY;
+  const originalBrowserMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
+  const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const originalAuthSecret = process.env.AUTH_SECRET;
 
   beforeEach(() => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_MAPS_API_KEY;
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    delete process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_SECRET;
+    process.env.AUTH_SECRET = "integration-test-auth-secret-key-32-chars";
     resetDbClientForTests(":memory:");
     clearAirQualityCachesForTests();
     resetRateLimitersForTests();
@@ -169,6 +206,26 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       delete process.env.GOOGLE_MAPS_API_KEY;
     } else {
       process.env.GOOGLE_MAPS_API_KEY = originalMapsKey;
+    }
+    if (originalBrowserMapsKey === undefined) {
+      delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    } else {
+      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = originalBrowserMapsKey;
+    }
+    if (originalGoogleClientId === undefined) {
+      delete process.env.GOOGLE_CLIENT_ID;
+    } else {
+      process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
+    }
+    if (originalGoogleClientSecret === undefined) {
+      delete process.env.GOOGLE_CLIENT_SECRET;
+    } else {
+      process.env.GOOGLE_CLIENT_SECRET = originalGoogleClientSecret;
+    }
+    if (originalAuthSecret === undefined) {
+      delete process.env.AUTH_SECRET;
+    } else {
+      process.env.AUTH_SECRET = originalAuthSecret;
     }
   });
 
@@ -304,12 +361,22 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       source: string;
       standard: string;
       aqi: number;
+      weather: {
+        weatherSource: string;
+        windCompass: string;
+        humidityPct: number;
+        conditionText: string;
+      };
       hourlyForecast: unknown[];
     };
     expect(report1.city).toBe("New Delhi");
     expect(report1.source).toBe("open-meteo");
     expect(report1.standard).toBe("INDIA_CPCB");
     expect(report1.aqi).toBeGreaterThan(0);
+    expect(report1.weather.weatherSource).toBe("open-meteo");
+    expect(report1.weather.windCompass.length).toBeGreaterThanOrEqual(1);
+    expect(report1.weather.humidityPct).toBeGreaterThanOrEqual(0);
+    expect(report1.weather.conditionText.length).toBeGreaterThan(0);
     expect(report1.hourlyForecast.length).toBe(24);
     expect(fetchSpy).toHaveBeenCalledTimes(3); // geocode + AQ + weather
 
@@ -624,5 +691,336 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     );
     expect(throttledRes.status).toBe(429);
     expect(Number(throttledRes.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
+  });
+
+  it("handles auth session, Google OAuth 501/PKCE callback, demo sign-in, and logout cleanly", async () => {
+    // 1. Unauthenticated session state + 501 when Google OAuth creds absent
+    const initSessionRes = await getAuthSession(
+      new Request("http://localhost/api/auth/session")
+    );
+    expect(initSessionRes.status).toBe(200);
+    const initSession = (await initSessionRes.json()) as {
+      authenticated: boolean;
+      user: unknown;
+      googleOAuthConfigured: boolean;
+    };
+    expect(initSession).toEqual({
+      authenticated: false,
+      user: null,
+      googleOAuthConfigured: false,
+    });
+
+    const unconfiguredOAuthRes = await getAuthGoogleStart(
+      new NextRequest("http://localhost/api/auth/google")
+    );
+    expect(unconfiguredOAuthRes.status).toBe(501);
+    const unconfiguredBody = (await unconfiguredOAuthRes.json()) as {
+      code: string;
+      setupSteps: string[];
+    };
+    expect(unconfiguredBody.code).toBe("OAUTH_NOT_CONFIGURED");
+    expect(unconfiguredBody.setupSteps.length).toBeGreaterThanOrEqual(2);
+
+    // 2. Demo sign-in validation + HttpOnly cookie persistence + tamper rejection + logout
+    const badDemoRes = await postAuthDemo(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "A" }),
+      })
+    );
+    expect(badDemoRes.status).toBe(400);
+
+    const demoRes = await postAuthDemo(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Mehta Household",
+          email: "mehta@example.com",
+        }),
+      })
+    );
+    expect(demoRes.status).toBe(200);
+    const demoSetCookie = demoRes.headers.get("set-cookie") ?? "";
+    expect(demoSetCookie).toContain("vayuguard_session=");
+    expect(demoSetCookie.toLowerCase()).toContain("httponly");
+    expect(demoSetCookie.toLowerCase()).toContain("samesite=lax");
+
+    const demoCookiePair = demoSetCookie.split(";")[0] ?? "";
+    const authedSessionRes = await getAuthSession(
+      new Request("http://localhost/api/auth/session", {
+        headers: { Cookie: demoCookiePair },
+      })
+    );
+    expect(authedSessionRes.status).toBe(200);
+    const authedSession = (await authedSessionRes.json()) as {
+      authenticated: boolean;
+      user: { name: string; email: string; provider: string } | null;
+    };
+    expect(authedSession.authenticated).toBe(true);
+    expect(authedSession.user?.name).toBe("Mehta Household");
+    expect(authedSession.user?.email).toBe("mehta@example.com");
+    expect(authedSession.user?.provider).toBe("demo");
+
+    // Tampered session cookie must not authenticate
+    const tamperedRes = await getAuthSession(
+      new Request("http://localhost/api/auth/session", {
+        headers: { Cookie: `${demoCookiePair}tampered` },
+      })
+    );
+    const tamperedSession = (await tamperedRes.json()) as { authenticated: boolean };
+    expect(tamperedSession.authenticated).toBe(false);
+
+    // Logout clears session cookie
+    const logoutRes = await postAuthLogout(
+      new Request("http://localhost/api/auth/logout", { method: "POST" })
+    );
+    expect(logoutRes.status).toBe(200);
+    expect(logoutRes.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
+
+    // 3. Full Google OAuth 2.0 + PKCE flow when credentials are configured
+    process.env.GOOGLE_CLIENT_ID = "mock-google-client-id.apps.googleusercontent.com";
+    process.env.GOOGLE_CLIENT_SECRET = "mock-google-client-secret";
+
+    const oauthStartRes = await getAuthGoogleStart(
+      new NextRequest("http://localhost/api/auth/google?redirectTo=/dashboard")
+    );
+    expect(oauthStartRes.status).toBe(302);
+    const redirectLocation = oauthStartRes.headers.get("location") ?? "";
+    expect(redirectLocation).toContain("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(redirectLocation).toContain("code_challenge_method=S256");
+
+    const stateParam = new URL(redirectLocation).searchParams.get("state") ?? "";
+    const stateCookiePair = (oauthStartRes.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+    expect(stateCookiePair).toContain("vayuguard_oauth_state=");
+
+    // CSRF mismatch fails with 400
+    const csrfFailRes = await getAuthGoogleCallback(
+      new NextRequest(
+        "http://localhost/api/auth/google/callback?code=auth-code&state=wrong-state",
+        { headers: { Cookie: stateCookiePair } }
+      )
+    );
+    expect(csrfFailRes.status).toBe(400);
+
+    // Valid callback exchanges token, fetches OIDC userinfo, sets HttpOnly session cookie
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(
+          JSON.stringify({
+            access_token: "ya29.mock-access-token",
+            token_type: "Bearer",
+            expires_in: 3600,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url === "https://openidconnect.googleapis.com/v1/userinfo") {
+        return new Response(
+          JSON.stringify({
+            sub: "google-sub-987654",
+            email: "priya@example.com",
+            name: "Priya Mehta",
+            picture: "https://lh3.googleusercontent.com/a/mock-avatar",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    });
+
+    const callbackRes = await getAuthGoogleCallback(
+      new NextRequest(
+        `http://localhost/api/auth/google/callback?code=google-auth-code&state=${encodeURIComponent(
+          stateParam
+        )}`,
+        { headers: { Cookie: stateCookiePair } }
+      )
+    );
+    expect(callbackRes.status).toBe(302);
+    expect(callbackRes.headers.get("location")).toBe("http://localhost/dashboard");
+
+    const allCookies = callbackRes.headers.getSetCookie();
+    const googleSessionPair =
+      allCookies.find((c) => c.startsWith("vayuguard_session="))?.split(";")[0] ?? "";
+    expect(googleSessionPair).toContain("vayuguard_session=");
+
+    const googleSessionRes = await getAuthSession(
+      new Request("http://localhost/api/auth/session", {
+        headers: { Cookie: googleSessionPair },
+      })
+    );
+    const googleSession = (await googleSessionRes.json()) as {
+      authenticated: boolean;
+      googleOAuthConfigured: boolean;
+      user: { name: string; provider: string; googleSub: string } | null;
+    };
+    expect(googleSession.authenticated).toBe(true);
+    expect(googleSession.googleOAuthConfigured).toBe(true);
+    expect(googleSession.user?.provider).toBe("google");
+    expect(googleSession.user?.googleSub).toBe("google-sub-987654");
+    expect(googleSession.user?.name).toBe("Priya Mehta");
+  });
+
+  it("handles /api/maps/config without leaking server key and proxies /api/maps/aq-tile securely", async () => {
+    // Server key set, browser key unset -> browserApiKey MUST stay null
+    process.env.GOOGLE_MAPS_API_KEY = "AIzaSyServerOnlySecret999";
+    const configNoBrowser = await getMapsConfig(
+      new Request("http://localhost/api/maps/config")
+    );
+    expect(configNoBrowser.status).toBe(200);
+    expect(await configNoBrowser.json()).toEqual({
+      interactiveGoogleMaps: false,
+      browserApiKey: null,
+      heatmapTileProxyPath: "/api/maps/aq-tile",
+    });
+
+    // Browser key explicitly set -> exposed cleanly
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = "AIzaSyBrowserKeyRestricted123";
+    const configWithBrowser = await getMapsConfig(
+      new Request("http://localhost/api/maps/config")
+    );
+    expect(await configWithBrowser.json()).toEqual({
+      interactiveGoogleMaps: true,
+      browserApiKey: "AIzaSyBrowserKeyRestricted123",
+      heatmapTileProxyPath: "/api/maps/aq-tile",
+    });
+
+    // Tile proxy unconfigured -> 404 JSON
+    delete process.env.GOOGLE_MAPS_API_KEY;
+    const unconfiguredTile = await getAqTile(
+      new Request("http://localhost/api/maps/aq-tile/4/11/6"),
+      { params: Promise.resolve({ z: "4", x: "11", y: "6" }) }
+    );
+    expect(unconfiguredTile.status).toBe(404);
+
+    // Out of bounds coordinates -> 400
+    const badBoundsTile = await getAqTile(
+      new Request("http://localhost/api/maps/aq-tile/2/99/1"),
+      { params: Promise.resolve({ z: "2", x: "99", y: "1" }) }
+    );
+    expect(badBoundsTile.status).toBe(400);
+
+    // Configured tile proxy streams PNG cleanly
+    process.env.GOOGLE_MAPS_API_KEY = "AIzaSyServerOnlySecret999";
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(new Uint8Array([137, 80, 78, 71]), {
+        status: 200,
+        headers: { "Content-Type": "image/png" },
+      })
+    );
+    const okTile = await getAqTile(
+      new Request("http://localhost/api/maps/aq-tile/4/11/6"),
+      { params: Promise.resolve({ z: "4", x: "11", y: "6" }) }
+    );
+    expect(okTile.status).toBe(200);
+    expect(okTile.headers.get("content-type")).toBe("image/png");
+    const tileBytes = new Uint8Array(await okTile.arrayBuffer());
+    expect(Array.from(tileBytes)).toEqual([137, 80, 78, 71]);
+  });
+
+  it("enriches Google Air Quality with Google Weather API when GOOGLE_MAPS_API_KEY is configured", async () => {
+    process.env.GOOGLE_MAPS_API_KEY = "AIzaSyMockFullGoogleSuiteKey";
+    clearAirQualityCachesForTests();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("maps.googleapis.com/maps/api/geocode")) {
+        return new Response(
+          JSON.stringify({
+            status: "OK",
+            results: [
+              {
+                geometry: { location: { lat: 28.6139, lng: 77.209 } },
+                address_components: [
+                  { long_name: "New Delhi", types: ["locality"] },
+                  { long_name: "India", types: ["country"] },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("airquality.googleapis.com/v1/currentConditions")) {
+        return new Response(
+          JSON.stringify({
+            dateTime: "2026-11-26T08:00:00Z",
+            pollutants: [
+              { code: "pm25", concentration: { value: 145, units: "MICROGRAMS_PER_CUBIC_METER" } },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("airquality.googleapis.com/v1/forecast")) {
+        return new Response(
+          JSON.stringify({
+            hourlyForecasts: [
+              {
+                dateTime: "2026-11-26T08:00:00Z",
+                pollutants: [
+                  { code: "pm25", concentration: { value: 145, units: "MICROGRAMS_PER_CUBIC_METER" } },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("weather.googleapis.com/v1/currentConditions:lookup")) {
+        return new Response(
+          JSON.stringify({
+            currentTime: "2026-11-26T08:00:00Z",
+            weatherCondition: { description: { text: "Dense winter haze" } },
+            temperature: { degrees: 11.2 },
+            feelsLikeTemperature: { degrees: 10.4 },
+            relativeHumidity: 81,
+            uvIndex: 2,
+            precipitation: { probability: { percent: 0 } },
+            airPressure: { meanSeaLevel: { value: 1019.0 } },
+            wind: { speed: { value: 4.1 }, direction: { degrees: 320, cardinal: "NW" } },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("weather.googleapis.com/v1/forecast/hours:lookup")) {
+        return new Response(
+          JSON.stringify({
+            forecastHours: [
+              {
+                interval: { startTime: "2026-11-26T08:00:00Z" },
+                weatherCondition: { description: { text: "Dense winter haze" } },
+                temperature: { degrees: 11.2 },
+                feelsLikeTemperature: { degrees: 10.4 },
+                relativeHumidity: 81,
+                uvIndex: 2,
+                precipitation: { probability: { percent: 0 } },
+                airPressure: { meanSeaLevel: { value: 1019.0 } },
+                wind: { speed: { value: 4.1 }, direction: { degrees: 320, cardinal: "NW" } },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    });
+
+    const aqRes = await getAirQuality(
+      new NextRequest("http://localhost/api/air-quality?city=New+Delhi&standard=INDIA_CPCB")
+    );
+    expect(aqRes.status).toBe(200);
+    const aqBody = (await aqRes.json()) as {
+      source: string;
+      weather: { weatherSource: string; conditionText: string; windCompass: string; humidityPct: number };
+    };
+    expect(aqBody.source).toBe("google-air-quality");
+    expect(aqBody.weather.weatherSource).toBe("google-weather");
+    expect(aqBody.weather.conditionText).toBe("Dense winter haze");
+    expect(aqBody.weather.windCompass).toBe("NW");
+    expect(aqBody.weather.humidityPct).toBe(81);
   });
 });

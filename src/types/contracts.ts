@@ -1,4 +1,5 @@
 export * from "./air-quality.types";
+export * from "./auth.types";
 export * from "./household.types";
 export * from "./plan.types";
 export * from "./simulation.types";

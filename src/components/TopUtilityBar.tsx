@@ -1,19 +1,29 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   Contrast,
   Database,
   Eye,
   LocateFixed,
+  LogIn,
+  LogOut,
   Search,
+  ShieldCheck,
   Sparkles,
   Wind,
   X,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
-import type { AqiStandard, HealthStatus } from "@/types/contracts";
+import type {
+  AqiStandard,
+  HealthStatus,
+  SessionStatusResponse,
+} from "@/types/contracts";
+import { BrandMark } from "@/components/BrandMark";
 
 interface TopUtilityBarProps {
   currentCity: string;
@@ -23,12 +33,15 @@ interface TopUtilityBarProps {
   isLoadingCity: boolean;
   cityError: string | null;
   health: HealthStatus | null;
+  session: SessionStatusResponse | null;
   onSearchCity: (city: string) => void;
   onUseCurrentLocation: () => void;
   onChangeStandard: (standard: AqiStandard) => void;
   onToggleHighContrast: () => void;
   onToggleSeniorMode: () => void;
   onDismissError: () => void;
+  onOpenSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export function TopUtilityBar({
@@ -39,12 +52,15 @@ export function TopUtilityBar({
   isLoadingCity,
   cityError,
   health,
+  session,
   onSearchCity,
   onUseCurrentLocation,
   onChangeStandard,
   onToggleHighContrast,
   onToggleSeniorMode,
   onDismissError,
+  onOpenSignIn,
+  onSignOut,
 }: TopUtilityBarProps) {
   const [query, setQuery] = useState(currentCity);
   const [prevCity, setPrevCity] = useState(currentCity);
@@ -78,52 +94,36 @@ export function TopUtilityBar({
     <header className="vg-card sticky top-0 z-30 border-b border-slate-300 bg-white/95 shadow-xs backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Brand identity + single page H1 */}
+          {/* Brand identity + Landing link + single page H1 */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B4F9C] text-white shadow-xs">
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 2.5L4.5 5.8V11.6C4.5 16.5 7.7 20.9 12 22.2C16.3 20.9 19.5 16.5 19.5 11.6V5.8L12 2.5Z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M8.5 11.5C10 9.6 12.2 9.4 14 10.6C15.1 11.3 15.8 11.3 16.7 10.6"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M8.5 14.8C10 13.4 11.8 13.3 13.4 14.3"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <BrandMark size={26} />
               </div>
               <div>
-                <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                  VayuGuard
-                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                    VayuGuard
+                  </h1>
+                  <Link
+                    href="/"
+                    className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+                  >
+                    <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                    Landing
+                  </Link>
+                </div>
                 <p className="vg-muted-text text-xs font-medium text-slate-700 sm:text-sm">
-                  Urban Air Quality &amp; Winter Smog Assistant
+                  Urban Air Quality &amp; Winter Smog Command
                 </p>
               </div>
             </div>
 
-            {/* Live system health badges (compact on mobile, inline on desktop) */}
+            {/* Live system health badges (compact on mobile) */}
             {health && (
               <div className="vg-senior-hide hidden items-center gap-2 sm:flex lg:hidden">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     health.database
                       ? "border-emerald-700 bg-emerald-50 text-emerald-900"
                       : "border-red-700 bg-red-50 text-red-900"
@@ -136,7 +136,7 @@ export function TopUtilityBar({
             )}
           </div>
 
-          {/* City Search + Standard & Accessibility Controls */}
+          {/* City Search + Standard & Auth/Accessibility Controls */}
           <div className="flex flex-1 flex-col gap-2.5 lg:max-w-4xl lg:items-end">
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               <form
@@ -148,7 +148,7 @@ export function TopUtilityBar({
                 <label htmlFor="city-search-input" className="sr-only">
                   Search city for live air quality
                 </label>
-                <div className="relative min-w-[200px] flex-1 sm:w-64">
+                <div className="relative min-w-[200px] flex-1 sm:w-60">
                   <Search
                     className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-600"
                     aria-hidden="true"
@@ -217,6 +217,38 @@ export function TopUtilityBar({
                   India CPCB NAQI
                 </button>
               </div>
+
+              {/* Auth Session Pill / Sign In */}
+              {session?.authenticated && session.user ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="vg-badge inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-950">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{session.user.name}</span>
+                    <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900">
+                      {session.user.provider === "google"
+                        ? "Google Verified"
+                        : "Demo Family"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenSignIn}
+                  className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-[#0B4F9C] bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0B4F9C] transition hover:bg-blue-100"
+                >
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign In
+                </button>
+              )}
             </div>
 
             {/* Quick Cities + Accessibility Modes + System Health */}
@@ -250,7 +282,7 @@ export function TopUtilityBar({
                 {health && (
                   <div className="vg-senior-hide hidden items-center gap-1.5 xl:flex">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                      className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         health.database
                           ? "border-emerald-700 bg-emerald-50 text-emerald-900"
                           : "border-red-700 bg-red-50 text-red-900"
@@ -260,7 +292,7 @@ export function TopUtilityBar({
                       DB: {health.database ? "Connected" : "Issue"}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                      className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         health.aiConfigured
                           ? "border-blue-700 bg-blue-50 text-blue-900"
                           : "border-slate-600 bg-slate-100 text-slate-900"

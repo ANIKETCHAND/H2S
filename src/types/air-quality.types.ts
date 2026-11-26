@@ -19,6 +19,28 @@ export const PollutantMetricsSchema = z.object({
 });
 export type PollutantMetrics = z.infer<typeof PollutantMetricsSchema>;
 
+export const WeatherDataSourceSchema = z.enum([
+  "google-weather",
+  "open-meteo",
+  "deterministic-fallback",
+]);
+export type WeatherDataSource = z.infer<typeof WeatherDataSourceSchema>;
+
+export const WeatherMetricsSchema = z.object({
+  temperatureC: z.number(),
+  feelsLikeC: z.number(),
+  humidityPct: z.number().min(0).max(100),
+  windSpeedKmh: z.number().nonnegative(),
+  windDirectionDeg: z.number().min(0).max(360),
+  windCompass: z.string().min(1),
+  pressureHpa: z.number().nonnegative(),
+  precipitationProbPct: z.number().min(0).max(100),
+  uvIndex: z.number().nonnegative(),
+  conditionText: z.string().min(1),
+  weatherSource: WeatherDataSourceSchema,
+});
+export type WeatherMetrics = z.infer<typeof WeatherMetricsSchema>;
+
 export const HourlyForecastPointSchema = z.object({
   timestampIso: z.string().min(1),
   hourLabel: z.string().min(1),
@@ -29,6 +51,9 @@ export const HourlyForecastPointSchema = z.object({
   temperatureC: z.number().optional(),
   windSpeedKmh: z.number().nonnegative().optional(),
   boundaryLayerHeightM: z.number().nonnegative().optional(),
+  humidityPct: z.number().min(0).max(100).optional(),
+  windDirectionDeg: z.number().min(0).max(360).optional(),
+  conditionText: z.string().min(1).optional(),
   ventilationWindowOpen: z.boolean(),
 });
 export type HourlyForecastPoint = z.infer<typeof HourlyForecastPointSchema>;
@@ -54,6 +79,7 @@ export const AirQualityReportSchema = z.object({
   category: z.string().min(1),
   dominantPollutant: PollutantKeySchema,
   pollutants: PollutantMetricsSchema,
+  weather: WeatherMetricsSchema,
   inversionRisk: InversionRiskSchema,
   inversionReason: z.string().min(1),
   bestVentilationWindow: z.string().min(1),

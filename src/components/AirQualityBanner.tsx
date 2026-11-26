@@ -24,6 +24,7 @@ import {
   getStandardLabel,
 } from "@/utils";
 import { VentilationChart } from "@/components/VentilationChart";
+import { WeatherTelemetryCard } from "@/components/WeatherTelemetryCard";
 
 interface AirQualityBannerProps {
   report: AirQualityReport | null;
@@ -69,7 +70,8 @@ export function AirQualityBanner({
           Live Smog &amp; Winter Inversion Command
         </h2>
         <p className="mt-2 text-sm text-slate-700" aria-live="polite">
-          Loading live atmospheric telemetry, pollutant readings, and boundary-layer forecast...
+          Loading live atmospheric telemetry, weather conditions, pollutant readings, and
+          boundary-layer forecast...
         </p>
       </section>
     );
@@ -107,7 +109,7 @@ export function AirQualityBanner({
               {report.city}, {report.country}
             </h2>
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${sourceMeta.classes}`}
+              className={`vg-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${sourceMeta.classes}`}
             >
               {sourceMeta.label}
             </span>
@@ -151,7 +153,8 @@ export function AirQualityBanner({
           </p>
           <p className="mt-1 text-base font-medium">
             Air quality in {report.city} is <strong>{report.category}</strong> (AQI{" "}
-            {report.aqi}). Fine dust (PM2.5) is{" "}
+            {report.aqi}), {formatNumber(report.weather.temperatureC, 1)}°C (
+            {report.weather.conditionText}). Fine dust (PM2.5) is{" "}
             <strong>{formatNumber(whoMultiplier, 1)} times</strong> the World Health
             Organization daily safe limit.{" "}
             <strong>Best time to open windows: {report.bestVentilationWindow}.</strong>{" "}
@@ -191,7 +194,7 @@ export function AirQualityBanner({
               Winter Inversion Trap Risk
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${inversionMeta.classes}`}
+              className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${inversionMeta.classes}`}
             >
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
               {inversionMeta.label}
@@ -216,6 +219,9 @@ export function AirQualityBanner({
           </p>
         </div>
       </div>
+
+      {/* Google Weather & Atmospheric Conditions Strip */}
+      <WeatherTelemetryCard report={report} />
 
       {/* 6-Pollutant Telemetry Grid */}
       <div className="mt-4">
@@ -259,7 +265,7 @@ export function AirQualityBanner({
         </div>
       </div>
 
-      {/* 24-Hour Clean-Air Ventilation Window Chart + Toggleable Table */}
+      {/* 24-Hour Clean-Air Ventilation Window Chart + Scrubber + Activity Safety Matrix */}
       <div className="mt-5">
         <VentilationChart
           hourlyForecast={report.hourlyForecast}

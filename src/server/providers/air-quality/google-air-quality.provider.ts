@@ -1,16 +1,16 @@
 import { getServerConfig } from "@/config/server.config";
 import { GAS_CONVERSION_25C } from "@/domain";
 import { logger } from "@/server/logging/logger";
+import {
+  fetchOpenMeteoWeatherBundle,
+  findCurrentHourIndex,
+  getWeatherTelemetry,
+  type WeatherTelemetryBundle,
+} from "@/server/providers/weather";
 import type { PollutantMetrics } from "@/types/contracts";
 import { extractHourOfDay, formatHourLabel } from "@/utils/date";
 import { clampNonNegative, roundTo } from "@/utils/math";
-import { fetchOpenMeteoWeather, findCurrentHourIndex } from "./open-meteo.provider";
-import type {
-  CachedTelemetry,
-  GeocodedLocation,
-  HourlyTelemetrySlice,
-  OpenMeteoWeatherHourly,
-} from "./types";
+import type { CachedTelemetry, GeocodedLocation, HourlyTelemetrySlice } from "./types";
 
 interface GooglePollutantEntry {
   code?: string;
@@ -69,30 +69,37 @@ function mapGooglePollutants(entries: GooglePollutantEntry[] | undefined): Pollu
   return metrics;
 }
 
-function extractWeatherValues(
-  weatherHourly: OpenMeteoWeatherHourly | null,
-  idx: number
-): Pick<HourlyTelemetrySlice, "temperatureC" | "windSpeedKmh" | "boundaryLayerHeightM"> {
-  const tempRaw = weatherHourly?.temperature_2m?.[idx];
-  const windRaw = weatherHourly?.wind_speed_10m?.[idx];
-  const blhRaw = weatherHourly?.boundary_layer_height?.[idx];
+function extractHourlyWeatherFields(
+  weatherBundle: WeatherTelemetryBundle,
+  weatherIndex: number,
+  blhBundle: WeatherTelemetryBundle | null,
+  blhIndex: number
+): Pick<
+  HourlyTelemetrySlice,
+  | "temperatureC"
+  | "windSpeedKmh"
+  | "boundaryLayerHeightM"
+  | "humidityPct"
+  | "windDirectionDeg"
+  | "conditionText"
+> {
+  const slice = weatherBundle.hourly[weatherIndex] ?? weatherBundle.hourly[0];
+  const blhSlice = blhBundle?.hourly[blhIndex] ?? blhBundle?.hourly[0];
+
   return {
-    temperatureC:
-      typeof tempRaw === "number" && Number.isFinite(tempRaw) ? tempRaw : undefined,
-    windSpeedKmh:
-      windRaw !== null && windRaw !== undefined
-        ? clampNonNegative(windRaw)
-        : undefined,
+    temperatureC: slice?.temperatureC,
+    windSpeedKmh: slice?.windSpeedKmh,
     boundaryLayerHeightM:
-      blhRaw !== null && blhRaw !== undefined
-        ? clampNonNegative(blhRaw)
-        : undefined,
+      slice?.boundaryLayerHeightM ?? blhSlice?.boundaryLayerHeightM,
+    humidityPct: slice?.humidityPct,
+    windDirectionDeg: slice?.windDirectionDeg,
+    conditionText: slice?.conditionText,
   };
 }
 
 /**
  * Fetches current and 24-hour forecast pollutant telemetry from Google Air Quality API
- * enriched with Open-Meteo boundary-layer meteorology.
+ * enriched with Google Weather API (or Open-Meteo meteorology & boundary-layer height).
  */
 export async function fetchGoogleAirQualityTelemetry(
   loc: GeocodedLocation,
@@ -103,7 +110,7 @@ export async function fetchGoogleAirQualityTelemetry(
     const now = new Date();
     const end = new Date(now.getTime() + airQuality.forecastHours * 3600 * 1000);
 
-    const [currentRes, forecastRes, weatherHourly] = await Promise.all([
+    const [currentRes, forecastRes, weatherBundle] = await Promise.all([
       fetch(`${urls.googleAirQualityCurrent}?key=${encodeURIComponent(apiKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -131,7 +138,7 @@ export async function fetchGoogleAirQualityTelemetry(
         }),
         signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
       }),
-      fetchOpenMeteoWeather(loc.lat, loc.lon),
+      getWeatherTelemetry(loc.lat, loc.lon),
     ]);
 
     if (!currentRes.ok) {
@@ -141,6 +148,12 @@ export async function fetchGoogleAirQualityTelemetry(
       );
       return null;
     }
+
+    // Google Weather omits mixing height; fetch Open-Meteo BLH non-blockingly when Google Weather succeeded.
+    const blhBundle =
+      weatherBundle.current.weatherSource === "google-weather"
+        ? await fetchOpenMeteoWeatherBundle(loc.lat, loc.lon)
+        : null;
 
     const currentJson = (await currentRes.json()) as {
       dateTime?: string;
@@ -158,12 +171,20 @@ export async function fetchGoogleAirQualityTelemetry(
       : { hourlyForecasts: [] };
 
     const rawForecasts = forecastJson.hourlyForecasts ?? [];
-    const weatherStartIdx = weatherHourly?.time
+    const weatherStartIdx =
+      weatherBundle.current.weatherSource === "open-meteo"
+        ? findCurrentHourIndex(
+            weatherBundle.hourly.map((h) => h.timestampIso),
+            weatherBundle.utcOffsetSeconds ?? 0
+          )
+        : 0;
+    const blhStartIdx = blhBundle
       ? findCurrentHourIndex(
-          weatherHourly.time,
-          weatherHourly.utc_offset_seconds ?? 0
+          blhBundle.hourly.map((h) => h.timestampIso),
+          blhBundle.utcOffsetSeconds ?? 0
         )
       : 0;
+
     const slices: HourlyTelemetrySlice[] = [];
 
     if (rawForecasts.length > 0) {
@@ -186,7 +207,12 @@ export async function fetchGoogleAirQualityTelemetry(
           hourLabel: formatHourLabel(ts, hourOfDay),
           hourOfDay,
           pollutants,
-          ...extractWeatherValues(weatherHourly, weatherStartIdx + idx),
+          ...extractHourlyWeatherFields(
+            weatherBundle,
+            weatherStartIdx + idx,
+            blhBundle,
+            blhStartIdx + idx
+          ),
         });
       }
     } else {
@@ -197,7 +223,7 @@ export async function fetchGoogleAirQualityTelemetry(
         hourLabel: formatHourLabel(ts, hourOfDay),
         hourOfDay,
         pollutants: currentPollutants,
-        ...extractWeatherValues(weatherHourly, weatherStartIdx),
+        ...extractHourlyWeatherFields(weatherBundle, weatherStartIdx, blhBundle, blhStartIdx),
       });
     }
 
@@ -208,6 +234,7 @@ export async function fetchGoogleAirQualityTelemetry(
       lon: loc.lon,
       observedAtIso: currentJson.dateTime ?? now.toISOString(),
       source: "google-air-quality",
+      weather: weatherBundle.current,
       slices,
     };
   } catch (error) {
