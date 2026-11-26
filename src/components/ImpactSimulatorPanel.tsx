@@ -456,7 +456,7 @@ export function ImpactSimulatorPanel({
                       Cigarette Equiv.
                     </div>
                     <div className="mt-1 font-mono text-lg font-black text-slate-900">
-                      -{formatNumber(simulation.impact.cigaretteEquivalentReduced, 1)}
+                      {formatNumber(simulation.impact.cigaretteEquivalentReduced, 1)}
                     </div>
                     <div className="text-[11px] text-slate-700">cigs / day avoided</div>
                   </div>
@@ -537,7 +537,7 @@ export function ImpactSimulatorPanel({
                               {formatNumber(row.mitigatedDoseUg, 0)} µg
                             </td>
                             <td className="px-2.5 py-1.5 font-mono font-bold text-emerald-900">
-                              -{formatNumber(row.doseSavedUg, 0)} µg
+                              {formatNumber(row.doseSavedUg, 0)} µg
                             </td>
                           </tr>
                         ))}
