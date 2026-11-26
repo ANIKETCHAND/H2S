@@ -34,12 +34,28 @@ export async function generateAndSaveSmogPlan(
   const effectiveStandard: AqiStandard =
     params.standard ?? profile.aqiStandard ?? "US_EPA";
 
+  const requestedCity = params.city?.trim();
+  const matchesProfileCoords =
+    params.lat !== undefined &&
+    params.lon !== undefined &&
+    params.lat.toFixed(2) === profile.lat.toFixed(2) &&
+    params.lon.toFixed(2) === profile.lon.toFixed(2);
+  const matchesProfileCity =
+    requestedCity !== undefined &&
+    requestedCity.toLowerCase() === profile.city.trim().toLowerCase();
+
   const airQuality =
-    params.city || (params.lat !== undefined && params.lon !== undefined)
+    requestedCity || (params.lat !== undefined && params.lon !== undefined)
       ? await getAirQualityReport({
-          city: params.city,
+          city: requestedCity,
           lat: params.lat,
           lon: params.lon,
+          cityLabel:
+            requestedCity || (matchesProfileCoords ? profile.city : undefined),
+          countryLabel:
+            matchesProfileCity || (!requestedCity && matchesProfileCoords)
+              ? profile.country
+              : undefined,
           standard: effectiveStandard,
         })
       : await getAirQualityReport({

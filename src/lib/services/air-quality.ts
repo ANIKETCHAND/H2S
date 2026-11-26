@@ -809,6 +809,46 @@ export interface GetAirQualityParams {
   standard?: AqiStandard;
 }
 
+function lookupLocationMetadata(
+  lat: number,
+  lon: number,
+  cityHint?: string
+): { city?: string; country?: string } {
+  const hintKey = cityHint?.trim().toLowerCase();
+  const geocodeCache = getGeocodeCache();
+
+  if (hintKey) {
+    const cachedByCity = geocodeCache.get(hintKey);
+    if (cachedByCity && cachedByCity.expiresAt > Date.now()) {
+      return { city: cachedByCity.value.city, country: cachedByCity.value.country };
+    }
+    const knownByCity = KNOWN_OFFLINE_CITIES[hintKey];
+    if (knownByCity) {
+      return { city: knownByCity.city, country: knownByCity.country };
+    }
+  }
+
+  const roundedLat = lat.toFixed(2);
+  const roundedLon = lon.toFixed(2);
+  for (const entry of geocodeCache.values()) {
+    if (
+      entry.expiresAt > Date.now() &&
+      entry.value.lat.toFixed(2) === roundedLat &&
+      entry.value.lon.toFixed(2) === roundedLon
+    ) {
+      return { city: entry.value.city, country: entry.value.country };
+    }
+  }
+
+  for (const known of Object.values(KNOWN_OFFLINE_CITIES)) {
+    if (known.lat.toFixed(2) === roundedLat && known.lon.toFixed(2) === roundedLon) {
+      return { city: known.city, country: known.country };
+    }
+  }
+
+  return {};
+}
+
 /**
  * Fetches or serves cached live air quality & inversion telemetry for a city or coordinates.
  */
@@ -816,7 +856,10 @@ export async function getAirQualityReport(
   params: GetAirQualityParams
 ): Promise<AirQualityReport> {
   const standard: AqiStandard = params.standard ?? "US_EPA";
+  const explicitCity = params.cityLabel?.trim() || params.city?.trim();
+  const explicitCountry = params.countryLabel?.trim();
   let loc: GeocodedLocation;
+  let usedCoordinateMode = false;
 
   if (params.lat !== undefined && params.lon !== undefined) {
     if (
@@ -830,9 +873,14 @@ export async function getAirQualityReport(
       throw new ValidationError("Latitude must be [-90, 90] and longitude [-180, 180].");
     }
 
+    usedCoordinateMode = true;
+    const inferred = lookupLocationMetadata(params.lat, params.lon, explicitCity);
     loc = {
-      city: params.cityLabel?.trim() || `${params.lat.toFixed(2)}, ${params.lon.toFixed(2)}`,
-      country: params.countryLabel?.trim() || "Coordinates",
+      city:
+        explicitCity ||
+        inferred.city ||
+        `${params.lat.toFixed(2)}, ${params.lon.toFixed(2)}`,
+      country: explicitCountry || inferred.country || "Coordinates",
       lat: params.lat,
       lon: params.lon,
     };
@@ -859,8 +907,15 @@ export async function getAirQualityReport(
   if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
     telemetry = {
       ...cachedEntry.value,
-      city: loc.city,
-      country: loc.country,
+      city: usedCoordinateMode
+        ? explicitCity || cachedEntry.value.city || loc.city
+        : loc.city,
+      country: usedCoordinateMode
+        ? explicitCountry ||
+          (cachedEntry.value.country !== "Coordinates"
+            ? cachedEntry.value.country
+            : loc.country)
+        : loc.country,
     };
   } else {
     const env = getServerEnv();

@@ -443,7 +443,7 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
   it("generates and persists smog plans, runs impact simulator, logs actions, and persists chat turns", async () => {
     installFetchMock();
 
-    // 1. Generate routine plan for seeded Delhi profile
+    // 1. Generate routine plan for seeded Delhi profile (passing city + lat/lon like frontend)
     const genRes = await postRoutineGenerate(
       new Request("http://localhost/api/routines/generate", {
         method: "POST",
@@ -451,6 +451,9 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
         body: JSON.stringify({
           profileId: "profile-delhi-mehta",
           standard: "INDIA_CPCB",
+          city: "New Delhi",
+          lat: 28.6139,
+          lon: 77.209,
         }),
       })
     );
@@ -459,12 +462,18 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       plan: {
         id: string;
         profileId: string;
+        city: string;
         routineSteps: unknown[];
-        telemetry: { aiMode: string; schemaEnforced: boolean };
+        telemetry: { aiMode: string; schemaEnforced: boolean; contextDigest: string };
       };
-      airQuality: { city: string };
+      airQuality: { city: string; country: string };
     };
     expect(genBody.plan.profileId).toBe("profile-delhi-mehta");
+    expect(genBody.plan.city).toBe("New Delhi");
+    expect(genBody.airQuality.city).toBe("New Delhi");
+    expect(genBody.airQuality.country).toBe("India");
+    expect(genBody.plan.telemetry.contextDigest).toContain("New Delhi, India");
+    expect(genBody.plan.telemetry.contextDigest).not.toContain("Coordinates");
     expect(genBody.plan.routineSteps.length).toBeGreaterThanOrEqual(3);
     expect(genBody.plan.telemetry.aiMode).toBe("deterministic-fallback");
     expect(genBody.plan.telemetry.schemaEnforced).toBe(true);
