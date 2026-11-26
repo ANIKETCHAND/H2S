@@ -20,7 +20,7 @@
 ### 0:00 – 0:30 | Hook, Problem & Atmospheric Command Overview
 - **On Screen:** Open VayuGuard dashboard (`http://localhost:3000`). Show the **Live Smog & Winter Inversion Command Banner** for the seeded **New Delhi** household.
 - **Narration:**
-  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap cold polluted air near street level overnight, while infiltration and indoor cooking spike PM2.5 inside our homes. Meet **VayuGuard**, an Urban Air Quality Assistant built for Challenge 6 that pairs deterministic exposure science with structured Gemini 2.5 Flash planning to protect vulnerable households."
+  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap cold polluted air near street level overnight, while infiltration and indoor cooking spike PM2.5 inside our homes. Meet **VayuGuard**, an Urban Air Quality Assistant built for Challenge 6 that pairs deterministic exposure science with structured Gemini planning to protect vulnerable households."
 - **Highlight:** Point cursor to AQI badge, **WHO 2021 Guideline Exceedance** multiplier, **Winter Inversion Trap Risk** banner, **Best Ventilation Window**, and click **`Show Hourly Data Table`** on the **24-Hour Clean-Air Ventilation Window Chart**.
 
 ### 0:30 – 1:15 | Live City Search, Standard Toggle & Invalid City Error Handling
@@ -45,7 +45,7 @@
   2. Switch through the plan tabs: **`Low-Emission Daily Routine`**, **`Indoor Air Quality Hacks`** (point out DIY Corsi-Rosenthal cost tier & safety note), **`Sustainable Alternatives`** (weekly CO2e & NOx saved), and **`Community / RWA Advisory`** (100-home scaling bulletin).
   3. Expand **`Inspect GenAI Prompt & Grounding`** telemetry panel to display `model`, `aiMode`, `latencyMs`, `schemaEnforced`, `contextDigest`, and `systemPromptPreview`.
 - **Narration:**
-  > "Notice how VayuGuard avoids LLM math hallucinations: every exposure dose and emission metric is calculated deterministically first, then passed into **Gemini 2.5 Flash** with strict Zod JSON Schema enforcement. Expanding the **Inspect GenAI Prompt & Grounding** drawer shows exact model latency, schema enforcement, and the grounded telemetry digest sent to the model."
+  > "Notice how VayuGuard avoids LLM math hallucinations: every exposure dose and emission metric is calculated deterministically first, then passed into **Gemini (`gemini-3.1-flash-lite`)** with strict JSON Schema + Zod validation. Expanding the **Inspect GenAI Prompt & Grounding** drawer shows exact model latency, schema enforcement, and the grounded telemetry digest sent to the model."
 
 ### 2:35 – 3:10 | Interactive Direct Impact Simulator & Persistent Tracker
 - **Actions:**
@@ -71,7 +71,7 @@ Smog alerts shouldn't just tell families the air is bad—they should show the e
 
 For #BuildwithAI #PromptWarsVirtual (#Challenge6: Urban Air Quality Assistant), I built VayuGuard:
 - Live air quality + winter thermal inversion & boundary-layer meteorology (US EPA May 2024 & India CPCB NAQI + WHO 2021 AQGs)
-- Deterministic EPA inhaled-dose & DEFRA/EPA emission math separated from Gemini 2.5 Flash structured JSON outputs to eliminate hallucinations
+- Deterministic EPA inhaled-dose & DEFRA/EPA emission math separated from Gemini structured JSON outputs (`gemini-3.1-flash-lite`) to eliminate hallucinations
 - Inspectable Prompt Telemetry drawer, Interactive Direct Impact Simulator (N95, HEPA, DIY Corsi-Rosenthal, clean commute/stove swaps), & SQLite/LibSQL Community Tracker
 - WCAG 2.1 AA accessible with High-Contrast & Simple Senior modes verified via axe-core & Playwright
 

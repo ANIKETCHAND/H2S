@@ -247,11 +247,12 @@ describe("Security sanitization & rate limiting", () => {
     expect(injected.wrapped.startsWith("<untrusted_user_input>")).toBe(true);
   });
 
-  it("redacts secrets and never leaks stack traces in toSafeErrorPayload", () => {
+  it("redacts secrets including AIza and AQ keys and never leaks stack traces in toSafeErrorPayload", () => {
     const leaked = redactSecrets(
-      "Request failed with AIzaSyTestSecretKey1234567890 and Bearer abc.def.ghi"
+      "Request failed with AIzaSyTestSecretKey1234567890, AQ.Ab8TestGoogleKey1234567890, and Bearer abc.def.ghi"
     );
     expect(leaked).not.toContain("AIzaSyTestSecretKey1234567890");
+    expect(leaked).not.toContain("AQ.Ab8TestGoogleKey1234567890");
     expect(leaked).not.toContain("abc.def.ghi");
 
     expect(toSafeErrorPayload(new CityNotFoundError("Missing")).status).toBe(404);
@@ -316,11 +317,44 @@ describe("Gemini schema & fallback telemetry", () => {
     vi.restoreAllMocks();
   });
 
-  it("converts Zod v4 schema to Gemini-compatible JSON Schema without $schema", () => {
+  it("converts Zod v4 schema to compact Gemini-compatible JSON Schema without FSM-heavy bounds", () => {
     const schema = toGeminiJsonSchema(GeminiPlanOutputSchema);
     expect(schema).not.toHaveProperty("$schema");
+    expect(schema).not.toHaveProperty("additionalProperties");
     expect(schema.type).toBe("object");
     expect(schema.properties).toBeDefined();
+    const serialized = JSON.stringify(schema);
+    expect(serialized).not.toContain("minLength");
+    expect(serialized).not.toContain("minItems");
+    expect(serialized).not.toContain("maximum");
+  });
+
+  it("cascades cleanly to next Gemini model when primary model returns 503 UNAVAILABLE", async () => {
+    process.env.GEMINI_API_KEY = "AQ.Ab8MockedCascadeKey9999999999";
+    const mockGenerate = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'))
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          summary: "Recovered via cascade Gemini model.",
+          alertLevel: "high",
+          routineSteps: SAMPLE_BASELINE.routineSteps,
+          iaqHacks: SAMPLE_BASELINE.iaqHacks,
+          sustainableAlternatives: SAMPLE_BASELINE.sustainableAlternatives,
+        }),
+      });
+
+    const result = await generatePlanWithGemini({
+      profile: SAMPLE_PROFILE,
+      airQuality: SAMPLE_AQ,
+      baselinePlan: SAMPLE_BASELINE,
+      genAiClient: { models: { generateContent: mockGenerate } },
+    });
+
+    expect(mockGenerate).toHaveBeenCalledTimes(2);
+    expect(result.telemetry.aiMode).toBe("gemini-live");
+    expect(result.telemetry.model).toBe("gemini-3.5-flash-lite");
+    expect(result.payload.summary).toContain("Recovered via cascade");
   });
 
   it("uses deterministic-fallback cleanly when GEMINI_API_KEY is absent", async () => {

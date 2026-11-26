@@ -55,7 +55,50 @@ const UNSUPPORTED_GEMINI_SCHEMA_KEYS = new Set([
   "propertyNames",
   "patternProperties",
   "const",
+  "additionalProperties",
+  "minLength",
+  "maxLength",
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  "minItems",
+  "maxItems",
 ]);
+
+const FALLBACK_GEMINI_MODELS: readonly string[] = [
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+];
+
+/**
+ * Builds a deduplicated, ordered list of Gemini models starting with the configured model.
+ */
+export function resolveModelCandidates(primaryModel: string): string[] {
+  return Array.from(new Set([primaryModel.trim(), ...FALLBACK_GEMINI_MODELS].filter(Boolean)));
+}
+
+function isRetryableModelError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  if (error.name === "AbortError" || error.name === "TimeoutError") {
+    return true;
+  }
+  const msg = error.message.toLowerCase();
+  return (
+    msg.includes("404") ||
+    msg.includes("not_found") ||
+    msg.includes("503") ||
+    msg.includes("unavailable") ||
+    msg.includes("429") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("aborted") ||
+    msg.includes("timeout") ||
+    msg.includes("high demand")
+  );
+}
 
 function cleanSchemaNode(node: unknown): unknown {
   if (Array.isArray(node)) {
@@ -121,6 +164,7 @@ const PLAN_SYSTEM_INSTRUCTION = [
   "Ground every recommendation strictly in the provided real-time pollutant metrics, thermal inversion forecast, and household member vulnerabilities.",
   "Prioritize high-impact, low-cost, practical actions: sealing peak infiltration hours, timed clean-air ventilation windows, Corsi-Rosenthal MERV-13 DIY filtration, kitchen exhaust/induction swaps, eliminating indoor combustion (incense/candles), N95/KN95 fit for sensitive members, and low-emission commute swaps.",
   "Do NOT invent arbitrary numeric health metrics or contradict the deterministic exposure metrics provided in context.",
+  "Keep summary concise (<600 chars), provide 3-5 routineSteps, 2-4 iaqHacks, and 2-4 sustainableAlternatives, keep percentages in [0, 100] and all cost/savings fields >= 0.",
   "Output ONLY valid JSON matching the requested schema.",
 ].join(" ");
 
@@ -144,6 +188,60 @@ export interface PlanGenerationInput {
     directImpact: DirectImpactBreakdown;
   };
   genAiClient?: GenAiGenerateContentClient;
+}
+
+async function generateStructuredWithCascade<T>(params: {
+  client: GenAiGenerateContentClient;
+  primaryModel: string;
+  contents: string;
+  systemInstruction: string;
+  temperature: number;
+  schema: z.ZodType<T>;
+  perAttemptTimeoutMs: number;
+}): Promise<{ data: T; modelUsed: string } | null> {
+  const candidates = resolveModelCandidates(params.primaryModel);
+  const responseJsonSchema = toGeminiJsonSchema(params.schema);
+  let lastError: unknown = null;
+
+  for (let i = 0; i < candidates.length; i += 1) {
+    const model = candidates[i];
+    if (!model) continue;
+
+    try {
+      const response = await params.client.models.generateContent({
+        model,
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          temperature: params.temperature,
+          responseMimeType: "application/json",
+          responseJsonSchema,
+          abortSignal: AbortSignal.timeout(params.perAttemptTimeoutMs),
+        },
+      });
+
+      const rawText = response.text;
+      if (!rawText || rawText.trim().length === 0) {
+        return null;
+      }
+
+      const parsedJson: unknown = JSON.parse(stripJsonCodeFences(rawText));
+      const validated = params.schema.parse(parsedJson);
+      return { data: validated, modelUsed: model };
+    } catch (error) {
+      lastError = error;
+      const hasMoreModels = i < candidates.length - 1;
+      if (hasMoreModels && isRetryableModelError(error)) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  if (lastError) {
+    throw lastError;
+  }
+  return null;
 }
 
 export async function generatePlanWithGemini(
@@ -201,31 +299,26 @@ export async function generatePlanWithGemini(
       `DETERMINISTIC_BASELINE_SUMMARY: ${input.baselinePlan.summary}`,
     ].join("\n\n");
 
-    const response = await client.models.generateContent({
-      model: env.GEMINI_MODEL,
+    const generated = await generateStructuredWithCascade({
+      client,
+      primaryModel: env.GEMINI_MODEL,
       contents: userPrompt,
-      config: {
-        systemInstruction: PLAN_SYSTEM_INSTRUCTION,
-        temperature: 0.25,
-        responseMimeType: "application/json",
-        responseJsonSchema: toGeminiJsonSchema(GeminiPlanOutputSchema),
-        abortSignal: AbortSignal.timeout(15_000),
-      },
+      systemInstruction: PLAN_SYSTEM_INSTRUCTION,
+      temperature: 0.25,
+      schema: GeminiPlanOutputSchema,
+      perAttemptTimeoutMs: 11_000,
     });
 
-    const rawText = response.text;
-    if (!rawText || rawText.trim().length === 0) {
+    if (!generated) {
       return fallbackResult(performance.now() - startedAt);
     }
 
-    const parsedJson: unknown = JSON.parse(stripJsonCodeFences(rawText));
-    const validated = GeminiPlanOutputSchema.parse(parsedJson);
     const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
 
     return {
-      payload: validated,
+      payload: generated.data,
       telemetry: PromptTelemetrySchema.parse({
-        model: env.GEMINI_MODEL,
+        model: generated.modelUsed,
         aiMode: "gemini-live",
         latencyMs,
         systemPromptPreview: `${PLAN_SYSTEM_INSTRUCTION.slice(0, 220)}...`,
@@ -323,33 +416,28 @@ export async function generateChatReplyWithGemini(
       .filter(Boolean)
       .join("\n\n");
 
-    const response = await client.models.generateContent({
-      model: env.GEMINI_MODEL,
+    const generated = await generateStructuredWithCascade({
+      client,
+      primaryModel: env.GEMINI_MODEL,
       contents,
-      config: {
-        systemInstruction: CHAT_SYSTEM_INSTRUCTION,
-        temperature: 0.3,
-        responseMimeType: "application/json",
-        responseJsonSchema: toGeminiJsonSchema(GeminiChatOutputSchema),
-        abortSignal: AbortSignal.timeout(12_000),
-      },
+      systemInstruction: CHAT_SYSTEM_INSTRUCTION,
+      temperature: 0.3,
+      schema: GeminiChatOutputSchema,
+      perAttemptTimeoutMs: 10_000,
     });
 
-    const rawText = response.text;
-    if (!rawText || rawText.trim().length === 0) {
+    if (!generated) {
       return fallbackReply(performance.now() - startedAt);
     }
 
-    const parsedJson: unknown = JSON.parse(stripJsonCodeFences(rawText));
-    const validated = GeminiChatOutputSchema.parse(parsedJson);
     const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
 
     return {
-      answer: redactSecrets(validated.answer),
-      suggestedFollowUps: validated.suggestedFollowUps,
+      answer: redactSecrets(generated.data.answer),
+      suggestedFollowUps: generated.data.suggestedFollowUps,
       citedMetricDigest: input.deterministicFallback.citedMetricDigest,
       telemetry: PromptTelemetrySchema.parse({
-        model: env.GEMINI_MODEL,
+        model: generated.modelUsed,
         aiMode: "gemini-live",
         latencyMs,
         systemPromptPreview: `${CHAT_SYSTEM_INSTRUCTION.slice(0, 220)}...`,

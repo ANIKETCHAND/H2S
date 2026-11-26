@@ -232,7 +232,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     });
     await telemetryToggle.click();
     await expect(telemetryToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/gemini-2\.5-flash/i).first()).toBeVisible();
+    await expect(page.getByText(/gemini-/i).first()).toBeVisible();
     await expect(
       page.getByText(/gemini-live|deterministic-fallback/i).first(),
     ).toBeVisible();

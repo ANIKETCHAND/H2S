@@ -1,7 +1,7 @@
 # VayuGuard — Urban Air Quality & Winter Smog Assistant
 
 > **Chosen Vertical:** `[Challenge 6] Urban Air Quality Assistant`  
-> Built for **#BuildwithAI / Hack2skill** — combining deterministic environmental health science, real-time air quality & boundary-layer meteorology, SQLite/LibSQL persistence, and structured **Gemini 2.5 Flash** planning to protect households from winter thermal inversions and indoor/outdoor PM2.5 exposure.
+> Built for **#BuildwithAI / Hack2skill** — combining deterministic environmental health science, real-time air quality & boundary-layer meteorology, SQLite/LibSQL persistence, and structured **Gemini (`gemini-3.1-flash-lite` + resilient cascade)** planning to protect households from winter thermal inversions and indoor/outdoor PM2.5 exposure.
 
 ---
 
@@ -23,7 +23,7 @@ Urban winter smog crises are not just high outdoor AQI numbers—they are **mete
 ### Core Design Principle: Deterministic Science + Grounded GenAI
 Large language models should **personalize, explain, and synthesize**—not invent toxicological numbers. VayuGuard strictly separates:
 - **Deterministic Environmental Engine (`src/domain/**`):** Computes all AQI sub-indices, WHO exceedance ratios, thermal inversion risk scores, ventilation windows, EPA inhaled doses, indoor/outdoor infiltration estimates, DEFRA/EPA emission reductions, and Berkeley Earth cigarette-equivalent heuristics using pure, unit-tested TypeScript formulas.
-- **Grounded GenAI Layer (`src/lib/services/gemini.ts`):** Sends the pre-computed telemetry and household profile to `@google/genai` (`gemini-2.5-flash`) with strict JSON Schema enforcement (`z.toJSONSchema()`), while capturing real **Prompt Telemetry** (`model`, `aiMode`, `latencyMs`, `systemPromptPreview`, `contextDigest`, `schemaEnforced`).
+- **Grounded GenAI Layer (`src/lib/services/gemini.ts`):** Sends the pre-computed telemetry and household profile to `@google/genai` (`gemini-3.1-flash-lite`, with automatic failover across `gemini-3.5-flash-lite` and `gemini-3.6-flash` on transient `503`/`404` responses) with strict JSON Schema enforcement (`z.toJSONSchema()` + post-parse `Zod` validation), while capturing real **Prompt Telemetry** (`model`, `aiMode`, `latencyMs`, `systemPromptPreview`, `contextDigest`, `schemaEnforced`).
 
 ### Scientific Standards & Equations Used
 
@@ -55,7 +55,7 @@ Large language models should **personalize, explain, and synthesize**—not inve
 │  • air-quality.ts: Google Air Quality/Maps OR zero-key Open-Meteo +       │
 │    15-min rounded lat/lon TTL cache + deterministic seasonal fallback     │
 │  • gemini.ts / plan-service.ts / chat-service.ts: @google/genai           │
-│    (gemini-2.5-flash) structured JSON schema + deterministic fallback     │
+│    (gemini-3.1-flash-lite + cascade) JSON schema + deterministic fallback │
 │  • security/: Sliding-window rate limiter (429 + Retry-After),            │
 │    prompt-injection delimiter/sanitizer, safe error serialization         │
 └───────────────┬───────────────────────────────────────────┬───────────────┘
@@ -76,7 +76,7 @@ Large language models should **personalize, explain, and synthesize**—not inve
 
 1. **Live Air Quality & Thermal Inversion Detection:** Search any city (e.g., *New Delhi*, *Bengaluru*, *London*, *Salt Lake City*) or toggle between `US EPA 2024` and `India CPCB NAQI`. VayuGuard retrieves hourly pollutant levels (`PM2.5`, `PM10`, `NO2`, `O3`, `SO2`, `CO`) alongside temperature, wind speed, and boundary-layer height (`m`) to compute **Inversion Trap Risk** and highlight the optimal **Best Ventilation Window** in both an SVG trend chart and an accessible data table.
 2. **Household Vulnerability Profiling:** Families configure their home ventilation, HEPA/Corsi-Rosenthal purifier availability, stove/exhaust setup, daily commute, incense/candle habits, and household members with vulnerability tags (`infant_child`, `elderly`, `asthma_copd`, `pregnant`, `outdoor_worker`, `general`). Seeded profiles persist in SQLite/LibSQL (`household_profiles`).
-3. **Structured Gemini 2.5 Flash Smog Action Plans:** Clicking **Generate Smog Action Plan** sends a sanitized, delimited household + live telemetry context digest to `gemini-2.5-flash` using `responseMimeType: "application/json"` and `responseJsonSchema` (`GeneratedSmogPlan`). Outputs populate four structured views:
+3. **Structured Gemini Smog Action Plans:** Clicking **Generate Smog Action Plan** sends a sanitized, delimited household + live telemetry context digest to `gemini-3.1-flash-lite` (with automatic failover to `gemini-3.5-flash-lite` / `gemini-3.6-flash`) using `responseMimeType: "application/json"` and `responseJsonSchema` (`GeneratedSmogPlan`). Outputs populate four structured views:
    - **Low-Emission Daily Routine** (time-windowed actions mapped to sensitive members)
    - **Indoor Air Quality Hacks** (free/DIY/moderate interventions with safety notes)
    - **Sustainable Alternatives** (quantified weekly CO2e, PM2.5, and NOx reductions)
@@ -130,7 +130,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | Variable | Required? | Default | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | Optional | *(unset)* | Enables live `@google/genai` structured plans & chat (`gemini-live`); falls back to deterministic domain engine when unset. |
-| `GEMINI_MODEL` | Optional | `gemini-2.5-flash` | Gemini model ID used by `@google/genai`. |
+| `GEMINI_MODEL` | Optional | `gemini-3.1-flash-lite` | Primary Gemini model ID used by `@google/genai` (auto-cascades to `gemini-3.5-flash-lite` / `gemini-3.6-flash` on transient unavailability). |
 | `GOOGLE_MAPS_API_KEY` | Optional | *(unset)* | Enables Google Maps Geocoding + Google Air Quality API; falls back to zero-key Open-Meteo live telemetry when unset. |
 | `DATABASE_URL` | Optional | `file:./data/vayuguard.db` | LibSQL / SQLite connection string (auto-creates local directory; resolves `file:/tmp/vayuguard.db` when `VERCEL=1`). |
 | `DATABASE_AUTH_TOKEN` | Optional | *(unset)* | Auth token for remote Turso / LibSQL deployments. |

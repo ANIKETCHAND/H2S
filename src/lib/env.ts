@@ -17,7 +17,7 @@ const ServerEnvSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((value) => (value && value.length > 0 ? value : "gemini-2.5-flash")),
+    .transform((value) => (value && value.length > 0 ? value : "gemini-3.1-flash-lite")),
   GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
   DATABASE_URL: z
     .string()

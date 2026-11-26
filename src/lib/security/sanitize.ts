@@ -94,6 +94,7 @@ export function wrapDelimitedUserInput(
 export function redactSecrets(input: string): string {
   let output = input
     .replace(/AIza[0-9A-Za-z_-]{16,}/g, "[REDACTED_GOOGLE_KEY]")
+    .replace(/\bAQ\.[0-9A-Za-z._-]{16,}/g, "[REDACTED_GOOGLE_KEY]")
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED_TOKEN]")
     .replace(/([?&](?:key|apiKey|token|authToken)=)[^&\s]+/gi, "$1[REDACTED]");
 
