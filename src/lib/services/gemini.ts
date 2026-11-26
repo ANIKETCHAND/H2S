@@ -20,9 +20,9 @@ import {
 export const GeminiPlanOutputSchema = z.object({
   summary: z.string().min(1).max(800),
   alertLevel: z.enum(["normal", "elevated", "high", "emergency"]),
-  routineSteps: z.array(RoutineStepSchema).min(2).max(8),
-  iaqHacks: z.array(IaqHackSchema).min(2).max(6),
-  sustainableAlternatives: z.array(SustainableAlternativeSchema).min(2).max(6),
+  routineSteps: z.array(RoutineStepSchema).min(1).max(8),
+  iaqHacks: z.array(IaqHackSchema).min(1).max(6),
+  sustainableAlternatives: z.array(SustainableAlternativeSchema).min(1).max(6),
 });
 
 export type GeminiPlanOutput = z.infer<typeof GeminiPlanOutputSchema>;
