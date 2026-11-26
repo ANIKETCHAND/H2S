@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# Local databases and runtime data
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite*
+
+# Test, coverage, and tool artifacts
+playwright-report/
+test-results/
+coverage/
+.vercel/
+logs/
+logs
+*.log
+*.tsbuildinfo
