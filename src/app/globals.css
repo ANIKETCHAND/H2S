@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --vg-bg: #f4f7fb;
+  --vg-surface: #ffffff;
+  --vg-surface-muted: #f8fafc;
+  --vg-border: #cbd5e1;
+  --vg-ink: #0f172a;
+  --vg-muted: #475569;
+  --vg-primary: #0b4f9c;
+  --vg-primary-hover: #083d7a;
+  --vg-focus: #0b4f9c;
+}
+
+/* Skip to main content link for keyboard and screen-reader users */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  background: #0b4f9c;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+}
+
+.skip-link:focus {
+  left: 1rem;
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+}
+
+/* High-visibility focus indicator across all interactive controls */
+.vg-root :focus-visible {
+  outline: 3px solid var(--vg-focus);
+  outline-offset: 2px;
+}
+
+/* Subtle atmospheric engineering grid backdrop */
+.vg-command-bg {
+  background-color: var(--vg-bg);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(11, 79, 156, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 90% 8%, rgba(15, 118, 110, 0.06) 0%, transparent 38%);
+}
+
+/* High-Contrast Mode overrides (WCAG AAA >= 7:1 targeting) */
+.vg-root[data-contrast="high"] {
+  --vg-bg: #ffffff;
+  --vg-surface: #ffffff;
+  --vg-surface-muted: #f1f5f9;
+  --vg-border: #000000;
+  --vg-ink: #000000;
+  --vg-muted: #0f172a;
+  --vg-primary: #000000;
+  --vg-primary-hover: #1e293b;
+  --vg-focus: #000000;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+.vg-root[data-contrast="high"] :focus-visible {
+  outline: 3px solid #000000 !important;
+  box-shadow: 0 0 0 6px #facc15 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-card {
+  background-color: #ffffff !important;
+  border-color: #000000 !important;
+  border-width: 2px !important;
+  box-shadow: none !important;
+}
+
+.vg-root[data-contrast="high"] .vg-subcard {
+  background-color: #ffffff !important;
+  border-color: #000000 !important;
+  border-width: 2px !important;
+}
+
+.vg-root[data-contrast="high"] .vg-muted-text {
+  color: #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-primary-btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-secondary-btn {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-terminal {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] [role="group"] button[aria-pressed="true"]:not(.vg-profile-select-btn),
+.vg-root[data-contrast="high"] [role="tablist"] button[aria-selected="true"],
+.vg-root[data-contrast="high"] [role="radiogroup"] button[aria-checked="true"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-profile-card-active {
+  background-color: #ffffff !important;
+  border: 3px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-profile-active-pill {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+.vg-root[data-contrast="high"] input,
+.vg-root[data-contrast="high"] select,
+.vg-root[data-contrast="high"] textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+/* Simple Senior Mode: larger readable typography, wider breathing room, >=48px controls */
+.vg-root[data-senior="true"] {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.vg-root[data-senior="true"] .vg-card {
+  padding: 1.75rem;
+}
+
+.vg-root[data-senior="true"] button,
+.vg-root[data-senior="true"] input,
+.vg-root[data-senior="true"] select {
+  min-height: 48px;
+}
+
+.vg-root[data-senior="true"] .vg-senior-hide {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-root *,
+  .vg-root *::before,
+  .vg-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

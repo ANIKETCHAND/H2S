@@ -1,0 +1,330 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  AlertCircle,
+  Contrast,
+  Database,
+  Eye,
+  LocateFixed,
+  Search,
+  Sparkles,
+  Wind,
+  X,
+} from "lucide-react";
+import type { AqiStandard } from "@/types/contracts";
+import { QUICK_CITIES, type HealthStatus } from "@/components/types";
+
+interface TopUtilityBarProps {
+  currentCity: string;
+  standard: AqiStandard;
+  highContrast: boolean;
+  seniorMode: boolean;
+  isLoadingCity: boolean;
+  cityError: string | null;
+  health: HealthStatus | null;
+  onSearchCity: (city: string) => void;
+  onUseCurrentLocation: () => void;
+  onChangeStandard: (standard: AqiStandard) => void;
+  onToggleHighContrast: () => void;
+  onToggleSeniorMode: () => void;
+  onDismissError: () => void;
+}
+
+export function TopUtilityBar({
+  currentCity,
+  standard,
+  highContrast,
+  seniorMode,
+  isLoadingCity,
+  cityError,
+  health,
+  onSearchCity,
+  onUseCurrentLocation,
+  onChangeStandard,
+  onToggleHighContrast,
+  onToggleSeniorMode,
+  onDismissError,
+}: TopUtilityBarProps) {
+  const [query, setQuery] = useState(currentCity);
+  const [prevCity, setPrevCity] = useState(currentCity);
+  const [localValidationError, setLocalValidationError] = useState<string | null>(null);
+
+  if (prevCity !== currentCity) {
+    setPrevCity(currentCity);
+    setQuery(currentCity);
+  }
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setLocalValidationError("Please enter a city name to check live air quality.");
+      return;
+    }
+    setLocalValidationError(null);
+    onSearchCity(trimmed);
+  };
+
+  const handleQuickCity = (city: string) => {
+    setQuery(city);
+    setLocalValidationError(null);
+    onSearchCity(city);
+  };
+
+  const activeError = localValidationError ?? cityError;
+
+  return (
+    <header className="vg-card sticky top-0 z-30 border-b border-slate-300 bg-white/95 shadow-xs backdrop-blur-md">
+      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Brand identity + single page H1 */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B4F9C] text-white shadow-xs">
+                <svg
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 2.5L4.5 5.8V11.6C4.5 16.5 7.7 20.9 12 22.2C16.3 20.9 19.5 16.5 19.5 11.6V5.8L12 2.5Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M8.5 11.5C10 9.6 12.2 9.4 14 10.6C15.1 11.3 15.8 11.3 16.7 10.6"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M8.5 14.8C10 13.4 11.8 13.3 13.4 14.3"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                  VayuGuard
+                </h1>
+                <p className="vg-muted-text text-xs font-medium text-slate-700 sm:text-sm">
+                  Urban Air Quality &amp; Winter Smog Assistant
+                </p>
+              </div>
+            </div>
+
+            {/* Live system health badges (compact on mobile, inline on desktop) */}
+            {health && (
+              <div className="vg-senior-hide hidden items-center gap-2 sm:flex lg:hidden">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                    health.database
+                      ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                      : "border-red-700 bg-red-50 text-red-900"
+                  }`}
+                >
+                  <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                  {health.database ? "DB Ready" : "DB Issue"}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* City Search + Standard & Accessibility Controls */}
+          <div className="flex flex-1 flex-col gap-2.5 lg:max-w-4xl lg:items-end">
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <form
+                role="search"
+                aria-label="Search city air quality"
+                onSubmit={handleSubmit}
+                className="flex flex-1 flex-wrap items-center gap-2 sm:flex-nowrap"
+              >
+                <label htmlFor="city-search-input" className="sr-only">
+                  Search city for live air quality
+                </label>
+                <div className="relative min-w-[200px] flex-1 sm:w-64">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-600"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="city-search-input"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search city (e.g. New Delhi, London)"
+                    className="w-full rounded-lg border border-slate-400 bg-white py-2 pr-3 pl-9 text-sm font-medium text-slate-900 placeholder:text-slate-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoadingCity}
+                  className="vg-primary-btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B4F9C] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#083D7A] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Wind className="h-4 w-4" aria-hidden="true" />
+                  {isLoadingCity ? "Checking..." : "Check City"}
+                </button>
+                <button
+                  type="button"
+                  onClick={onUseCurrentLocation}
+                  disabled={isLoadingCity}
+                  title="Locate using browser location coordinates"
+                  aria-label="Locate using my current location"
+                  className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 disabled:opacity-60"
+                >
+                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden xl:inline">Locate</span>
+                </button>
+              </form>
+
+              {/* AQI Standard Toggle */}
+              <div
+                role="group"
+                aria-label="AQI Standard"
+                className="inline-flex rounded-lg border border-slate-400 bg-slate-100 p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={standard === "US_EPA"}
+                  onClick={() => onChangeStandard("US_EPA")}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition sm:text-sm ${
+                    standard === "US_EPA"
+                      ? "bg-[#0B4F9C] text-white shadow-xs"
+                      : "text-slate-900 hover:bg-white"
+                  }`}
+                >
+                  US EPA 2024
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={standard === "INDIA_CPCB"}
+                  onClick={() => onChangeStandard("INDIA_CPCB")}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition sm:text-sm ${
+                    standard === "INDIA_CPCB"
+                      ? "bg-[#0B4F9C] text-white shadow-xs"
+                      : "text-slate-900 hover:bg-white"
+                  }`}
+                >
+                  India CPCB NAQI
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Cities + Accessibility Modes + System Health */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="vg-muted-text font-semibold text-slate-700">
+                  Quick cities:
+                </span>
+                {QUICK_CITIES.map((city) => {
+                  const isActive =
+                    currentCity.trim().toLowerCase() === city.toLowerCase();
+                  return (
+                    <button
+                      key={city}
+                      type="button"
+                      onClick={() => handleQuickCity(city)}
+                      aria-pressed={isActive}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                        isActive
+                          ? "border-[#0B4F9C] bg-blue-50 text-[#0B4F9C]"
+                          : "border-slate-300 bg-white text-slate-800 hover:border-slate-500 hover:bg-slate-50"
+                      }`}
+                    >
+                      {city}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {health && (
+                  <div className="vg-senior-hide hidden items-center gap-1.5 xl:flex">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        health.database
+                          ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                          : "border-red-700 bg-red-50 text-red-900"
+                      }`}
+                    >
+                      <Database className="h-3 w-3" aria-hidden="true" />
+                      DB: {health.database ? "Connected" : "Issue"}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        health.aiConfigured
+                          ? "border-blue-700 bg-blue-50 text-blue-900"
+                          : "border-slate-600 bg-slate-100 text-slate-900"
+                      }`}
+                    >
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      {health.aiConfigured ? "Gemini Key Ready" : "Fallback AI Mode"}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  aria-pressed={highContrast}
+                  onClick={onToggleHighContrast}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                    highContrast
+                      ? "border-black bg-black text-white"
+                      : "border-slate-400 bg-white text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  <Contrast className="h-3.5 w-3.5" aria-hidden="true" />
+                  High-Contrast
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={seniorMode}
+                  onClick={onToggleSeniorMode}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                    seniorMode
+                      ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
+                      : "border-slate-400 bg-white text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  Simple Senior Mode
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Accessible error alert when city lookup fails (404/400) or empty input */}
+        {activeError && (
+          <div
+            role="alert"
+            className="mt-3 flex items-start justify-between gap-3 rounded-lg border-2 border-red-700 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-950"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-800" aria-hidden="true" />
+              <span>{activeError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLocalValidationError(null);
+                onDismissError();
+              }}
+              aria-label="Dismiss air quality search error"
+              className="rounded p-0.5 text-red-900 hover:bg-red-100"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
