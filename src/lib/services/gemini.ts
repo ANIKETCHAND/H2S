@@ -262,11 +262,18 @@ async function generateStructuredWithCascade<T>(params: {
 }): Promise<{ data: T; modelUsed: string } | null> {
   const candidates = resolveModelCandidates(params.primaryModel);
   const responseJsonSchema = toGeminiJsonSchema(params.schema);
+  const deadline = Date.now() + params.perAttemptTimeoutMs;
   let lastError: unknown = null;
 
   for (let i = 0; i < candidates.length; i += 1) {
     const model = candidates[i];
     if (!model) continue;
+
+    const remainingMs = deadline - Date.now();
+    if (remainingMs < 50 && lastError !== null) {
+      break;
+    }
+    const attemptTimeoutMs = Math.max(50, remainingMs);
 
     try {
       const response = await params.client.models.generateContent({
@@ -277,7 +284,7 @@ async function generateStructuredWithCascade<T>(params: {
           temperature: params.temperature,
           responseMimeType: "application/json",
           responseJsonSchema,
-          abortSignal: AbortSignal.timeout(params.perAttemptTimeoutMs),
+          abortSignal: AbortSignal.timeout(attemptTimeoutMs),
         },
       });
 
@@ -292,7 +299,8 @@ async function generateStructuredWithCascade<T>(params: {
     } catch (error) {
       lastError = error;
       const hasMoreModels = i < candidates.length - 1;
-      if (hasMoreModels && isRetryableModelError(error)) {
+      const budgetRemaining = deadline - Date.now();
+      if (hasMoreModels && budgetRemaining >= 50 && isRetryableModelError(error)) {
         continue;
       }
       throw error;

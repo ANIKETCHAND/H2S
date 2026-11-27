@@ -14,8 +14,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  SkipBack,
-  SkipForward,
   Thermometer,
   WifiOff,
   Wind,
@@ -513,23 +511,25 @@ interface LegendScaleItem {
 function LegendScaleRow({
   title,
   items,
-  statusNote,
+  statusTag,
 }: {
   title: string;
   items: LegendScaleItem[];
-  statusNote?: string;
+  statusTag?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="font-extrabold text-slate-900">{title}:</span>
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <span className="min-w-[5.5rem] shrink-0 font-extrabold text-slate-900">
+        {title}:
+      </span>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {items.map((item) => (
           <span
             key={`${title}-${item.label}`}
-            className="vg-badge inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-900"
+            className="vg-muted-text inline-flex items-center gap-1 text-[11px] font-semibold text-slate-800"
           >
             <span
-              className="inline-block h-2.5 w-2.5 rounded-xs border border-slate-700"
+              className="inline-block h-2 w-3.5 rounded-xs border border-slate-900/25"
               style={{ backgroundColor: item.color }}
               aria-hidden="true"
             />
@@ -537,9 +537,9 @@ function LegendScaleRow({
           </span>
         ))}
       </div>
-      {statusNote && (
-        <span className="vg-muted-text text-[11px] font-medium text-slate-700">
-          {statusNote}
+      {statusTag && (
+        <span className="vg-muted-text text-[11px] font-semibold text-slate-700">
+          ({statusTag})
         </span>
       )}
     </div>
@@ -1016,21 +1016,6 @@ export function InteractiveSmogMap({
   const activeTimelineIndex =
     effectiveTimelineMode === "radar" ? safeRadarFrameIdx : safeForecastStepIdx;
 
-  const handleStepDelta = (delta: number) => {
-    setIsPlaying(false);
-    if (effectiveTimelineMode === "radar") {
-      if (radarFrames.length === 0) return;
-      setRadarFrameIdx(
-        (prev) => (prev + delta + radarFrames.length) % radarFrames.length,
-      );
-      return;
-    }
-    if (forecastLabels.length === 0) return;
-    setForecastStepIdx(
-      (prev) => (prev + delta + forecastLabels.length) % forecastLabels.length,
-    );
-  };
-
   const handleSliderChange = (value: number) => {
     setIsPlaying(false);
     if (effectiveTimelineMode === "radar") {
@@ -1045,14 +1030,64 @@ export function InteractiveSmogMap({
       ? (activeRadarFrame?.label ?? "Now")
       : (forecastLabels[safeForecastStepIdx] ?? "Now");
 
+  const gridSourceLabel = radarGrid
+    ? radarGrid.source === "live"
+      ? "Live 3×3"
+      : radarGrid.source === "partial-fallback"
+        ? "Partial 3×3"
+        : "Offline Grid"
+    : null;
+
+  const showModeSwitcher =
+    showPrecipRadar && rainViewerAvailable && hasForecastLayer;
+
+  const layerControls = [
+    {
+      label: "PM2.5 Plume",
+      pressed: showPlume,
+      onClick: () => toggleForecastOverlay(setShowPlume),
+      Icon: null,
+    },
+    {
+      label: "Wind Vectors",
+      pressed: showWind,
+      onClick: () => toggleForecastOverlay(setShowWind),
+      Icon: null,
+    },
+    {
+      label: "Precipitation Radar",
+      pressed: showPrecipRadar,
+      onClick: togglePrecipRadar,
+      Icon: CloudRain,
+    },
+    {
+      label: "Clouds",
+      pressed: showClouds,
+      onClick: () => toggleForecastOverlay(setShowClouds),
+      Icon: Cloud,
+    },
+    {
+      label: "Temperature",
+      pressed: showTemperature,
+      onClick: () => toggleForecastOverlay(setShowTemperature),
+      Icon: Thermometer,
+    },
+    {
+      label: "Family Pins",
+      pressed: showFamilyPins,
+      onClick: () => setShowFamilyPins((f) => !f),
+      Icon: null,
+    },
+  ] as const;
+
   return (
     <section
       id="radar-map-section"
       aria-labelledby="interactive-smog-map-heading"
-      className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
     >
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2
@@ -1063,24 +1098,12 @@ export function InteractiveSmogMap({
               Interactive Smog &amp; Wind-Plume Geo Explorer
             </h2>
             <span className="vg-badge rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-900">
-              {isGoogleMapsMode
-                ? "Google Maps + AQ & Radar"
-                : "VayuGuard Geo Explorer (Zero-Key)"}
+              {isGoogleMapsMode ? "Google Maps" : "Geo Explorer"}
+              {gridSourceLabel ? ` · ${gridSourceLabel}` : ""}
             </span>
-            {radarGrid && (
-              <span className="vg-badge rounded-full border border-slate-400 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-900">
-                {radarGrid.source === "live"
-                  ? "Live 3×3 Grid"
-                  : radarGrid.source === "partial-fallback"
-                    ? "Partial 3×3 Grid"
-                    : "Offline Fallback Grid"}
-              </span>
-            )}
           </div>
-          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-            Click anywhere on the map or select a pin to inspect live atmospheric
-            dispersion, RainViewer precipitation radar, cloud cover, and thermal
-            plumes.
+          <p className="vg-muted-text mt-1 text-xs text-slate-700">
+            Click map or pick a pin to inspect local plumes, wind, and weather layers.
           </p>
         </div>
 
@@ -1090,7 +1113,7 @@ export function InteractiveSmogMap({
             <div
               role="group"
               aria-label="Map zoom controls"
-              className="inline-flex items-center rounded-lg border border-slate-400 bg-slate-100 p-0.5"
+              className="vg-subcard inline-flex items-center rounded-lg border border-slate-400 bg-slate-100 p-0.5"
             >
               <button
                 type="button"
@@ -1099,7 +1122,7 @@ export function InteractiveSmogMap({
                 }
                 disabled={zoom <= 1}
                 aria-label="Zoom out map"
-                className="rounded-md px-2 py-1.5 text-slate-900 hover:bg-white disabled:opacity-40"
+                className="vg-secondary-btn rounded-md px-2 py-1.5 text-slate-900 hover:bg-white disabled:opacity-40"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1113,7 +1136,7 @@ export function InteractiveSmogMap({
                 }
                 disabled={zoom >= 4}
                 aria-label="Zoom in map"
-                className="rounded-md px-2 py-1.5 text-slate-900 hover:bg-white disabled:opacity-40"
+                className="vg-secondary-btn rounded-md px-2 py-1.5 text-slate-900 hover:bg-white disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1124,7 +1147,7 @@ export function InteractiveSmogMap({
                   setLastPickedCoords(null);
                 }}
                 aria-label="Reset map view"
-                className="rounded-md px-2 py-1.5 text-slate-900 hover:bg-white"
+                className="vg-secondary-btn rounded-md px-2 py-1.5 text-slate-900 hover:bg-white"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1143,109 +1166,44 @@ export function InteractiveSmogMap({
         </div>
       </div>
 
-      {/* AccuWeather-Inspired Multi-Layer Strip (MORE MAPS) */}
+      {/* Multi-Layer Strip */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div
           role="group"
           aria-label="Map overlay layers"
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-center gap-1.5"
         >
-          <span className="vg-muted-text inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wide text-slate-800">
+          <span className="vg-muted-text mr-0.5 inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wide text-slate-800">
             <Layers className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-            MORE MAPS:
+            Layers:
           </span>
-
-          <button
-            type="button"
-            aria-pressed={showPlume}
-            onClick={() => toggleForecastOverlay(setShowPlume)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showPlume
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            PM2.5 Plume
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showWind}
-            onClick={() => toggleForecastOverlay(setShowWind)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showWind
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            Wind Vectors
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showPrecipRadar}
-            onClick={togglePrecipRadar}
-            className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showPrecipRadar
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <CloudRain className="h-3.5 w-3.5" aria-hidden="true" />
-            Precipitation Radar
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showClouds}
-            onClick={() => toggleForecastOverlay(setShowClouds)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showClouds
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
-            Clouds
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showTemperature}
-            onClick={() => toggleForecastOverlay(setShowTemperature)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showTemperature
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
-            Temperature
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showFamilyPins}
-            onClick={() => setShowFamilyPins((f) => !f)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              showFamilyPins
-                ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            Family Pins
-          </button>
+          {layerControls.map(({ label, pressed, onClick, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={pressed}
+              onClick={onClick}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                pressed
+                  ? "vg-primary-btn border-[#0B4F9C] bg-[#0B4F9C] text-white"
+                  : "vg-secondary-btn border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="vg-muted-text flex items-center gap-3 font-mono text-xs text-slate-800">
+        <div className="vg-muted-text flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-slate-800">
           <span className="inline-flex items-center gap-1">
             <Compass className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
             Wind {formatNumber(activeWindKmh, 1)} km/h (
             {report?.weather.windCompass ?? "W"})
           </span>
           <span>
-            Active: {activeLat.toFixed(2)}, {activeLon.toFixed(2)}
-            {isLoading || isRadarLoading ? " (Updating...)" : ""}
+            {activeLat.toFixed(2)}, {activeLon.toFixed(2)}
+            {isLoading || isRadarLoading ? " · Updating…" : ""}
           </span>
         </div>
       </div>
@@ -1439,43 +1397,70 @@ export function InteractiveSmogMap({
           </div>
         )}
 
-      {/* Play / Pause Timeline Scrubber (Past Radar vs Regional Forecast) */}
-      <div className="vg-subcard mt-3 rounded-xl border border-slate-300 bg-slate-50 p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {effectiveTimelineMode === "radar" ? (
+      {/* Compact Timeline Scrubber Row */}
+      <div className="mt-3 border-t border-slate-200 pt-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            disabled={
+              activeTimelineCount <= 1 ||
+              (effectiveTimelineMode === "forecast" && !hasForecastLayer)
+            }
+            aria-label={
+              isPlaying
+                ? effectiveTimelineMode === "radar"
+                  ? "Pause past radar playback"
+                  : "Pause forecast timeline playback"
+                : effectiveTimelineMode === "radar"
+                  ? "Play past radar playback"
+                  : "Play forecast timeline playback"
+            }
+            className="vg-primary-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#0B4F9C] bg-[#0B4F9C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#083d7a] disabled:opacity-40"
+          >
+            {isPlaying ? (
               <>
-                <span className="vg-badge rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-blue-900">
-                  Past Radar (-2h .. Now)
-                </span>
-                <span className="vg-muted-text text-xs font-semibold text-slate-800">
-                  {radarGrid?.rainViewerAttribution ?? "RainViewer"} · Frame{" "}
-                  <span className="font-mono font-bold text-slate-900">
-                    {activeStepLabel}
-                  </span>
-                </span>
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                Pause
               </>
             ) : (
               <>
-                <span className="vg-badge rounded-full border border-slate-500 bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-900">
-                  Regional Forecast (Now .. +24h)
-                </span>
-                <span className="vg-muted-text font-mono text-xs font-semibold text-slate-800">
-                  Step: {activeStepLabel}
-                  {centerStep
-                    ? ` · PM2.5 ${formatNumber(activePm25, 0)} µg/m³ · ${formatNumber(centerStep.temperatureC, 1)}°C · ${Math.round(centerStep.cloudCoverPct)}% clouds`
-                    : ""}
-                </span>
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                Play
               </>
             )}
+          </button>
+
+          <div className="min-w-[140px] flex-1">
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, activeTimelineCount - 1)}
+              step={1}
+              value={activeTimelineIndex}
+              disabled={activeTimelineCount <= 1}
+              onChange={(e) => handleSliderChange(Number(e.target.value))}
+              aria-label={
+                effectiveTimelineMode === "radar"
+                  ? "Scrub Past Radar (-2h .. Now) frames"
+                  : "Scrub Regional Forecast (Now .. +24h) timeline"
+              }
+              aria-valuetext={`${activeStepLabel} (${formatNumber(activePm25, 0)} µg/m³ PM2.5)`}
+              className="h-2 w-full min-w-0 cursor-pointer accent-[#0B4F9C]"
+            />
           </div>
 
-          {/* Mode switch pill when both RainViewer & Forecast overlays are enabled */}
-          {showPrecipRadar && rainViewerAvailable && hasForecastLayer && (
+          <span className="vg-muted-text shrink-0 font-mono text-xs font-bold text-slate-900">
+            {showModeSwitcher
+              ? activeStepLabel
+              : `${effectiveTimelineMode === "radar" ? "Radar" : "Forecast"} · ${activeStepLabel}`}
+          </span>
+
+          {showModeSwitcher && (
             <div
               role="group"
               aria-label="Timeline scrubber mode"
-              className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+              className="vg-subcard inline-flex flex-wrap items-center rounded-lg border border-slate-300 bg-white p-0.5"
             >
               <button
                 type="button"
@@ -1486,8 +1471,8 @@ export function InteractiveSmogMap({
                 }}
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
                   effectiveTimelineMode === "radar"
-                    ? "bg-[#0B4F9C] text-white"
-                    : "text-slate-900 hover:bg-slate-100"
+                    ? "vg-primary-btn bg-[#0B4F9C] text-white"
+                    : "vg-secondary-btn text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 Past Radar (-2h .. Now)
@@ -1501,8 +1486,8 @@ export function InteractiveSmogMap({
                 }}
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
                   effectiveTimelineMode === "forecast"
-                    ? "bg-[#0B4F9C] text-white"
-                    : "text-slate-900 hover:bg-slate-100"
+                    ? "vg-primary-btn bg-[#0B4F9C] text-white"
+                    : "vg-secondary-btn text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 Forecast (Now .. +24h)
@@ -1527,183 +1512,69 @@ export function InteractiveSmogMap({
             </span>
           </div>
         )}
-
-        {/* Playback Controls + Range Scrubber */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => handleStepDelta(-1)}
-              disabled={activeTimelineCount <= 1}
-              aria-label={
-                effectiveTimelineMode === "radar"
-                  ? "Previous radar frame"
-                  : "Previous forecast step"
-              }
-              className="vg-secondary-btn inline-flex items-center justify-center rounded-lg border border-slate-400 bg-white p-2 text-slate-900 hover:bg-slate-100 disabled:opacity-40"
-            >
-              <SkipBack className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsPlaying((p) => !p)}
-              disabled={
-                activeTimelineCount <= 1 ||
-                (effectiveTimelineMode === "forecast" && !hasForecastLayer)
-              }
-              aria-label={
-                isPlaying
-                  ? effectiveTimelineMode === "radar"
-                    ? "Pause past radar playback"
-                    : "Pause forecast timeline playback"
-                  : effectiveTimelineMode === "radar"
-                    ? "Play past radar playback"
-                    : "Play forecast timeline playback"
-              }
-              className="vg-primary-btn inline-flex items-center gap-1.5 rounded-lg border border-[#0B4F9C] bg-[#0B4F9C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#083d7a] disabled:opacity-40"
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  Play
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleStepDelta(1)}
-              disabled={activeTimelineCount <= 1}
-              aria-label={
-                effectiveTimelineMode === "radar"
-                  ? "Next radar frame"
-                  : "Next forecast step"
-              }
-              className="vg-secondary-btn inline-flex items-center justify-center rounded-lg border border-slate-400 bg-white p-2 text-slate-900 hover:bg-slate-100 disabled:opacity-40"
-            >
-              <SkipForward className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="min-w-[180px] flex-1">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, activeTimelineCount - 1)}
-              step={1}
-              value={activeTimelineIndex}
-              disabled={activeTimelineCount <= 1}
-              onChange={(e) => handleSliderChange(Number(e.target.value))}
-              aria-label={
-                effectiveTimelineMode === "radar"
-                  ? "Scrub Past Radar (-2h .. Now) frames"
-                  : "Scrub Regional Forecast (Now .. +24h) timeline"
-              }
-              aria-valuetext={`${activeStepLabel} (${formatNumber(activePm25, 0)} µg/m³ PM2.5)`}
-              className="h-2 w-full cursor-pointer accent-[#0B4F9C]"
-            />
-            <div className="vg-muted-text mt-1 flex justify-between font-mono text-[11px] font-semibold text-slate-700">
-              {effectiveTimelineMode === "radar" ? (
-                <>
-                  <span>{radarFrames[0]?.label ?? "-120m"}</span>
-                  <span>Past Radar (-2h .. Now)</span>
-                  <span>{radarFrames[radarFrames.length - 1]?.label ?? "Now"}</span>
-                </>
-              ) : (
-                <>
-                  <span>Now</span>
-                  <span>+6h</span>
-                  <span>+12h</span>
-                  <span>+18h</span>
-                  <span>+24h</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* AccuWeather-Style Legend Footer & Regional Min/Max Station Summary */}
-      <div className="vg-subcard mt-3 space-y-2 rounded-xl border border-slate-300 bg-slate-50/75 p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="space-y-1.5">
-            {showPrecipRadar && (
-              <LegendScaleRow
-                title="Rain"
-                items={RAIN_LEGEND_ITEMS}
-                statusNote={
-                  rainViewerAvailable
-                    ? "RainViewer Universal Blue (past 2h)"
-                    : "Offline — no live radar echoes"
-                }
-              />
-            )}
-            {showPlume && (
-              <LegendScaleRow
-                title="PM2.5 µg/m³"
-                items={PM25_LEGEND_ITEMS}
-                statusNote="US EPA 2024 breaks"
-              />
-            )}
-            {showClouds && (
-              <LegendScaleRow
-                title="Cloud %"
-                items={CLOUD_LEGEND_ITEMS}
-                statusNote="Open-Meteo total cloud cover"
-              />
-            )}
-            {showTemperature && (
-              <LegendScaleRow
-                title="Temp °C"
-                items={TEMP_LEGEND_ITEMS}
-                statusNote="2 m surface air temp"
-              />
-            )}
-            {!showPrecipRadar && !showPlume && !showClouds && !showTemperature && (
-              <p className="vg-muted-text text-xs font-medium text-slate-700">
-                Toggle any map layer pill above to inspect atmospheric color scales.
-              </p>
-            )}
-          </div>
+      {/* Context-Aware Hairline Legends & 1-Line Regional Summary */}
+      {(showPrecipRadar ||
+        showPlume ||
+        showClouds ||
+        showTemperature ||
+        regionalSummary) && (
+        <div className="mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5">
+          {showPrecipRadar && (
+            <LegendScaleRow
+              title="Rain"
+              items={RAIN_LEGEND_ITEMS}
+              statusTag={rainViewerAvailable ? undefined : "Offline"}
+            />
+          )}
+          {showPlume && (
+            <LegendScaleRow title="PM2.5 µg/m³" items={PM25_LEGEND_ITEMS} />
+          )}
+          {showClouds && (
+            <LegendScaleRow title="Cloud %" items={CLOUD_LEGEND_ITEMS} />
+          )}
+          {showTemperature && (
+            <LegendScaleRow title="Temp °C" items={TEMP_LEGEND_ITEMS} />
+          )}
 
           {regionalSummary && (
-            <div className="vg-subcard rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-              <div className="font-extrabold text-slate-900">
-                3×3 Regional Range ({activeStepLabel})
-              </div>
-              <div className="vg-muted-text mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] font-semibold text-slate-800">
+            <div className="vg-muted-text flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-0.5 font-mono text-[11px] font-semibold text-slate-800">
+              <span className="font-sans font-extrabold text-slate-900">
+                3×3 Regional Range ({activeStepLabel}):
+              </span>
+              {(showPlume ||
+                (!showWind && !showClouds && !showTemperature && !showPrecipRadar)) && (
                 <span>
-                  PM2.5: {formatNumber(regionalSummary.pm25Min, 0)}–
+                  PM2.5 {formatNumber(regionalSummary.pm25Min, 0)}–
                   {formatNumber(regionalSummary.pm25Max, 0)} µg/m³
                 </span>
+              )}
+              {showWind && (
+                <span>Wind ≤{formatNumber(regionalSummary.windMax, 1)} km/h</span>
+              )}
+              {showTemperature && (
                 <span>
-                  Temp: {formatNumber(regionalSummary.tempMin, 1)}–
+                  Temp {formatNumber(regionalSummary.tempMin, 1)}–
                   {formatNumber(regionalSummary.tempMax, 1)}°C
                 </span>
+              )}
+              {showClouds && (
                 <span>
-                  Clouds: {Math.round(regionalSummary.cloudMin)}–
+                  Clouds {Math.round(regionalSummary.cloudMin)}–
                   {Math.round(regionalSummary.cloudMax)}%
                 </span>
-                <span>
-                  Wind peak: {formatNumber(regionalSummary.windMax, 1)} km/h
-                </span>
-                {showPrecipRadar && (
-                  <span>
-                    Precip peak: {formatNumber(regionalSummary.precipMax, 1)} mm
-                  </span>
-                )}
-              </div>
+              )}
+              {showPrecipRadar && (
+                <span>Precip ≤{formatNumber(regionalSummary.precipMax, 1)} mm</span>
+              )}
             </div>
           )}
         </div>
-      </div>
+      )}
 
       {/* Keyboard-Accessible Station & Family Pin Selector Strip */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
@@ -1726,10 +1597,10 @@ export function InteractiveSmogMap({
                 }}
                 className={`rounded-full border px-2.5 py-1 text-xs font-bold transition ${
                   isSelected
-                    ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
+                    ? "vg-primary-btn border-[#0B4F9C] bg-[#0B4F9C] text-white"
                     : pin.isFamily
-                      ? "border-emerald-700 bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
-                      : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                      ? "vg-secondary-btn border-emerald-700 bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
+                      : "vg-secondary-btn border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 {pin.label}
@@ -1742,7 +1613,7 @@ export function InteractiveSmogMap({
           <Wind className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
           {lastPickedCoords
             ? `Sampled ${lastPickedCoords.lat.toFixed(2)}, ${lastPickedCoords.lon.toFixed(2)}`
-            : "Click map coordinates to sample any location live"}
+            : "Click map to sample coordinates"}
         </span>
       </div>
     </section>

@@ -307,14 +307,11 @@ export function ImpactSimulatorPanel({
     <section
       id="impact-simulator-section"
       aria-labelledby="impact-simulator-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
     >
-      <div className="border-b border-slate-200 pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="border-b border-slate-100 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-950">
-              EPA Dose &amp; DEFRA/EPA Physics
-            </span>
             <h2
               id="impact-simulator-heading"
               className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -322,14 +319,12 @@ export function ImpactSimulatorPanel({
               <Sliders className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
               Interactive Direct Impact Simulator &amp; Community Tracker
             </h2>
-            <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-              Choose a scenario preset or toggle protections to quantify indoor PM2.5
-              reduction, per-member µg dose avoided (EPA Exposure Factors Handbook),
-              emissions saved, and log choices to SQLite.
+            <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+              Model masks, indoor filtration, and clean habits, then log actions.
             </p>
           </div>
           {externalPresetRequest && (
-            <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-900">
+            <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700/40 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-900">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Testing: {externalPresetRequest.label}
             </span>
@@ -342,8 +337,8 @@ export function ImpactSimulatorPanel({
           aria-label="Impact simulator scenario presets"
           className="mt-3 flex flex-wrap items-center gap-2"
         >
-          <span className="vg-muted-text text-xs font-bold text-slate-700">
-            Quick scenarios:
+          <span className="vg-muted-text text-xs font-semibold text-slate-600">
+            Presets:
           </span>
           {SCENARIO_PRESETS.map((preset) => {
             const isSelected = activePresetId === preset.id;
@@ -354,10 +349,10 @@ export function ImpactSimulatorPanel({
                 aria-pressed={isSelected}
                 title={preset.summary}
                 onClick={() => applyScenarioPreset(preset)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                   isSelected
                     ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                    : "border-slate-400 bg-slate-50 text-slate-900 hover:bg-blue-50 hover:text-[#0B4F9C]"
+                    : "border-slate-200 bg-slate-50 text-slate-900 hover:bg-blue-50 hover:text-[#0B4F9C]"
                 }`}
               >
                 {preset.label}
@@ -371,8 +366,8 @@ export function ImpactSimulatorPanel({
         {/* Left: Simulator Controls */}
         <div className="space-y-4 lg:col-span-5">
           {/* Mask Selector */}
-          <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+          <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
               Outdoor Mask Protection
             </span>
             <div
@@ -396,13 +391,13 @@ export function ImpactSimulatorPanel({
                     className={`rounded-lg border p-2 text-left transition ${
                       isSelected
                         ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                        : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                        : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
                     }`}
                   >
                     <div className="text-xs font-extrabold">{meta.label}</div>
                     <div
                       className={`text-[11px] ${
-                        isSelected ? "text-blue-100" : "text-slate-700"
+                        isSelected ? "text-blue-100" : "text-slate-600"
                       }`}
                     >
                       {meta.protection}
@@ -414,8 +409,8 @@ export function ImpactSimulatorPanel({
           </div>
 
           {/* Toggle Switches */}
-          <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+          <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
               Indoor &amp; Lifestyle Interventions
             </span>
             <div className="mt-2.5 space-y-2">
@@ -430,13 +425,13 @@ export function ImpactSimulatorPanel({
                     onClick={() => toggleControl(item.key)}
                     className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition ${
                       checked
-                        ? "border-emerald-700 bg-emerald-50 text-slate-900"
-                        : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                        ? "border-emerald-700/50 bg-emerald-50/70 text-slate-900"
+                        : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
                     }`}
                   >
                     <div>
                       <div className="text-sm font-bold">{item.label}</div>
-                      <div className="vg-muted-text text-xs text-slate-700">
+                      <div className="vg-muted-text text-xs text-slate-600">
                         {item.detail}
                       </div>
                     </div>
@@ -458,7 +453,7 @@ export function ImpactSimulatorPanel({
             </div>
 
             {/* Commute Days Slider */}
-            <div className="mt-4 border-t border-slate-300 pt-3">
+            <div className="mt-4 border-t border-slate-200 pt-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                 <label htmlFor={commuteDaysId}>Commute Days per Week</label>
                 <span className="font-mono text-sm text-[#0B4F9C]">
@@ -509,7 +504,7 @@ export function ImpactSimulatorPanel({
           {simulation && (
             <>
               {/* Before / After Indoor PM2.5 + Key Metrics */}
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
                     Simulated Daily Exposure &amp; Emissions Impact
@@ -529,7 +524,7 @@ export function ImpactSimulatorPanel({
                         {formatNumber(simulation.indoorPm25BaselineUgM3, 1)} µg/m³
                       </span>
                     </div>
-                    <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-amber-600"
                         style={{
@@ -553,7 +548,7 @@ export function ImpactSimulatorPanel({
                         {formatNumber(simulation.indoorPm25MitigatedUgM3, 1)} µg/m³
                       </span>
                     </div>
-                    <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-emerald-700 transition-all"
                         style={{
@@ -576,51 +571,51 @@ export function ImpactSimulatorPanel({
 
                 {/* 4 Quantitative Impact Cards */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       Dose Avoided
                     </div>
                     <div className="mt-1 font-mono text-lg font-black text-slate-900">
                       {formatNumber(simulation.impact.pm25DoseSavedUg, 0)} µg
                     </div>
-                    <div className="text-[11px] text-slate-700">PM2.5 / day</div>
+                    <div className="text-[11px] text-slate-600">PM2.5 / day</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       Cigarette Equiv.
                     </div>
                     <div className="mt-1 font-mono text-lg font-black text-slate-900">
                       {formatNumber(simulation.impact.cigaretteEquivalentReduced, 1)}
                     </div>
-                    <div className="text-[11px] text-slate-700">cigs / day avoided</div>
+                    <div className="text-[11px] text-slate-600">cigs / day avoided</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       CO2e Saved
                     </div>
                     <div className="mt-1 font-mono text-lg font-black text-emerald-900">
                       {formatNumber(simulation.impact.co2eSavedKg, 1)} kg
                     </div>
-                    <div className="text-[11px] text-slate-700">weekly footprint</div>
+                    <div className="text-[11px] text-slate-600">weekly footprint</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       100-Home Scale
                     </div>
                     <div className="mt-1 font-mono text-lg font-black text-[#0B4F9C]">
                       {formatNumber(simulation.impact.community100HomesCo2eKg, 0)} kg
                     </div>
-                    <div className="text-[11px] text-slate-700">
+                    <div className="text-[11px] text-slate-600">
                       CO2e + {formatNumber(simulation.impact.community100HomesPm25SavedG, 0)}g PM2.5
                     </div>
                   </div>
                 </div>
 
                 {/* Berkeley Earth Explicit Scientific Caveat */}
-                <p className="vg-subcard mt-3 flex items-start gap-1.5 rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-800">
+                <p className="vg-muted-text mt-3 flex items-start gap-1.5 px-1 text-xs text-slate-600">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
                   <span>{CIGARETTE_EQUIVALENT_CAVEAT}</span>
                 </p>
@@ -635,37 +630,37 @@ export function ImpactSimulatorPanel({
                   >
                     <table
                       aria-label="Per-member daily PM2.5 inhalation dose breakdown"
-                      className="w-full border-collapse rounded-lg border border-slate-300 bg-white text-left text-xs"
+                      className="w-full border-collapse rounded-lg border border-slate-200 bg-white text-left text-xs"
                     >
-                      <thead className="bg-slate-100 text-slate-900">
+                      <thead className="bg-slate-50 text-slate-900">
                         <tr>
-                          <th scope="col" className="border-b border-slate-300 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
                             Member
                           </th>
-                          <th scope="col" className="border-b border-slate-300 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
                             Sensitivity
                           </th>
-                          <th scope="col" className="border-b border-slate-300 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
                             Baseline
                           </th>
-                          <th scope="col" className="border-b border-slate-300 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
                             Mitigated
                           </th>
-                          <th scope="col" className="border-b border-slate-300 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
                             Dose Saved
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {simulation.memberExposureBreakdown.map((row, idx) => (
-                          <tr key={`${row.memberName}-${idx}`} className="border-b border-slate-200">
+                          <tr key={`${row.memberName}-${idx}`} className="border-b border-slate-100">
                             <td className="px-2.5 py-1.5 font-bold text-slate-900">
                               {row.memberName}
                             </td>
-                            <td className="px-2.5 py-1.5 text-slate-800">
+                            <td className="px-2.5 py-1.5 text-slate-700">
                               {SENSITIVITY_LABELS[row.sensitivity]}
                             </td>
-                            <td className="px-2.5 py-1.5 font-mono text-slate-800">
+                            <td className="px-2.5 py-1.5 font-mono text-slate-700">
                               {formatNumber(row.baselineDoseUg, 0)} µg
                             </td>
                             <td className="px-2.5 py-1.5 font-mono text-slate-900">
@@ -682,7 +677,7 @@ export function ImpactSimulatorPanel({
                 )}
 
                 {/* Log Action Buttons */}
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-300 pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
                   <button
                     type="button"
                     disabled={isLogging || !profile}
@@ -714,7 +709,7 @@ export function ImpactSimulatorPanel({
                           0.5,
                         )
                       }
-                      className="vg-secondary-btn rounded-lg border border-slate-400 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                      className="vg-secondary-btn rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50"
                     >
                       + Log Clean Commute
                     </button>
@@ -732,7 +727,7 @@ export function ImpactSimulatorPanel({
                           0.6,
                         )
                       }
-                      className="vg-secondary-btn rounded-lg border border-slate-400 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                      className="vg-secondary-btn rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50"
                     >
                       + Log DIY Purifier
                     </button>
@@ -763,14 +758,14 @@ export function ImpactSimulatorPanel({
           )}
 
           {/* Community Impact Tracker & Log Feed */}
-          <div className="vg-subcard rounded-xl border border-slate-300 bg-white p-4">
+          <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 sm:text-base">
                 <Activity className="h-4 w-4 text-emerald-800" aria-hidden="true" />
-                Community Impact Tracker (Persistent SQLite Log)
+                Community Impact Tracker
               </h3>
               {communitySummary && (
-                <span className="font-mono text-xs font-bold text-slate-700">
+                <span className="font-mono text-xs font-bold text-slate-600">
                   {formatCountLabel(communitySummary.totalActionsLogged, "action")} ·{" "}
                   {formatCountLabel(communitySummary.activeHouseholds, "household")}
                 </span>
@@ -780,26 +775,26 @@ export function ImpactSimulatorPanel({
             {communitySummary ? (
               <>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-                    <span className="block text-slate-700">Total Dose Avoided</span>
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                    <span className="block text-slate-600">Total Dose Avoided</span>
                     <span className="font-mono text-sm font-extrabold text-slate-900">
                       {formatNumber(communitySummary.totalPm25DoseSavedUg, 0)} µg
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-                    <span className="block text-slate-700">Total CO2e Saved</span>
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                    <span className="block text-slate-600">Total CO2e Saved</span>
                     <span className="font-mono text-sm font-extrabold text-emerald-900">
                       {formatNumber(communitySummary.totalCo2eSavedKg, 1)} kg
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-                    <span className="block text-slate-700">Cigarette Equiv.</span>
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                    <span className="block text-slate-600">Cigarette Equiv.</span>
                     <span className="font-mono text-sm font-extrabold text-slate-900">
                       {formatNumber(communitySummary.cigaretteEquivalentsAvoided, 1)}
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-                    <span className="block text-slate-700">100-Home Projection</span>
+                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                    <span className="block text-slate-600">100-Home Projection</span>
                     <span className="font-mono text-sm font-extrabold text-[#0B4F9C]">
                       {formatNumber(communitySummary.projected100HomesCo2eKg, 0)} kg
                     </span>
@@ -807,7 +802,7 @@ export function ImpactSimulatorPanel({
                 </div>
 
                 {communitySummary.recentActions.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
+                  <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
                     {communitySummary.recentActions.slice(0, 8).map((entry) => (
                       <li
                         key={entry.id}
@@ -818,11 +813,11 @@ export function ImpactSimulatorPanel({
                             <span className="font-bold text-slate-900">
                               {entry.title}
                             </span>
-                            <span className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
+                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                               {ACTION_CATEGORY_LABELS[entry.category]}
                             </span>
                           </div>
-                          <div className="vg-muted-text mt-0.5 font-mono text-[11px] text-slate-700">
+                          <div className="vg-muted-text mt-0.5 font-mono text-[11px] text-slate-600">
                             -{formatNumber(entry.pm25DoseSavedUg, 0)} µg PM2.5 ·{" "}
                             -{formatNumber(entry.co2eSavedKg, 1)} kg CO2e ·{" "}
                             {formatObservedTime(entry.completedAtIso)}
@@ -840,14 +835,13 @@ export function ImpactSimulatorPanel({
                     ))}
                   </ul>
                 ) : (
-                  <p className="vg-muted-text mt-3 text-xs text-slate-700">
-                    No actions logged yet. Click &ldquo;Log This Choice to Tracker&rdquo;
-                    above to record your first step.
+                  <p className="vg-muted-text mt-3 text-xs text-slate-600">
+                    No actions logged yet.
                   </p>
                 )}
               </>
             ) : (
-              <p className="mt-2 text-xs text-slate-700">
+              <p className="mt-2 text-xs text-slate-600">
                 Loading community impact tracker...
               </p>
             )}

@@ -220,13 +220,10 @@ export function SmogActionPlanPanel({
     <section
       id="smog-plan-section"
       aria-labelledby="smog-plan-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-950">
-            Grounded GenAI Synthesis
-          </span>
           <h2
             id="smog-plan-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -234,14 +231,11 @@ export function SmogActionPlanPanel({
             <Sparkles className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
             GenAI Personalized Smog Action Plan
           </h2>
-          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-            Structured routine, low-cost IAQ upgrades, sustainable swaps, and RWA
-            advisory grounded in{" "}
-            {report ? `${report.city} (${report.aqi} AQI)` : "live telemetry"} and{" "}
+          <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+            {report ? `${report.city} · AQI ${report.aqi}` : "Live telemetry"} ·{" "}
             {profile
               ? `${profile.members.length}-member ${profile.city} household`
-              : "your active household"}
-            .
+              : "Active household"}
           </p>
         </div>
 
@@ -278,20 +272,15 @@ export function SmogActionPlanPanel({
       )}
 
       {!plan ? (
-        <div className="vg-subcard mt-4 rounded-xl border border-dashed border-slate-400 bg-slate-50/70 p-6 text-center">
-          <p className="text-sm font-semibold text-slate-900 sm:text-base">
-            No personalized smog action plan generated yet for this household.
-          </p>
-          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-            Click <strong>Generate Smog Action Plan</strong> above to synthesize a
-            tailored daily schedule, IAQ hacks, sustainable swaps, and neighborhood
-            advisory with full prompt telemetry.
+        <div className="vg-subcard mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-7 text-center">
+          <p className="text-sm font-semibold text-slate-800">
+            Generate a tailored routine, IAQ hacks, and neighborhood advisory for this household.
           </p>
         </div>
       ) : (
         <div className="mt-4 space-y-4">
           {/* Executive Summary + Alert Level + AI Mode Badge */}
-          <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
+          <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -314,9 +303,9 @@ export function SmogActionPlanPanel({
                 </span>
               </div>
 
-              <span className="vg-muted-text font-mono text-xs text-slate-700">
-                Dose avoided: {formatNumber(plan.directImpact.pm25DoseSavedUg, 0)} µg/day ·
-                CO2e saved: {formatNumber(plan.directImpact.co2eSavedKg, 1)} kg/wk
+              <span className="vg-muted-text font-mono text-xs text-slate-600">
+                -{formatNumber(plan.directImpact.pm25DoseSavedUg, 0)} µg/day · -
+                {formatNumber(plan.directImpact.co2eSavedKg, 1)} kg CO2e/wk
               </span>
             </div>
 
@@ -373,7 +362,7 @@ export function SmogActionPlanPanel({
                 return (
                   <article
                     key={step.id}
-                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-4"
+                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
                   >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -387,7 +376,7 @@ export function SmogActionPlanPanel({
                                 ? "border-red-700 bg-red-50 text-red-900"
                                 : step.priority === "high"
                                   ? "border-amber-700 bg-amber-50 text-amber-900"
-                                  : "border-slate-400 bg-slate-100 text-slate-900"
+                                  : "border-slate-300 bg-slate-100 text-slate-900"
                             }`}
                           >
                             {step.priority}
@@ -400,19 +389,24 @@ export function SmogActionPlanPanel({
                       <h3 className="mt-2 text-base font-extrabold text-slate-900">
                         {step.title}
                       </h3>
-                      <p className="mt-1 text-sm font-medium text-slate-900">
+                      <p className="mt-1 text-sm font-medium text-slate-800">
                         {step.action}
                       </p>
-                      {!seniorMode && (
-                        <p className="vg-muted-text mt-1.5 text-xs text-slate-700">
-                          Why: {step.rationale}
-                        </p>
+                      {!seniorMode && step.rationale && (
+                        <details className="mt-2 text-xs text-slate-600">
+                          <summary className="cursor-pointer font-semibold text-slate-700 hover:text-[#0B4F9C]">
+                            Why this helps
+                          </summary>
+                          <p className="vg-muted-text mt-1 leading-relaxed">
+                            {step.rationale}
+                          </p>
+                        </details>
                       )}
                       <div className="mt-2.5 flex flex-wrap gap-1">
                         {step.targetGroups.map((group) => (
                           <span
                             key={group}
-                            className="rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                            className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
                           >
                             {SENSITIVITY_LABELS[group]}
                           </span>
@@ -420,7 +414,7 @@ export function SmogActionPlanPanel({
                       </div>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                       <button
                         type="button"
                         disabled={isLoggingAction || !profile}
@@ -450,7 +444,7 @@ export function SmogActionPlanPanel({
                             buildPatchFromText(`${step.id} ${step.title} ${step.action}`),
                           )
                         }
-                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-50"
                       >
                         <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
                         Test in Simulator
@@ -476,7 +470,7 @@ export function SmogActionPlanPanel({
                 return (
                   <article
                     key={hack.id}
-                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-4"
+                    className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
                   >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -485,11 +479,11 @@ export function SmogActionPlanPanel({
                           {hack.category.replaceAll("_", " ")}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full border border-slate-400 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-900">
+                          <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-900">
                             {hack.costTier === "free"
                               ? "Free ($0)"
                               : hack.costTier === "low_cost_diy"
-                                ? `Low-Cost DIY (~$${hack.estimatedCostUsd})`
+                                ? `DIY (~$${hack.estimatedCostUsd})`
                                 : `Upgrade (~$${hack.estimatedCostUsd})`}
                           </span>
                           <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
@@ -500,17 +494,17 @@ export function SmogActionPlanPanel({
                       <h3 className="mt-2 text-base font-extrabold text-slate-900">
                         {hack.title}
                       </h3>
-                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-900">
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-800">
                         {hack.steps.map((stepText, idx) => (
                           <li key={idx}>{stepText}</li>
                         ))}
                       </ol>
-                      <div className="mt-3 rounded-lg border border-amber-700/60 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
+                      <div className="mt-3 rounded-lg border border-amber-700/40 bg-amber-50/80 p-2.5 text-xs font-semibold text-amber-950">
                         Safety note: {hack.safetyNote}
                       </div>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                       <button
                         type="button"
                         disabled={isLoggingAction || !profile}
@@ -540,7 +534,7 @@ export function SmogActionPlanPanel({
                             buildPatchFromText(`${hack.id} ${hack.title}`),
                           )
                         }
-                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+                        className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-50"
                       >
                         <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
                         Test in Simulator
@@ -563,19 +557,19 @@ export function SmogActionPlanPanel({
               {plan.sustainableAlternatives.map((alt) => (
                 <article
                   key={alt.id}
-                  className="vg-subcard rounded-xl border border-slate-300 bg-white p-4"
+                  className="vg-subcard rounded-xl border border-slate-200 bg-white p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 text-xs font-bold uppercase text-emerald-900">
                       <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
                       {alt.domain.replaceAll("_", " ")}
                     </span>
-                    <span className="rounded-full border border-slate-400 bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-900">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-900">
                       {alt.feasibility.replaceAll("_", " ")}
                     </span>
                   </div>
                   <div className="mt-2 space-y-1 text-sm">
-                    <p className="vg-muted-text text-slate-700">
+                    <p className="vg-muted-text text-slate-600">
                       <strong>Current:</strong> {alt.currentHabit}
                     </p>
                     <p className="font-bold text-slate-900">
@@ -589,7 +583,7 @@ export function SmogActionPlanPanel({
                     <span className="rounded-md border border-blue-700 bg-blue-50 px-2 py-1 font-bold text-blue-900">
                       -{formatNumber(alt.pm25SavedMgPerWeek, 0)} mg PM2.5/wk
                     </span>
-                    <span className="rounded-md border border-slate-400 bg-slate-100 px-2 py-1 font-bold text-slate-900">
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-bold text-slate-900">
                       -{formatNumber(alt.noxSavedMgPerWeek, 0)} mg NOx/wk
                     </span>
                   </div>
@@ -607,7 +601,7 @@ export function SmogActionPlanPanel({
               className="space-y-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="vg-subcard rounded-xl border border-emerald-700 bg-emerald-50/70 p-4">
+                <div className="vg-subcard rounded-xl border border-emerald-700/40 bg-emerald-50/60 p-4">
                   <div className="text-xs font-bold uppercase text-emerald-900">
                     100-Home Neighborhood Carbon Reduction
                   </div>
@@ -615,10 +609,10 @@ export function SmogActionPlanPanel({
                     {formatNumber(plan.directImpact.community100HomesCo2eKg, 1)} kg CO2e
                   </div>
                   <p className="mt-1 text-xs font-medium text-emerald-950">
-                    Estimated collective CO2e avoided if 100 local homes adopt these swaps.
+                    Weekly CO2e avoided across 100 local homes
                   </p>
                 </div>
-                <div className="vg-subcard rounded-xl border border-blue-700 bg-blue-50/70 p-4">
+                <div className="vg-subcard rounded-xl border border-blue-700/40 bg-blue-50/60 p-4">
                   <div className="text-xs font-bold uppercase text-blue-900">
                     100-Home Fine Particulate Reduction
                   </div>
@@ -626,21 +620,21 @@ export function SmogActionPlanPanel({
                     {formatNumber(plan.directImpact.community100HomesPm25SavedG, 1)} g PM2.5
                   </div>
                   <p className="mt-1 text-xs font-medium text-blue-950">
-                    Direct tailpipe &amp; indoor combustion PM2.5 prevented neighborhood-wide.
+                    Neighborhood PM2.5 emissions avoided
                   </p>
                 </div>
               </div>
 
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-white p-4">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
                     <Megaphone className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
-                    Ready-to-Share Neighborhood / RWA &amp; School Bulletin
+                    Neighborhood / RWA Bulletin
                   </h3>
                   <button
                     type="button"
                     onClick={() => void handleCopyBulletin()}
-                    className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                    className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-50"
                   >
                     {copiedBulletin ? (
                       <>
@@ -668,13 +662,13 @@ export function SmogActionPlanPanel({
           )}
 
           {/* Collapsible "Inspect GenAI Prompt & Grounding" Telemetry Panel */}
-          <div className="border-t border-slate-200 pt-3">
+          <div className="border-t border-slate-100 pt-3">
             <button
               type="button"
               aria-expanded={showTelemetry}
               aria-controls="genai-telemetry-panel"
               onClick={() => setShowTelemetry((prev) => !prev)}
-              className="vg-secondary-btn inline-flex items-center gap-2 rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-100 sm:text-sm"
+              className="vg-secondary-btn inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-50 sm:text-sm"
             >
               <Cpu className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
               Inspect GenAI Prompt &amp; Grounding

@@ -111,41 +111,41 @@ const SHOWCASE_STEPS: ReadonlyArray<{
   {
     id: "radar",
     stepNumber: "01",
-    title: "Live Inversion, Radar & 10-Day Meteorology",
+    title: "Live Inversion, Radar & 10-Day Outlook",
     subtitle:
-      "Fuses live PM2.5/PM10/NO2/SO2/CO/O3 with RealFeel, Shade, boundary-layer height (BLH), 15-min washout cast, and RainViewer + Open-Meteo multi-layer radar.",
+      "Combines criteria pollutants, RealFeel meteorology, boundary-layer height, and multi-layer radar.",
     highlights: [
-      "Detects shallow nocturnal thermal inversions before morning rush-hour peaks",
-      "Pinpoints exact 3-hour clean-air ventilation windows across 24h & 10-day outlooks",
-      "Multi-layer RainViewer Precipitation, Clouds, Temperature & Wind-Plume Explorer",
+      "Early detection of shallow thermal inversions",
+      "Cleanest 3-hour ventilation windows across 24h & 10-day outlooks",
+      "RainViewer precipitation, cloud cover, temperature & wind vectors",
     ],
     badge: "Google Weather + Open-Meteo + RainViewer",
   },
   {
     id: "gemini",
     stepNumber: "02",
-    title: "Gemini Personalized Plan & Prompt Inspector",
+    title: "Gemini Action Plan & Prompt Inspector",
     subtitle:
-      "Synthesizes structured daily routines, $0–$65 DIY indoor air quality hacks, and clean swaps tailored to children, seniors, asthma/COPD, stoves, and commutes.",
+      "Generates daily routines, low-cost IAQ hacks, and clean swaps tailored to your family.",
     highlights: [
-      "Strict Zod JSON schema enforcement with transparent Prompt Telemetry drawer",
-      "One-click Mark Done & Log Impact + Test in Simulator directly on every step",
-      "Deterministic grounded fallback guarantees resilience without live API keys",
+      "Gemini Structured JSON output with transparent prompt telemetry",
+      "One-click tracker logging and simulator testing on every action",
+      "Deterministic grounded fallback when offline or unconfigured",
     ],
     badge: "Gemini Structured JSON + Zero-Key Fallback",
   },
   {
     id: "tracker",
     stepNumber: "03",
-    title: "Quantified Family & Community Action Tracker",
+    title: "Quantified Family & Community Tracker",
     subtitle:
-      "Models EPA Exposure Factors Handbook inhaled µg dose, DEFRA/EPA emissions, Berkeley Earth cigarette-equivalents, and 100-home neighborhood scaling.",
+      "Models EPA Exposure Factors Handbook inhaled µg dose and neighborhood emission savings.",
     highlights: [
-      "Per-member daily inhalation dose breakdown for vulnerable household groups",
-      "3 one-click scenario presets plus persistent SQLite/LibSQL action tracking",
-      "Copy-ready neighborhood RWA & school smog bulletins in one click",
+      "Per-member daily inhalation breakdown across sensitivity groups",
+      "Instant presets for HEPA, DIY Corsi-Rosenthal, and clean commute",
+      "Persistent SQLite action log with shareable RWA bulletins",
     ],
-    badge: "EPA Dose Math + SQLite Persistence",
+    badge: "EPA Exposure Factors Handbook + SQLite",
   },
 ];
 
@@ -392,21 +392,16 @@ export function LandingExperience() {
         Skip to main content
       </a>
 
-      {/* Skiper-UI Frosted Glass Header Navigation */}
-      <header className="vg-card vg-glass-bar sticky top-0 z-30 border-b border-slate-300 shadow-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0B4F9C] text-white shadow-xs">
-              <BrandMark size={24} />
+      {/* Frosted Glass Header Navigation */}
+      <header className="vg-card vg-glass-bar sticky top-0 z-30 border-b border-slate-200">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B4F9C] text-white">
+              <BrandMark size={20} />
             </div>
-            <div>
-              <span className="block text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-                VayuGuard
-              </span>
-              <span className="vg-muted-text block text-xs font-medium text-slate-700">
-                Atmospheric Civic Command
-              </span>
-            </div>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+              VayuGuard
+            </span>
           </div>
 
           <nav
@@ -443,7 +438,7 @@ export function LandingExperience() {
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
-                  className="vg-secondary-btn inline-flex items-center gap-1 rounded-full border border-slate-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                  className="vg-secondary-btn inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-50"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign Out
@@ -453,7 +448,7 @@ export function LandingExperience() {
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-full border border-[#0B4F9C] bg-blue-50 px-3 py-1 text-xs font-bold text-[#0B4F9C] hover:bg-blue-100"
+                className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-full border border-[#0B4F9C]/40 bg-blue-50/70 px-3 py-1 text-xs font-bold text-[#0B4F9C] hover:bg-blue-100"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 Sign In
@@ -467,7 +462,7 @@ export function LandingExperience() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
                 highContrast
                   ? "border-black bg-black text-white"
-                  : "border-slate-400 bg-white text-slate-900 hover:bg-slate-100"
+                  : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
               }`}
             >
               <Contrast className="h-3.5 w-3.5" aria-hidden="true" />
@@ -481,7 +476,7 @@ export function LandingExperience() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
                 seniorMode
                   ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                  : "border-slate-400 bg-white text-slate-900 hover:bg-slate-100"
+                  : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
               }`}
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -495,10 +490,10 @@ export function LandingExperience() {
         id="main-content"
         className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8"
       >
-        {/* 1. Atmospheric Civic Hero + Subtle SVG Dispersion Rings + Multi-Metric Telemetry Preview */}
+        {/* 1. Atmospheric Hero + Live Multi-Metric Telemetry Preview */}
         <section
           aria-labelledby="landing-hero-heading"
-          className="vg-card vg-hero-glow relative overflow-hidden rounded-3xl border border-slate-300 bg-white p-6 shadow-sm sm:p-8 lg:p-10"
+          className="vg-card vg-hero-glow relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:p-10"
         >
           {/* Decorative GPU-composited atmospheric dispersion rings (hidden in High-Contrast) */}
           <svg
@@ -513,9 +508,9 @@ export function LandingExperience() {
 
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <div className="vg-badge inline-flex flex-wrap items-center gap-2 rounded-full border border-blue-700 bg-blue-50 px-3 py-1 text-xs font-extrabold text-blue-950">
+              <div className="vg-badge inline-flex flex-wrap items-center gap-2 rounded-full border border-blue-700/35 bg-blue-50/75 px-3 py-1 text-xs font-bold text-blue-950">
                 <Sparkles className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-                VayuGuard Civic Command · WHO 2021 · US EPA 2024 · India CPCB NAQI
+                WHO 2021 · US EPA 2024 · India CPCB NAQI
               </div>
 
               <h1
@@ -525,24 +520,21 @@ export function LandingExperience() {
                 Defend Your Family From Winter Smog &amp; Thermal Inversions
               </h1>
 
-              <p className="vg-muted-text mt-4 max-w-2xl text-base font-medium leading-relaxed text-slate-700 sm:text-lg">
-                AccuWeather-grade RealFeel meteorology, multi-layer RainViewer radar,
-                boundary-layer inversion tracking, 8 health &amp; activity risk indices,
-                and Gemini-powered routines grounded in EPA exposure physics.
+              <p className="vg-muted-text mt-4 max-w-xl text-base font-medium leading-relaxed text-slate-600 sm:text-lg">
+                Live smog forecasts, multi-layer radar, and personalized household clean-air guidance.
               </p>
 
               {seniorMode && (
                 <div className="mt-4 rounded-xl border-2 border-[#0B4F9C] bg-blue-50 p-4 text-base font-semibold text-slate-900">
-                  Plain-Language Guide: Check your city&apos;s air quality below, see
-                  when it is safe to open windows, and open the Live Workspace for your
-                  family&apos;s step-by-step clean-air plan.
+                  Plain-Language Guide: Check your city below or open the Live Workspace
+                  for your family&apos;s clean-air plan.
                 </div>
               )}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
                   href="/dashboard"
-                  className="vg-primary-btn inline-flex items-center gap-2 rounded-xl bg-[#0B4F9C] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#083D7A] sm:text-base"
+                  className="vg-primary-btn inline-flex items-center gap-2 rounded-xl bg-[#0B4F9C] px-5 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-[#083D7A] sm:text-base"
                 >
                   Launch Live Workspace (Guest)
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -551,7 +543,7 @@ export function LandingExperience() {
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="vg-secondary-btn inline-flex items-center gap-2 rounded-xl border-2 border-slate-400 bg-white px-5 py-3 text-sm font-extrabold text-slate-900 transition hover:border-[#0B4F9C] hover:bg-blue-50 sm:text-base"
+                  className="vg-secondary-btn inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold text-slate-900 transition hover:border-[#0B4F9C] hover:bg-blue-50/60 sm:text-base"
                 >
                   <ShieldCheck className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
                   {session?.authenticated ? "Account Connected" : "Continue with Google / Demo"}
@@ -669,23 +661,18 @@ export function LandingExperience() {
           </div>
         </section>
 
-        {/* 1b. 21st.dev Bento Feature Showcase */}
+        {/* 1b. Bento Feature Showcase */}
         <section aria-labelledby="bento-features-heading" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2
-                id="bento-features-heading"
-                className="text-lg font-extrabold text-slate-900 sm:text-xl"
-              >
-                Full-Stack Atmospheric &amp; Family Protection Suite
-              </h2>
-              <p className="vg-muted-text text-xs text-slate-700 sm:text-sm">
-                Four integrated command pillars built for transparent air-quality action.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="bento-features-heading"
+              className="text-lg font-extrabold text-slate-900 sm:text-xl"
+            >
+              Atmospheric &amp; Family Protection Suite
+            </h2>
             <Link
               href="/dashboard"
-              className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:border-[#0B4F9C] hover:text-[#0B4F9C]"
+              className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:border-[#0B4F9C] hover:text-[#0B4F9C]"
             >
               Open Full Workspace
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -693,83 +680,75 @@ export function LandingExperience() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <article className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs lg:col-span-6">
+            <article className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-950">
+                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-blue-700/35 bg-blue-50/75 px-2.5 py-0.5 text-xs font-bold text-blue-950">
                   <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
-                  AccuWeather-Grade Meteorology
+                  Meteorology
                 </span>
-                <span className="vg-muted-text font-mono text-[11px] font-bold text-slate-700">
+                <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
                   15-min · 24h · 10-Day
                 </span>
               </div>
               <h3 className="mt-3 text-base font-extrabold text-slate-900">
                 RealFeel, Shade, Washout Cast &amp; 10-Day Outlook
               </h3>
-              <p className="vg-muted-text mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                Inspect RealFeel vs. Shade temperatures, indoor comfort humidity (@ 21°C),
-                barometric pressure tendency, cloud ceiling, 2-hour washout cast, Morning /
-                Afternoon / Evening / Overnight split, and Days 1–5 AQ + 10-day forecasts.
+              <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+                RealFeel vs. Shade temps, 2h rain washout, and 10-day outlooks.
               </p>
             </article>
 
-            <article className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs lg:col-span-6">
+            <article className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-teal-700 bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-950">
+                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-teal-700/35 bg-teal-50/75 px-2.5 py-0.5 text-xs font-bold text-teal-950">
                   <Radar className="h-3.5 w-3.5" aria-hidden="true" />
                   Multi-Layer Radar
                 </span>
-                <span className="vg-muted-text font-mono text-[11px] font-bold text-slate-700">
+                <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
                   RainViewer + Open-Meteo
                 </span>
               </div>
               <h3 className="mt-3 text-base font-extrabold text-slate-900">
                 Precipitation Radar, Wind Vectors, Clouds &amp; Thermal Grid
               </h3>
-              <p className="vg-muted-text mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                Toggle RainViewer past precipitation radar tiles, PM2.5 plume dispersion,
-                cloud cover, surface temperature, and directional wind vectors with a live
-                Play/Pause timeline scrubber and click-anywhere coordinate sampling.
+              <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+                Past rain radar, cloud cover, wind vectors, and coordinate sampling.
               </p>
             </article>
 
-            <article className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs lg:col-span-5">
+            <article className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-amber-700 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-950">
+                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-amber-700/35 bg-amber-50/75 px-2.5 py-0.5 text-xs font-bold text-amber-950">
                   <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
                   Health Risk Matrix
                 </span>
-                <span className="vg-muted-text font-mono text-[11px] font-bold text-slate-700">
+                <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
                   8 Live Indices
                 </span>
               </div>
               <h3 className="mt-3 text-base font-extrabold text-slate-900">
                 Respiratory, Allergen &amp; Activity Suitability
               </h3>
-              <p className="vg-muted-text mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                Deterministic scoring for Asthma &amp; Airway, Sinus Pressure, Dust &amp;
-                Dander, Outdoor Running, Cycling, Driving Visibility, Window Airing, and
-                honest EU-domain CAMS Pollen telemetry.
+              <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+                Asthma, sinus, dust, running, cycling, and pollen risk scores.
               </p>
             </article>
 
-            <article className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs lg:col-span-7">
+            <article className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
               <div className="flex items-center justify-between gap-2">
-                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-950">
+                <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-emerald-700/35 bg-emerald-50/75 px-2.5 py-0.5 text-xs font-bold text-emerald-950">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  Gemini Personalized Plans &amp; EPA Math
+                  Gemini &amp; EPA Physics
                 </span>
-                <span className="vg-muted-text font-mono text-[11px] font-bold text-slate-700">
+                <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
                   ⌘K Quick Command + SQLite
                 </span>
               </div>
               <h3 className="mt-3 text-base font-extrabold text-slate-900">
                 Structured Household Routines, Simulator &amp; Grounded Copilot
               </h3>
-              <p className="vg-muted-text mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                Configure family sensitivity groups, test HEPA or DIY Corsi-Rosenthal
-                mitigation in the Direct Impact Simulator, log verified µg dose savings to
-                SQLite, and navigate effortlessly via the ⌘K Command Palette.
+              <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+                Gemini routines, HEPA dose simulator, SQLite action log, and ⌘K palette.
               </p>
             </article>
           </div>
@@ -779,9 +758,9 @@ export function LandingExperience() {
         <section
           id="quick-check"
           aria-labelledby="quick-check-heading"
-          className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+          className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2
                 id="quick-check-heading"
@@ -790,9 +769,8 @@ export function LandingExperience() {
                 <MapPin className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
                 Live City Smog &amp; Weather Quick-Check
               </h2>
-              <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-                Click a featured city or search any global location to inspect live AQI,
-                Weather, and Thermal Inversion risk right here.
+              <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+                Pick a station or search any city worldwide.
               </p>
             </div>
 
@@ -838,7 +816,7 @@ export function LandingExperience() {
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition sm:text-sm ${
                       isSelected
                         ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                        : "border-slate-300 bg-slate-50 text-slate-900 hover:bg-blue-50"
+                        : "border-slate-200 bg-slate-50 text-slate-900 hover:bg-blue-50"
                     }`}
                   >
                     {city}
@@ -867,7 +845,7 @@ export function LandingExperience() {
                   value={cityQuery}
                   onChange={(e) => setCityQuery(e.target.value)}
                   placeholder="Enter city (e.g. Tokyo, Paris)"
-                  className="w-full rounded-xl border border-slate-400 bg-white py-2 pr-3 pl-9 text-sm font-medium text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-medium text-slate-900"
                 />
               </div>
               <button
@@ -893,8 +871,8 @@ export function LandingExperience() {
 
           {report && aqiMeta && inversionMeta && weatherBadge && (
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
-                <span className="vg-muted-text text-xs font-bold uppercase text-slate-700">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <span className="vg-muted-text text-xs font-bold uppercase text-slate-600">
                   Live AQI · {report.city}
                 </span>
                 <div className="mt-1.5 flex items-baseline gap-2">
@@ -905,15 +883,15 @@ export function LandingExperience() {
                     {report.category}
                   </span>
                 </div>
-                <p className="vg-muted-text mt-1 text-xs text-slate-700">
+                <p className="vg-muted-text mt-1 text-xs text-slate-600">
                   PM2.5 {formatNumber(report.pollutants.pm25, 1)} µg/m³ ·{" "}
                   {formatNumber(report.pollutants.pm25 / WHO_PM25_24H_GUIDELINE, 1)}x WHO
                 </p>
               </div>
 
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="vg-muted-text flex items-center gap-1 text-xs font-bold uppercase text-slate-700">
+                  <span className="vg-muted-text flex items-center gap-1 text-xs font-bold uppercase text-slate-600">
                     <Cloud className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
                     Weather
                   </span>
@@ -927,27 +905,27 @@ export function LandingExperience() {
                   <Thermometer className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
                   {formatNumber(report.weather.temperatureC, 1)}°C
                 </div>
-                <p className="vg-muted-text mt-1 flex items-center gap-1.5 text-xs text-slate-700">
+                <p className="vg-muted-text mt-1 flex items-center gap-1.5 text-xs text-slate-600">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   {report.weather.conditionText} · {formatNumber(report.weather.windSpeedKmh, 1)} km/h{" "}
                   {report.weather.windCompass} · RH {Math.round(report.weather.humidityPct)}%
                 </p>
               </div>
 
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
-                <span className="vg-muted-text flex items-center gap-1 text-xs font-bold uppercase text-slate-700">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <span className="vg-muted-text flex items-center gap-1 text-xs font-bold uppercase text-slate-600">
                   <Layers className="h-3.5 w-3.5 text-amber-800" aria-hidden="true" />
                   Thermal Inversion
                 </span>
                 <div className="mt-1.5 text-base font-extrabold text-slate-900">
                   {inversionMeta.label}
                 </div>
-                <p className="vg-muted-text mt-1 text-xs text-slate-700">
+                <p className="vg-muted-text mt-1 text-xs text-slate-600">
                   {report.inversionReason}
                 </p>
               </div>
 
-              <div className="vg-subcard flex flex-col justify-between rounded-xl border border-emerald-700/70 bg-emerald-50/60 p-4">
+              <div className="vg-subcard flex flex-col justify-between rounded-xl border border-emerald-700/40 bg-emerald-50/45 p-4">
                 <div>
                   <span className="text-xs font-bold uppercase text-emerald-950">
                     Cleanest Window
@@ -972,9 +950,9 @@ export function LandingExperience() {
         <section
           id="exposure-teaser"
           aria-labelledby="exposure-teaser-heading"
-          className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+          className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
         >
-          <div className="border-b border-slate-200 pb-4">
+          <div className="border-b border-slate-100 pb-4">
             <h2
               id="exposure-teaser-heading"
               className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -982,15 +960,14 @@ export function LandingExperience() {
               <Sliders className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
               Interactive Indoor vs. Outdoor Exposure Lab
             </h2>
-            <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-              Slide outdoor PM2.5 and switch home protection stacks to preview real EPA
-              Exposure Factors Handbook inhaled dose reduction before entering the workspace.
+            <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+              Preview 24h inhaled PM2.5 dose reduction across home protection tiers.
             </p>
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-5">
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-900 sm:text-sm">
                   <label htmlFor={teaserSliderId}>Ambient Outdoor PM2.5</label>
                   <span className="font-mono text-base font-black text-[#0B4F9C]">
@@ -1010,15 +987,15 @@ export function LandingExperience() {
                   }}
                   className="mt-2.5 w-full accent-[#0B4F9C]"
                 />
-                <div className="vg-muted-text mt-1 flex justify-between font-mono text-[11px] text-slate-700">
+                <div className="vg-muted-text mt-1 flex justify-between font-mono text-[11px] text-slate-600">
                   <span>15 µg/m³ (WHO 24h)</span>
                   <span>150 µg/m³</span>
                   <span>350 µg/m³ (Severe)</span>
                 </div>
               </div>
 
-              <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
-                <span className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                   Home &amp; Mask Protection Stack
                 </span>
                 <div
@@ -1038,7 +1015,7 @@ export function LandingExperience() {
                         className={`rounded-xl border p-2.5 text-left text-xs font-bold transition ${
                           isSelected
                             ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                            : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                            : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
                         }`}
                       >
                         {tier.label}
@@ -1047,20 +1024,20 @@ export function LandingExperience() {
                   })}
                 </div>
                 {exposurePreview.tier && (
-                  <p className="vg-muted-text mt-2.5 text-xs font-medium text-slate-700">
+                  <p className="vg-muted-text mt-2.5 text-xs font-medium text-slate-600">
                     {exposurePreview.tier.summary}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-300 bg-slate-50/75 p-5 lg:col-span-7">
+            <div className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-5 lg:col-span-7">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
-                    Estimated 24-Hour Exposure Comparison (Asthma/Sensitive Member)
+                    24-Hour Exposure Comparison (Asthma / Sensitive)
                   </h3>
-                  <span className="vg-badge rounded-full border border-emerald-700 bg-emerald-50 px-3 py-0.5 font-mono text-xs font-extrabold text-emerald-950">
+                  <span className="vg-badge rounded-full border border-emerald-700/40 bg-emerald-50 px-3 py-0.5 font-mono text-xs font-extrabold text-emerald-950">
                     -{exposurePreview.reductionPct}% Inhaled Dose
                   </span>
                 </div>
@@ -1072,7 +1049,7 @@ export function LandingExperience() {
                       <span>Outdoor Ambient PM2.5</span>
                       <span className="font-mono">{formatNumber(exposurePreview.outdoorPm25, 0)} µg/m³</span>
                     </div>
-                    <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-rose-700"
                         style={{
@@ -1084,10 +1061,10 @@ export function LandingExperience() {
 
                   <div>
                     <div className="flex justify-between text-slate-800">
-                      <span>Unfiltered Natural-Window Indoor PM2.5</span>
+                      <span>Unfiltered Indoor PM2.5</span>
                       <span className="font-mono">{formatNumber(exposurePreview.indoorBaseline, 1)} µg/m³</span>
                     </div>
-                    <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-amber-600"
                         style={{
@@ -1102,7 +1079,7 @@ export function LandingExperience() {
                       <span>Protected Indoor PM2.5 ({exposurePreview.tier?.label})</span>
                       <span className="font-mono">{formatNumber(exposurePreview.indoorMitigated, 1)} µg/m³</span>
                     </div>
-                    <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-emerald-700 transition-all"
                         style={{
@@ -1114,16 +1091,16 @@ export function LandingExperience() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div className="vg-subcard rounded-xl border border-slate-300 bg-white p-3">
-                    <span className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-3">
+                    <span className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       PM2.5 Dose Avoided
                     </span>
                     <div className="mt-1 font-mono text-xl font-black text-slate-900">
                       {formatNumber(exposurePreview.doseSaved, 0)} µg/day
                     </div>
                   </div>
-                  <div className="vg-subcard rounded-xl border border-slate-300 bg-white p-3">
-                    <span className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
+                  <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-3">
+                    <span className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
                       Cigarette Equiv. Avoided
                     </span>
                     <div className="mt-1 font-mono text-xl font-black text-emerald-900">
@@ -1133,7 +1110,7 @@ export function LandingExperience() {
                 </div>
               </div>
 
-              <p className="vg-muted-text mt-4 text-xs text-slate-700">
+              <p className="vg-muted-text mt-4 text-xs text-slate-600">
                 {CIGARETTE_EQUIVALENT_CAVEAT}
               </p>
             </div>
@@ -1144,9 +1121,9 @@ export function LandingExperience() {
         <section
           id="solution-showcase"
           aria-labelledby="solution-showcase-heading"
-          className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+          className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
         >
-          <div className="border-b border-slate-200 pb-4">
+          <div className="border-b border-slate-100 pb-4">
             <h2
               id="solution-showcase-heading"
               className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -1154,9 +1131,8 @@ export function LandingExperience() {
               <Activity className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
               3-Step Atmospheric Civic Architecture
             </h2>
-            <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-              Select each pillar to see how VayuGuard turns raw atmospheric physics and
-              Gemini AI into verifiable family protection.
+            <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+              How live meteorology, Gemini AI, and exposure science work together.
             </p>
           </div>
 
@@ -1176,15 +1152,15 @@ export function LandingExperience() {
                   aria-selected={isSelected}
                   aria-controls={`showcase-panel-${step.id}`}
                   onClick={() => setActiveStepIndex(idx)}
-                  className={`rounded-xl border-2 p-4 text-left transition ${
+                  className={`rounded-xl border p-4 text-left transition ${
                     isSelected
                       ? "border-[#0B4F9C] bg-[#0B4F9C] text-white shadow-xs"
-                      : "border-slate-300 bg-slate-50 text-slate-900 hover:border-slate-500 hover:bg-white"
+                      : "border-slate-200 bg-slate-50/60 text-slate-900 hover:border-slate-300 hover:bg-white"
                   }`}
                 >
                   <div
                     className={`font-mono text-xs font-extrabold ${
-                      isSelected ? "text-blue-100" : "text-slate-700"
+                      isSelected ? "text-blue-100" : "text-slate-600"
                     }`}
                   >
                     STEP {step.stepNumber}
@@ -1200,13 +1176,13 @@ export function LandingExperience() {
               id={`showcase-panel-${activeStep.id}`}
               role="tabpanel"
               aria-labelledby={`showcase-tab-${activeStep.id}`}
-              className="vg-subcard mt-4 rounded-xl border border-slate-300 bg-slate-50/80 p-5"
+              className="vg-subcard mt-4 rounded-xl border border-slate-200 bg-slate-50/50 p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
                   {activeStep.title}
                 </h3>
-                <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700 bg-blue-50 px-3 py-0.5 text-xs font-bold text-blue-900">
+                <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700/35 bg-blue-50 px-3 py-0.5 text-xs font-bold text-blue-900">
                   <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                   {activeStep.badge}
                 </span>
@@ -1214,7 +1190,7 @@ export function LandingExperience() {
               <p className="mt-2 text-sm font-medium text-slate-800 sm:text-base">
                 {activeStep.subtitle}
               </p>
-              <ul className="mt-3 space-y-1.5 text-sm text-slate-900">
+              <ul className="mt-3 space-y-1.5 text-sm text-slate-800">
                 {activeStep.highlights.map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <CheckCircle2
@@ -1233,9 +1209,9 @@ export function LandingExperience() {
         <section
           id="onboarding"
           aria-labelledby="onboarding-heading"
-          className="vg-card vg-bento-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+          className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
         >
-          <div className="mb-4 border-b border-slate-200 pb-4">
+          <div className="mb-4 border-b border-slate-100 pb-4">
             <h2
               id="onboarding-heading"
               className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -1243,9 +1219,8 @@ export function LandingExperience() {
               <Shield className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
               Google Sign-In &amp; Guided Family Onboarding
             </h2>
-            <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-              Sign in with Google OAuth 2.0 + PKCE (when configured) or launch a signed
-              Demo Family session in one click—or explore immediately as a Guest.
+            <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+              Sign in with Google or Demo Family, or enter directly as a Guest.
             </p>
           </div>
 
@@ -1281,15 +1256,13 @@ export function LandingExperience() {
         }}
       />
 
-      <footer className="vg-card mt-10 border-t border-slate-300 bg-white py-6">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs text-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <footer className="vg-card mt-12 border-t border-slate-200 bg-white py-5">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p className="font-semibold text-slate-900">
-            VayuGuard · Atmospheric Civic Command for Urban Air Quality &amp; Winter
-            Smog Protection
+            VayuGuard · Urban Air Quality &amp; Winter Smog Command
           </p>
           <p className="vg-muted-text">
-            Grounded in WHO 2021 AQGs, US EPA May 2024 &amp; India CPCB NAQI breakpoints,
-            EPA Exposure Factors Handbook, and DEFRA/EPA emission factors.
+            WHO 2021 · US EPA 2024 · India CPCB NAQI · EPA Exposure Handbook
           </p>
         </div>
       </footer>

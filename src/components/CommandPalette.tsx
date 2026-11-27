@@ -133,7 +133,7 @@ function PaletteDialogBody({
         id: "sec-aq",
         group: "Sections",
         label: "Air Quality, Pollutants & Conditions",
-        subtitle: "Jump to AQI gauge, 6 pollutants & live comfort metrics",
+        subtitle: "AQI gauge, pollutants & comfort",
         keywords: "section aqi pollutants air quality banner comfort",
         badge: "Section",
         icon: "air",
@@ -146,7 +146,7 @@ function PaletteDialogBody({
         id: "sec-forecast",
         group: "Sections",
         label: "2h Washout, Day/Night & 10-Day Forecast",
-        subtitle: "Jump to 15-min precipitation cast, sub-day & 10-day accordion",
+        subtitle: "2h cast, sub-day & 10-day",
         keywords: "section forecast washout minutecast day night 10 day",
         badge: "Section",
         icon: "forecast",
@@ -159,7 +159,7 @@ function PaletteDialogBody({
         id: "sec-astro",
         group: "Sections",
         label: "Sun, Moon & Health Risk Matrix",
-        subtitle: "Jump to solar arc, lunar phase & 8 health/activity indices",
+        subtitle: "Solar arc & 8 health indices",
         keywords: "section sun moon astronomy asthma sinus dust running cycling pollen",
         badge: "Section",
         icon: "sun",
@@ -172,7 +172,7 @@ function PaletteDialogBody({
         id: "sec-radar",
         group: "Sections",
         label: "Interactive Smog & Weather Radar Map",
-        subtitle: "Jump to RainViewer radar, wind vectors, clouds & temp layers",
+        subtitle: "Radar, wind, clouds & temp",
         keywords: "section radar map precipitation clouds temperature wind plume",
         badge: "Section",
         icon: "radar",
@@ -185,7 +185,7 @@ function PaletteDialogBody({
         id: "sec-profiles",
         group: "Sections",
         label: "Family Household Profiles",
-        subtitle: "Jump to household members, stove, filtration & commute config",
+        subtitle: "Members, stove & commute setup",
         keywords: "section family profile household members stove",
         badge: "Section",
         icon: "users",
@@ -198,7 +198,7 @@ function PaletteDialogBody({
         id: "sec-plan",
         group: "Sections",
         label: "GenAI Smog Action Plan",
-        subtitle: "Jump to personalized routine, IAQ hacks & RWA bulletin",
+        subtitle: "Routine, IAQ hacks & bulletin",
         keywords: "section action plan gemini routine hacks advisory",
         badge: "Section",
         icon: "sparkles",
@@ -211,7 +211,7 @@ function PaletteDialogBody({
         id: "sec-sim",
         group: "Sections",
         label: "Direct Impact Simulator & Tracker",
-        subtitle: "Jump to HEPA, Corsi-Rosenthal, N95 dose & SQLite action log",
+        subtitle: "HEPA, N95 dose & action log",
         keywords: "section simulator impact dose tracker sqlite",
         badge: "Section",
         icon: "sliders",
@@ -224,7 +224,7 @@ function PaletteDialogBody({
         id: "sec-chat",
         group: "Sections",
         label: "VayuGuard GenAI Assistant",
-        subtitle: "Jump to grounded household air-quality chat copilot",
+        subtitle: "Grounded household Q&A",
         keywords: "section assistant chat copilot question",
         badge: "Section",
         icon: "chat",
@@ -241,9 +241,7 @@ function PaletteDialogBody({
         id: `city-${city.toLowerCase().replace(/\s+/g, "-")}`,
         group: "Cities",
         label: `Switch city to ${city}`,
-        subtitle: isActive
-          ? "Currently loaded station"
-          : `Load live air quality, radar & 10-day outlook for ${city}`,
+        subtitle: isActive ? "Active station" : "Live AQI, radar & outlook",
         keywords: `city switch load ${city.toLowerCase()}`,
         badge: isActive ? "Active" : "City",
         icon: "city",
@@ -264,7 +262,7 @@ function PaletteDialogBody({
         id: "ctrl-standard",
         group: "Controls",
         label: `Toggle AQI Standard -> ${nextStandardLabel}`,
-        subtitle: `Currently using ${
+        subtitle: `Active: ${
           standard === "US_EPA" ? "US EPA 2024" : "India CPCB NAQI"
         }`,
         keywords: "aqi standard us epa india cpcb naqi toggle switch",
@@ -280,8 +278,8 @@ function PaletteDialogBody({
         group: "Controls",
         label: "Run Generate Smog Action Plan",
         subtitle: canGeneratePlan
-          ? "Synthesize a personalized Gemini smog plan for the active household"
-          : "Waiting for live city data and household profile to finish loading",
+          ? "Generate household plan now"
+          : "Waiting for city & profile",
         keywords: "generate smog action plan gemini run ai",
         badge: "GenAI",
         disabled: !canGeneratePlan,
@@ -297,7 +295,7 @@ function PaletteDialogBody({
         id: "ctrl-locate",
         group: "Controls",
         label: "Use Current Browser Location",
-        subtitle: "Sample live AQI and meteorology at your device coordinates",
+        subtitle: "Sample local device coordinates",
         keywords: "gps geolocation coordinates current location",
         badge: "GPS",
         icon: "locate",
@@ -310,7 +308,7 @@ function PaletteDialogBody({
         id: "ctrl-contrast",
         group: "Controls",
         label: `${highContrast ? "Disable" : "Enable"} High-Contrast Mode`,
-        subtitle: "Switch WCAG AAA monochrome high-contrast surface styling",
+        subtitle: "WCAG AAA monochrome theme",
         keywords: "accessibility high contrast theme aaa",
         badge: highContrast ? "On" : "Off",
         icon: "contrast",
@@ -323,7 +321,7 @@ function PaletteDialogBody({
         id: "ctrl-senior",
         group: "Controls",
         label: `${seniorMode ? "Disable" : "Enable"} Simple Senior Mode`,
-        subtitle: "Toggle larger 18px+ typography, 48px+ touch targets & plain summaries",
+        subtitle: "Large text & 48px targets",
         keywords: "accessibility senior mode large text simple",
         badge: seniorMode ? "On" : "Off",
         icon: "senior",
@@ -411,10 +409,10 @@ function PaletteDialogBody({
         aria-modal="true"
         aria-label="Quick command palette"
         onKeyDown={handleKeyDown}
-        className="vg-card w-full max-w-2xl overflow-hidden rounded-2xl border-2 border-slate-400 bg-white shadow-2xl"
+        className="vg-card w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
           <label htmlFor={searchInputId} className="sr-only">
             Filter workspace sections, cities, and commands
@@ -428,14 +426,14 @@ function PaletteDialogBody({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Jump to section, switch city, toggle EPA/CPCB, or generate plan..."
+            placeholder="Jump to section, switch city, or toggle mode..."
             className="w-full border-0 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-600 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Esc — Close command palette"
-            className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+            className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
           >
             <span aria-hidden="true" className="font-mono text-[11px]">
               Esc
@@ -522,9 +520,9 @@ function PaletteDialogBody({
         </div>
 
         {/* Keyboard Navigation Legend */}
-        <div className="vg-subcard flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold text-slate-700">
-          <span>Use Up/Down arrows to navigate, Enter to run, Esc to close</span>
-          <span className="font-mono">Ctrl+K / Cmd+K</span>
+        <div className="vg-subcard flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] font-semibold text-slate-600">
+          <span>↑↓ navigate · Enter select · Esc close</span>
+          <span className="font-mono">⌘K / Ctrl+K</span>
         </div>
       </div>
     </div>

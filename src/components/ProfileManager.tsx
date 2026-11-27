@@ -184,13 +184,10 @@ export function ProfileManager({
     <section
       id="family-profile-section"
       aria-labelledby="family-profile-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
-            Household Context
-          </span>
           <h2
             id="family-profile-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -198,9 +195,8 @@ export function ProfileManager({
             <Users className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
             Family &amp; Community Household Profiles
           </h2>
-          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-            Tailor inhalation math, indoor air hacks, and Gemini plans to your exact
-            home, stove, commute, and vulnerable family members.
+          <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+            Configure home, stove, filtration, and vulnerable members.
           </p>
         </div>
 
@@ -217,7 +213,7 @@ export function ProfileManager({
             <button
               type="button"
               onClick={openEditForm}
-              className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-900 transition hover:bg-slate-100"
+              className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 transition hover:bg-slate-50"
             >
               <Edit3 className="h-4 w-4" aria-hidden="true" />
               Edit Active
@@ -229,7 +225,7 @@ export function ProfileManager({
       {/* Saved household switcher */}
       {profiles.length > 0 && (
         <div
-          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
           role="group"
           aria-label="Saved household profiles"
         >
@@ -238,10 +234,10 @@ export function ProfileManager({
             return (
               <div
                 key={profile.id}
-                className={`vg-subcard flex items-start justify-between gap-2 rounded-xl border-2 p-3 transition ${
+                className={`vg-subcard flex items-start justify-between gap-2 rounded-xl p-3.5 transition ${
                   isSelected
-                    ? "vg-profile-card-active border-[#0B4F9C] bg-blue-50/70"
-                    : "border-slate-300 bg-white hover:border-slate-500"
+                    ? "vg-profile-card-active border-2 border-[#0B4F9C] bg-blue-50/50"
+                    : "border border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <button
@@ -262,7 +258,7 @@ export function ProfileManager({
                       </span>
                     )}
                   </div>
-                  <div className="vg-muted-text mt-1 text-xs text-slate-700">
+                  <div className="vg-muted-text mt-1 text-xs text-slate-600">
                     {HOME_TYPE_LABELS[profile.homeType]} ·{" "}
                     {formatCountLabel(profile.members.length, "member")} ·{" "}
                     {STOVE_TYPE_LABELS[profile.stoveType]}
@@ -271,7 +267,7 @@ export function ProfileManager({
                     {profile.members.map((member, idx) => (
                       <span
                         key={member.id ?? `${member.name}-${idx}`}
-                        className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
                       >
                         {member.name} ({SENSITIVITY_LABELS[member.sensitivity]})
                       </span>
@@ -296,7 +292,7 @@ export function ProfileManager({
 
       {/* Active Household Quick Spec Strip */}
       {activeProfile && editorMode === "closed" && (
-        <div className="vg-subcard mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:grid-cols-4 sm:text-sm">
+        <div className="vg-subcard mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs sm:grid-cols-4 sm:text-sm">
           <div>
             <span className="vg-muted-text block text-xs font-semibold text-slate-700">
               Ventilation &amp; Filtration

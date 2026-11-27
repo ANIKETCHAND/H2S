@@ -42,11 +42,11 @@ export function VentilationChart({
 
   const chartMetrics = useMemo(() => {
     const width = 760;
-    const height = 228;
+    const height = 220;
     const padLeft = 46;
     const padRight = 40;
     const padTop = 24;
-    const padBottom = 38;
+    const padBottom = 36;
     const plotWidth = width - padLeft - padRight;
     const plotHeight = height - padTop - padBottom;
 
@@ -128,7 +128,7 @@ export function VentilationChart({
     return (
       <div
         id="ventilation-section"
-        className="vg-subcard rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700"
+        className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-700"
       >
         Hourly forecast data is currently unavailable for this location.
       </div>
@@ -145,19 +145,19 @@ export function VentilationChart({
   return (
     <div
       id="ventilation-section"
-      className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4"
+      className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 sm:text-base">
             <Wind className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
             24-Hour Clean-Air Ventilation Window Chart
           </h3>
-          <p className="vg-muted-text text-xs text-slate-700">
-            {chartMode === "pm25"
-              ? `Green vertical bands mark safer ventilation hours (${bestVentilationWindow}). Dashed line shows WHO 24h PM2.5 guideline (15 µg/m³).`
-              : "Tracks 24-hour temperature (°C), wind dispersion (km/h), and relative humidity (%) synced to the scrubber."}
-          </p>
+          {chartMode === "pm25" && (
+            <p className="vg-muted-text mt-0.5 text-xs font-medium text-slate-600">
+              Green bands = safer airing ({bestVentilationWindow}) · Dashed = WHO 15 µg/m³
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +165,7 @@ export function VentilationChart({
           <div
             role="group"
             aria-label="Hourly chart metric mode"
-            className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+            className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
           >
             <button
               type="button"
@@ -174,7 +174,7 @@ export function VentilationChart({
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
                 chartMode === "pm25"
                   ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-800 hover:bg-slate-100"
+                  : "text-slate-700 hover:bg-slate-100"
               }`}
             >
               <Wind className="h-3.5 w-3.5" aria-hidden="true" />
@@ -187,7 +187,7 @@ export function VentilationChart({
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
                 chartMode === "weather"
                   ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-800 hover:bg-slate-100"
+                  : "text-slate-700 hover:bg-slate-100"
               }`}
             >
               <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
@@ -200,7 +200,7 @@ export function VentilationChart({
             aria-expanded={showHourlyCards}
             aria-controls="hourly-cards-accordion-region"
             onClick={() => setShowHourlyCards((prev) => !prev)}
-            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
           >
             <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
             {showHourlyCards ? "Hide Hourly Cards View" : "Show Hourly Cards View"}
@@ -216,7 +216,7 @@ export function VentilationChart({
             aria-expanded={showTable}
             aria-controls="hourly-forecast-table-region"
             onClick={() => setShowTable((prev) => !prev)}
-            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
           >
             <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
             {showTable ? "Hide Hourly Data Table" : "Show Hourly Data Table"}
@@ -224,41 +224,41 @@ export function VentilationChart({
         </div>
       </div>
 
-      {/* Selected hour live readout + Activity Safety Matrix */}
+      {/* Selected hour readout + hairline Activity Safety Matrix */}
       {activePoint && safetyMatrix && (
         <div
           aria-live="polite"
-          className="vg-subcard mb-3 space-y-2.5 rounded-xl border border-slate-300 bg-white p-3 text-xs sm:text-sm"
+          className="vg-subcard mb-3 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs sm:text-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-mono font-extrabold text-slate-900">
                 {activePoint.hourLabel}
               </span>
               <span className="font-semibold text-slate-900">
-                PM2.5: {formatNumber(activePoint.pm25, 1)} µg/m³
+                PM2.5 {formatNumber(activePoint.pm25, 1)} µg/m³
               </span>
-              <span className="vg-muted-text text-slate-700">
-                AQI ({getStandardLabel(standard)}): {activePoint.aqi}
+              <span className="vg-muted-text text-slate-600">
+                AQI ({getStandardLabel(standard)}) {activePoint.aqi}
               </span>
               {typeof activePoint.temperatureC === "number" && (
-                <span className="vg-muted-text text-slate-700">
-                  Temp: {formatNumber(activePoint.temperatureC, 1)}°C
+                <span className="vg-muted-text text-slate-600">
+                  {formatNumber(activePoint.temperatureC, 1)}°C
                 </span>
               )}
               {typeof activePoint.feelsLikeC === "number" && (
-                <span className="vg-muted-text text-slate-700">
-                  RealFeel: {formatNumber(activePoint.feelsLikeC, 1)}°C
+                <span className="vg-muted-text text-slate-600">
+                  RealFeel {formatNumber(activePoint.feelsLikeC, 1)}°C
                 </span>
               )}
               {typeof activePoint.humidityPct === "number" && (
-                <span className="vg-muted-text text-slate-700">
-                  RH: {Math.round(activePoint.humidityPct)}%
+                <span className="vg-muted-text text-slate-600">
+                  RH {Math.round(activePoint.humidityPct)}%
                 </span>
               )}
               {typeof activePoint.windGustsKmh === "number" && (
-                <span className="vg-muted-text text-slate-700">
-                  Gusts: {formatNumber(activePoint.windGustsKmh, 1)} km/h
+                <span className="vg-muted-text text-slate-600">
+                  Gusts {formatNumber(activePoint.windGustsKmh, 1)} km/h
                 </span>
               )}
             </div>
@@ -275,10 +275,9 @@ export function VentilationChart({
             </span>
           </div>
 
-          {/* Live Activity Safety Matrix */}
-          <div className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-2.5 sm:grid-cols-4">
-            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-slate-100 pt-2.5 sm:grid-cols-4">
+            <div>
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
                 Windows
               </span>
               <span
@@ -290,8 +289,8 @@ export function VentilationChart({
               </span>
             </div>
 
-            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+            <div>
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
                 Walk / Jog
               </span>
               <span
@@ -307,8 +306,8 @@ export function VentilationChart({
               </span>
             </div>
 
-            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-              <span className="vg-muted-text flex items-center gap-1 text-[11px] font-bold uppercase text-slate-700">
+            <div>
+              <span className="vg-muted-text flex items-center gap-1 text-[11px] font-bold uppercase text-slate-600">
                 <Shield className="h-3 w-3 text-[#0B4F9C]" aria-hidden="true" />
                 Mask Grade
               </span>
@@ -317,8 +316,8 @@ export function VentilationChart({
               </span>
             </div>
 
-            <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-700">
+            <div>
+              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
                 BLH &amp; Wind
               </span>
               <span className="mt-0.5 block font-mono text-xs font-extrabold text-slate-900">
@@ -330,7 +329,7 @@ export function VentilationChart({
       )}
 
       {/* Interactive 24h Scrubber */}
-      <div className="mb-3 flex flex-col gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4">
+      <div className="mb-3 flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4">
         <label
           htmlFor={scrubberId}
           className="text-xs font-bold whitespace-nowrap text-slate-900"
@@ -353,15 +352,15 @@ export function VentilationChart({
       {chartMode === "weather" && (
         <div className="mb-2 flex flex-wrap items-center gap-4 text-xs font-bold text-slate-800">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-5 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+            <span className="inline-block h-2 w-4 rounded-full bg-[#B91C1C]" aria-hidden="true" />
             Temp (°C)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-5 rounded-full bg-[#0B4F9C]" aria-hidden="true" />
+            <span className="inline-block h-2 w-4 rounded-full bg-[#0B4F9C]" aria-hidden="true" />
             Wind (km/h)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-5 rounded-full bg-[#0F766E]" aria-hidden="true" />
+            <span className="inline-block h-2 w-4 rounded-full bg-[#0F766E]" aria-hidden="true" />
             Humidity (%)
           </span>
         </div>
@@ -386,8 +385,8 @@ export function VentilationChart({
         >
           <defs>
             <linearGradient id="vgPmAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0B4F9C" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#0B4F9C" stopOpacity="0.03" />
+              <stop offset="0%" stopColor="#0B4F9C" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#0B4F9C" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -412,7 +411,7 @@ export function VentilationChart({
                   y1={y}
                   x2={chartMetrics.width - chartMetrics.padRight}
                   y2={y}
-                  stroke="#CBD5E1"
+                  stroke="#E2E8F0"
                   strokeWidth="1"
                 />
                 <text
@@ -496,7 +495,7 @@ export function VentilationChart({
                 d={chartMetrics.pmLinePath}
                 fill="none"
                 stroke="#0B4F9C"
-                strokeWidth="2.75"
+                strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -523,7 +522,7 @@ export function VentilationChart({
                 d={chartMetrics.tempLinePath}
                 fill="none"
                 stroke="#B91C1C"
-                strokeWidth="2.75"
+                strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -562,7 +561,7 @@ export function VentilationChart({
                 {showLabel && (
                   <text
                     x={coord.x}
-                    y={chartMetrics.height - 12}
+                    y={chartMetrics.height - 10}
                     textAnchor="middle"
                     fontSize="11"
                     fill="#334155"
@@ -574,7 +573,7 @@ export function VentilationChart({
                 <circle
                   cx={coord.x}
                   cy={nodeY}
-                  r={isSelected ? 6.5 : 4}
+                  r={isSelected ? 6 : 3.75}
                   fill={nodeColor}
                   stroke="#FFFFFF"
                   strokeWidth="2"
@@ -590,7 +589,7 @@ export function VentilationChart({
 
       {/* Keyboard-accessible hour inspector buttons */}
       <div
-        className="mt-2 flex flex-wrap gap-1"
+        className="mt-2.5 flex flex-wrap gap-1"
         role="group"
         aria-label="Inspect forecast hour"
       >
@@ -602,12 +601,12 @@ export function VentilationChart({
               type="button"
               aria-pressed={isSelected}
               onClick={() => setSelectedIndex(idx)}
-              className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
+              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
                 isSelected
                   ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
                   : point.ventilationWindowOpen
-                    ? "border-emerald-700 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-                    : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+                    ? "border-emerald-700/60 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
               }`}
             >
               {point.hourLabel}
@@ -635,24 +634,24 @@ export function VentilationChart({
                 onClick={() => setSelectedIndex(idx)}
                 className={`vg-subcard flex flex-col justify-between rounded-xl border p-3 text-left transition ${
                   isSelected
-                    ? "border-2 border-[#0B4F9C] bg-blue-50/70"
-                    : "border-slate-300 bg-white hover:bg-slate-50"
+                    ? "border-2 border-[#0B4F9C] bg-blue-50/50"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
                 }`}
               >
-                <div className="flex w-full items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div className="flex w-full items-center justify-between gap-2 border-b border-slate-100 pb-2">
                   <span className="font-mono text-sm font-extrabold text-slate-900">
                     {point.hourLabel}
                   </span>
                   <span
                     className={`vg-badge rounded-full border px-2 py-0.5 text-[10px] font-bold ${invMeta.classes}`}
                   >
-                    AQI {point.aqi} · PM2.5 {formatNumber(point.pm25, 1)}
+                    AQI {point.aqi} · {formatNumber(point.pm25, 1)} µg/m³
                   </span>
                 </div>
 
                 <div className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Temp: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">Temp </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.temperatureC === "number"
                         ? `${formatNumber(point.temperatureC, 1)}°C`
@@ -660,7 +659,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">RealFeel: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">RealFeel </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.feelsLikeC === "number"
                         ? `${formatNumber(point.feelsLikeC, 1)}°C`
@@ -668,7 +667,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Wind/Gust: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">Wind </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.windSpeedKmh === "number"
                         ? formatNumber(point.windSpeedKmh, 0)
@@ -679,7 +678,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Dew Pt: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">Dew Pt </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.dewPointC === "number"
                         ? `${formatNumber(point.dewPointC, 1)}°C`
@@ -687,7 +686,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">UV: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">UV </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.uvIndex === "number"
                         ? formatNumber(point.uvIndex, 1)
@@ -695,7 +694,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Clouds: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">Clouds </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.cloudCoverPct === "number"
                         ? `${Math.round(point.cloudCoverPct)}%`
@@ -703,7 +702,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Vis: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">Vis </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.visibilityKm === "number"
                         ? `${formatNumber(point.visibilityKm, 1)} km`
@@ -711,7 +710,7 @@ export function VentilationChart({
                     </span>
                   </div>
                   <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-700">Humidity: </span>
+                    <span className="vg-muted-text font-semibold text-slate-600">RH </span>
                     <span className="font-mono font-bold text-slate-900">
                       {typeof point.humidityPct === "number"
                         ? `${Math.round(point.humidityPct)}%`
@@ -732,44 +731,44 @@ export function VentilationChart({
           role="region"
           tabIndex={0}
           aria-label="24-hour hourly forecast table container"
-          className="mt-4 overflow-x-auto"
+          className="mt-4 overflow-x-auto rounded-lg border border-slate-200"
         >
           <table
             aria-label="24-hour hourly air quality and ventilation forecast"
-            className="w-full border-collapse rounded-lg border border-slate-300 bg-white text-left text-xs sm:text-sm"
+            className="w-full border-collapse bg-white text-left text-xs sm:text-sm"
           >
-            <thead className="bg-slate-100 text-slate-900">
+            <thead className="bg-slate-50 text-slate-900">
               <tr>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   Hour
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   AQI
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   PM2.5 (µg/m³)
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   PM10 (µg/m³)
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   Inversion Risk
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   Wind / BLH
                 </th>
-                <th scope="col" className="border-b border-slate-300 px-3 py-2 font-bold">
+                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
                   Ventilation
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {points.map((point, idx) => {
                 const invMeta = getInversionMeta(point.inversionRisk);
                 return (
                   <tr
                     key={`row-${point.timestampIso}-${idx}`}
-                    className="border-b border-slate-200 odd:bg-white even:bg-slate-50/60"
+                    className="odd:bg-white even:bg-slate-50/40"
                   >
                     <td className="px-3 py-2 font-mono font-semibold text-slate-900">
                       {point.hourLabel}

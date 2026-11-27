@@ -76,13 +76,10 @@ export function SmogCopilotChat({
     <section
       id="copilot-chat-section"
       aria-labelledby="copilot-chat-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
-            Grounded Household Q&amp;A
-          </span>
           <h2
             id="copilot-chat-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -90,15 +87,13 @@ export function SmogCopilotChat({
             <MessageSquare className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
             VayuGuard GenAI Assistant
           </h2>
-          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
-            Grounded conversational Q&amp;A tailored to{" "}
+          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-600 sm:text-sm">
             {profile
               ? `${profile.city}, ${profile.country} (${formatCountLabel(profile.members.length, "member")})`
-              : "your active household profile"}
+              : "Active household"}
             {report && profile && report.city.toLowerCase() === profile.city.toLowerCase()
-              ? ` · Live AQI ${report.aqi}`
+              ? ` · AQI ${report.aqi}`
               : ""}
-            .
           </p>
         </div>
 
@@ -117,7 +112,7 @@ export function SmogCopilotChat({
               type="button"
               aria-expanded={showChatTelemetry}
               onClick={() => setShowChatTelemetry((prev) => !prev)}
-              className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-50"
             >
               <Cpu className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
               Telemetry
@@ -145,23 +140,18 @@ export function SmogCopilotChat({
       )}
 
       {/* Starter & Follow-up Question Chips */}
-      <div className="mt-4">
-        <span className="vg-muted-text block text-xs font-bold text-slate-700">
-          {followUps.length > 0 ? "Suggested follow-ups:" : "Quick starter questions:"}
-        </span>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {activeSuggestions.map((question) => (
-            <button
-              key={question}
-              type="button"
-              disabled={isSending || !profile}
-              onClick={() => void handleQuickPrompt(question)}
-              className="vg-secondary-btn rounded-full border border-slate-400 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold text-slate-900 transition hover:bg-blue-50 hover:text-[#0B4F9C] disabled:opacity-60"
-            >
-              {question}
-            </button>
-          ))}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {activeSuggestions.map((question) => (
+          <button
+            key={question}
+            type="button"
+            disabled={isSending || !profile}
+            onClick={() => void handleQuickPrompt(question)}
+            className="vg-secondary-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold text-slate-900 transition hover:border-[#0B4F9C]/40 hover:bg-blue-50/70 hover:text-[#0B4F9C] disabled:opacity-60"
+          >
+            {question}
+          </button>
+        ))}
       </div>
 
       {/* Live Conversation Thread */}
@@ -172,12 +162,11 @@ export function SmogCopilotChat({
         aria-live="polite"
         aria-relevant="additions"
         aria-label="Conversation history with VayuGuard Assistant"
-        className="vg-subcard mt-4 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-slate-300 bg-slate-50/70 p-4"
+        className="vg-subcard mt-4 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-4"
       >
         {messages.length === 0 ? (
-          <p className="vg-muted-text text-sm text-slate-700">
-            Ask a question below about ventilation timing, indoor filtration, masks, or
-            how today&apos;s smog affects your family members.
+          <p className="vg-muted-text text-sm text-slate-600">
+            Ask about ventilation windows, indoor filtration, masks, or member safety.
           </p>
         ) : (
           messages.map((msg) => {
@@ -191,9 +180,9 @@ export function SmogCopilotChat({
                 }`}
               >
                 <div
-                  className={`max-w-3xl rounded-2xl border px-4 py-3 text-sm shadow-2xs ${
+                  className={`max-w-3xl rounded-2xl border px-4 py-3 text-sm ${
                     isAssistant
-                      ? "border-slate-300 bg-white text-slate-900"
+                      ? "border-slate-200 bg-white text-slate-900"
                       : "border-[#0B4F9C] bg-[#0B4F9C] text-white"
                   }`}
                 >
@@ -216,7 +205,7 @@ export function SmogCopilotChat({
                   </div>
                   <p className="whitespace-pre-line leading-relaxed">{msg.content}</p>
                   {isAssistant && msg.citedMetricDigest && (
-                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50/80 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-blue-950">
+                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-blue-950">
                       Grounded metrics: {msg.citedMetricDigest}
                     </div>
                   )}
@@ -228,8 +217,8 @@ export function SmogCopilotChat({
 
         {isSending && (
           <div className="flex items-start">
-            <div className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">
-              Analyzing live atmospheric telemetry and household profile...
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">
+              Checking telemetry &amp; household context...
             </div>
           </div>
         )}
@@ -259,8 +248,8 @@ export function SmogCopilotChat({
             setInput(e.target.value);
             if (validationError) setValidationError(null);
           }}
-          placeholder="Ask about window ventilation, N95 fit, cooking exhaust, or kids/seniors..."
-          className="flex-1 rounded-xl border border-slate-400 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-600"
+          placeholder="Ask about ventilation, masks, filtration, or family safety..."
+          className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-600"
         />
         <button
           type="submit"

@@ -74,14 +74,13 @@ export function AirQualityBanner({
       <section
         id="aq-banner-section"
         aria-labelledby="aq-banner-heading"
-        className="vg-card rounded-2xl border border-slate-300 bg-white p-6 shadow-xs"
+        className="vg-card rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
       >
         <h2 id="aq-banner-heading" className="text-lg font-bold text-slate-900">
           Live Smog &amp; Winter Inversion Command
         </h2>
         <p className="mt-2 text-sm text-slate-700" aria-live="polite">
-          Loading live atmospheric telemetry, weather conditions, pollutant readings, and
-          boundary-layer forecast...
+          Loading live atmospheric telemetry and air quality forecast...
         </p>
       </section>
     );
@@ -107,6 +106,11 @@ export function AirQualityBanner({
     report.dominantPollutant,
   );
 
+  const ventilationHint =
+    report.inversionRisk === "high" || report.inversionRisk === "severe"
+      ? "Limit airing to peak boundary-layer mixing"
+      : "Best window for brief cross-ventilation";
+
   // 3-ring concentric gauge progress math
   const maxScale = report.standard === "INDIA_CPCB" ? 500 : 350;
   const gaugeProgress = Math.min(1, Math.max(0.06, report.aqi / maxScale));
@@ -121,15 +125,15 @@ export function AirQualityBanner({
     <section
       id="aq-banner-section"
       aria-labelledby="aq-banner-heading"
-      className={`vg-card rounded-2xl border border-slate-300 border-l-8 ${aqiMeta.borderClasses} bg-white p-5 shadow-xs sm:p-6`}
+      className={`vg-card rounded-2xl border border-slate-200 border-l-8 ${aqiMeta.borderClasses} bg-white p-5 shadow-xs sm:p-7`}
     >
-      {/* Top Location & Source Metadata Row */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Top Location & Concentric AQI Gauge Row */}
+      <div className="flex flex-wrap items-start justify-between gap-5 border-b border-slate-200 pb-5">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h2
               id="aq-banner-heading"
-              className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl"
+              className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
             >
               <MapPin className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
               {report.city}, {report.country}
@@ -140,18 +144,17 @@ export function AirQualityBanner({
               {sourceMeta.label}
             </span>
           </div>
-          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-700 sm:text-sm">
-            Coordinates:{" "}
+          <p className="vg-muted-text text-xs font-medium text-slate-600 sm:text-sm">
             <span className="font-mono">
               {report.lat.toFixed(2)}, {report.lon.toFixed(2)}
             </span>{" "}
-            · Observed: {formatObservedTime(report.observedAtIso)}
+            · {formatObservedTime(report.observedAtIso)}
             {isLoading ? " · Updating..." : ""}
           </p>
         </div>
 
-        {/* AccuWeather-style 3-Ring Concentric Dotted Circular AQI Gauge + Severity Bar */}
-        <div className="flex flex-wrap items-center gap-4">
+        {/* 3-Ring Concentric Dotted Circular AQI Gauge + Severity Bar */}
+        <div className="flex flex-wrap items-center gap-5">
           <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
             <svg
               viewBox="0 0 132 132"
@@ -229,12 +232,11 @@ export function AirQualityBanner({
             </div>
           </div>
 
-          {/* Paired AQI Badge, 6-Tier Severity Bar & Peer Standard Readout */}
-          <div className="max-w-sm space-y-2">
+          <div className="max-w-sm space-y-2.5">
             <div
-              className={`vg-badge inline-flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2 ${aqiMeta.badgeClasses}`}
+              className={`vg-badge inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 ${aqiMeta.badgeClasses}`}
             >
-              <SeverityIcon severity={aqiMeta.severityLevel} className="h-6 w-6 shrink-0" />
+              <SeverityIcon severity={aqiMeta.severityLevel} className="h-5 w-5 shrink-0" />
               <div>
                 <div className="text-sm font-extrabold uppercase tracking-wide">
                   {aqiMeta.label}
@@ -245,8 +247,7 @@ export function AirQualityBanner({
               </div>
             </div>
 
-            {/* 6-tier severity progress bar */}
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="grid grid-cols-6 gap-1" aria-hidden="true">
                 {scaleBands.map((band) => {
                   const isActive =
@@ -254,7 +255,7 @@ export function AirQualityBanner({
                   return (
                     <div
                       key={band.rangeLabel}
-                      className={`h-2 rounded-full transition ${
+                      className={`h-1.5 rounded-full transition ${
                         isActive ? "ring-2 ring-slate-900 ring-offset-1" : "opacity-55"
                       }`}
                       style={{ backgroundColor: band.accentHex }}
@@ -266,7 +267,7 @@ export function AirQualityBanner({
                 Current air quality is {report.aqi} ({aqiMeta.label}) under{" "}
                 {aqiMeta.standardLabel}.
               </p>
-              <p className="vg-muted-text text-xs font-medium text-slate-700">
+              <p className="vg-muted-text text-xs font-medium leading-relaxed text-slate-700">
                 {report.healthAdvisory}
               </p>
             </div>
@@ -276,11 +277,11 @@ export function AirQualityBanner({
 
       {/* Simple Senior Mode Plain-Language Callout */}
       {seniorMode && (
-        <div className="mt-4 rounded-xl border-2 border-[#0B4F9C] bg-blue-50 p-4 text-slate-900">
+        <div className="mt-5 rounded-xl border-2 border-[#0B4F9C] bg-blue-50/70 p-4 text-slate-900">
           <p className="text-base font-extrabold">
             Plain-Language Summary for Today:
           </p>
-          <p className="mt-1 text-base font-medium">
+          <p className="mt-1 text-base font-medium leading-relaxed">
             Air quality in {report.city} is <strong>{report.category}</strong> (AQI{" "}
             {report.aqi}), {formatNumber(report.weather.temperatureC, 1)}°C (
             {report.weather.conditionText}). Fine dust (PM2.5) is{" "}
@@ -292,23 +293,23 @@ export function AirQualityBanner({
         </div>
       )}
 
-      {/* Command Metrics Row: WHO Exceedance, Inversion Risk, Best Ventilation Window */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* Command Metrics Row: Hairline-divided 3-column summary */}
+      <div className="vg-subcard mt-5 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/40 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
         {/* WHO 2021 Exceedance */}
-        <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+        <div className="p-4">
+          <div className="vg-muted-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
             WHO 2021 Guideline Exceedance
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-extrabold text-slate-900">
+            <span className="font-mono text-2xl font-black text-slate-900">
               {formatNumber(whoMultiplier, 1)}x
             </span>
-            <span className="text-sm font-semibold text-slate-800">
-              WHO 24h PM2.5 limit (15 µg/m³)
+            <span className="text-xs font-semibold text-slate-700">
+              24h limit (15 µg/m³)
             </span>
           </div>
-          <p className="vg-muted-text mt-1.5 text-xs text-slate-700">
-            Dominant pollutant:{" "}
+          <p className="vg-muted-text mt-1 text-xs text-slate-600">
+            Driver:{" "}
             <strong className="text-slate-900">
               {POLLUTANT_META[report.dominantPollutant].name}
             </strong>{" "}
@@ -317,9 +318,9 @@ export function AirQualityBanner({
         </div>
 
         {/* Inversion Trap Risk */}
-        <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/80 p-4">
+        <div className="p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <span className="vg-muted-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
               Winter Inversion Trap Risk
             </span>
             <span
@@ -329,45 +330,40 @@ export function AirQualityBanner({
               {inversionMeta.label}
             </span>
           </div>
-          <p className="mt-2 text-sm font-medium text-slate-900">
+          <p className="mt-2 text-xs font-medium leading-relaxed text-slate-800 sm:text-sm">
             {report.inversionReason}
           </p>
         </div>
 
-        {/* Best Ventilation Window & Health Advisory */}
-        <div className="vg-subcard rounded-xl border border-emerald-700/60 bg-emerald-50/60 p-4">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
-            <Clock className="h-4 w-4" aria-hidden="true" />
+        {/* Best Ventilation Window (distinct signal — no duplicated healthAdvisory) */}
+        <div className="bg-emerald-50/35 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             Best Ventilation Window
           </div>
           <p className="mt-1.5 font-mono text-base font-extrabold text-emerald-950">
             {report.bestVentilationWindow}
           </p>
-          <p className="mt-1.5 text-xs font-medium text-slate-900 sm:text-sm">
-            {report.healthAdvisory}
+          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-700">
+            {ventilationHint}
           </p>
         </div>
       </div>
 
-      {/* Live Weather & Extended AccuWeather Conditions Strip */}
+      {/* Live Weather & Extended Conditions Strip */}
       <WeatherTelemetryCard report={report} />
 
       {/* Current Pollutants / Air Quality Scale Segmented Tab Switcher */}
-      <div className="vg-subcard mt-4 rounded-xl border border-slate-300 bg-slate-50/70 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
-              Measured Pollutants &amp; Severity Scale
-            </h3>
-            <p className="vg-muted-text text-xs text-slate-700">
-              All 6 criteria pollutants in µg/m³ plus CAMS dust &amp; aerosol optical depth when available.
-            </p>
-          </div>
+      <div className="mt-6 border-t border-slate-200 pt-5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+            Measured Pollutants &amp; Severity Scale
+          </h3>
 
           <div
             role="tablist"
             aria-label="Air quality pollutant and scale tabs"
-            className="inline-flex rounded-lg border border-slate-300 bg-white p-1"
+            className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
           >
             <button
               id="aq-tab-pollutants"
@@ -378,8 +374,8 @@ export function AirQualityBanner({
               onClick={() => setAqTab("pollutants")}
               className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
                 aqTab === "pollutants"
-                  ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-800 hover:bg-slate-100"
+                  ? "bg-[#0B4F9C] text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
               }`}
             >
               Current Pollutants
@@ -393,8 +389,8 @@ export function AirQualityBanner({
               onClick={() => setAqTab("scale")}
               className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
                 aqTab === "scale"
-                  ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-800 hover:bg-slate-100"
+                  ? "bg-[#0B4F9C] text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
               }`}
             >
               Air Quality Scale
@@ -407,7 +403,7 @@ export function AirQualityBanner({
             id="aq-panel-pollutants"
             role="tabpanel"
             aria-labelledby="aq-tab-pollutants"
-            className="grid grid-cols-1 gap-3 md:grid-cols-2"
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
           >
             {pollutantReadings.map((item) => {
               const isGuideOpen = expandedPollutant === item.key;
@@ -415,24 +411,20 @@ export function AirQualityBanner({
                 <div
                   key={item.key}
                   className={`vg-subcard overflow-hidden rounded-xl border bg-white ${
-                    item.isDominant ? "border-[#0B4F9C]" : "border-slate-300"
+                    item.isDominant ? "border-[#0B4F9C]/70" : "border-slate-200"
                   }`}
                 >
-                  {/* Top tier color bar */}
                   <div
-                    className="h-1.5 w-full"
+                    className="h-1 w-full"
                     style={{ backgroundColor: item.accentHex }}
                     aria-hidden="true"
                   />
                   <div className="p-3.5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-extrabold text-slate-900">
                             {item.name}
-                          </span>
-                          <span className="vg-muted-text text-xs font-medium text-slate-700">
-                            {item.fullName}
                           </span>
                           {item.isDominant && (
                             <span className="vg-badge rounded bg-[#0B4F9C] px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -440,37 +432,37 @@ export function AirQualityBanner({
                             </span>
                           )}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                           <span className="font-mono text-xl font-black text-slate-900">
                             {item.valueDisplay}
                           </span>
-                          <span className="text-xs font-semibold text-slate-800">
+                          <span className="text-xs font-semibold text-slate-700">
                             {item.unit}
                           </span>
                           {item.secondaryValueDisplay && (
-                            <span className="vg-muted-text font-mono text-xs font-medium text-slate-700">
+                            <span className="vg-muted-text font-mono text-[11px] font-medium text-slate-600">
                               ({item.secondaryValueDisplay})
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-end gap-1">
+                      <div className="flex shrink-0 flex-col items-end gap-1">
                         <span
-                          className={`vg-badge rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${item.badgeClasses}`}
+                          className={`vg-badge rounded-full border px-2 py-0.5 text-[11px] font-bold ${item.badgeClasses}`}
                         >
                           {item.tierLabel}
                         </span>
                         {typeof item.subIndex === "number" && (
-                          <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-700">
+                          <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
                             Sub-AQI {item.subIndex}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-200 pt-2">
-                      <span className="vg-muted-text text-xs font-semibold text-slate-700">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                      <span className="vg-muted-text text-xs font-semibold text-slate-600">
                         {item.whoComparison}
                       </span>
                       <button
@@ -481,7 +473,7 @@ export function AirQualityBanner({
                             prev === item.key ? null : item.key,
                           )
                         }
-                        className="vg-secondary-btn inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-100"
+                        className="vg-secondary-btn inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-[#0B4F9C] hover:bg-slate-100"
                       >
                         Guide
                         {isGuideOpen ? (
@@ -493,7 +485,8 @@ export function AirQualityBanner({
                     </div>
 
                     {isGuideOpen && (
-                      <p className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs font-medium text-slate-800">
+                      <p className="vg-muted-text mt-2 border-t border-slate-100 pt-2 text-xs font-medium leading-snug text-slate-700">
+                        <strong className="text-slate-900">{item.fullName}:</strong>{" "}
                         {item.guide}
                       </p>
                     )}
@@ -516,11 +509,11 @@ export function AirQualityBanner({
                 <div
                   key={band.rangeLabel}
                   className={`vg-subcard overflow-hidden rounded-xl border bg-white ${
-                    isCurrent ? "border-2 border-slate-900" : "border-slate-300"
+                    isCurrent ? "border-2 border-slate-900" : "border-slate-200"
                   }`}
                 >
                   <div
-                    className="h-1.5 w-full"
+                    className="h-1 w-full"
                     style={{ backgroundColor: band.accentHex }}
                     aria-hidden="true"
                   />
@@ -542,7 +535,7 @@ export function AirQualityBanner({
                         </span>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs font-medium text-slate-800">
+                    <p className="vg-muted-text mt-2 text-xs font-medium leading-snug text-slate-700">
                       {band.healthGuidance}
                     </p>
                   </div>
@@ -554,7 +547,7 @@ export function AirQualityBanner({
       </div>
 
       {/* 24-Hour Clean-Air Ventilation Window Chart, Scrubber & Hourly Accordion */}
-      <div className="mt-5">
+      <div className="mt-6">
         <VentilationChart
           hourlyForecast={report.hourlyForecast}
           standard={report.standard}

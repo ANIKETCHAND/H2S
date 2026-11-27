@@ -521,14 +521,14 @@ export function VayuGuardDashboard() {
       {/* Sticky Quick-Jump Segmented Section Pills */}
       <nav
         aria-label="Workspace section quick navigation"
-        className="vg-glass-bar sticky top-0 z-20 border-b border-slate-200/90 shadow-2xs"
+        className="vg-glass-bar sticky top-0 z-20 border-b border-slate-200/80"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center px-4 py-2 sm:px-6 lg:px-8">
           <div
             role="region"
             tabIndex={0}
             aria-label="Workspace quick-jump pills"
-            className="overflow-x-auto py-0.5"
+            className="w-full overflow-x-auto py-0.5"
           >
             <div className="vg-pill-track">
               {DASHBOARD_SECTION_PILLS.map((pill) => {
@@ -547,17 +547,12 @@ export function VayuGuardDashboard() {
               })}
             </div>
           </div>
-          {report && (
-            <span className="vg-muted-text hidden shrink-0 font-mono text-xs font-bold text-slate-800 lg:inline">
-              {report.city} · AQI {report.aqi}
-            </span>
-          )}
         </div>
       </nav>
 
       <main
         id="main-content"
-        className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8"
+        className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 lg:px-8"
       >
         <AirQualityBanner
           report={report}
@@ -653,15 +648,13 @@ export function VayuGuardDashboard() {
         }}
       />
 
-      <footer className="vg-card mt-10 border-t border-slate-300 bg-white py-6">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs text-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <footer className="vg-card mt-12 border-t border-slate-200 bg-white py-5">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p className="font-semibold text-slate-900">
-            VayuGuard · Atmospheric Civic Command for Urban Air Quality &amp; Winter
-            Smog Protection
+            VayuGuard · Urban Air Quality &amp; Winter Smog Command
           </p>
           <p className="vg-muted-text">
-            Grounded in WHO 2021 AQGs, US EPA May 2024 &amp; India CPCB NAQI breakpoints,
-            EPA Exposure Factors Handbook, and DEFRA/EPA emission factors.
+            WHO 2021 · US EPA 2024 · India CPCB NAQI · EPA Exposure Handbook
           </p>
         </div>
       </footer>

@@ -5,11 +5,9 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
-  CloudLightning,
   CloudRain,
   Moon,
   Sun,
-  Wind,
 } from "lucide-react";
 import type { AirQualityReport, DailyForecastPoint } from "@/types/contracts";
 import {
@@ -24,19 +22,19 @@ interface ExtendedForecastPanelProps {
   report: AirQualityReport;
 }
 
-function buildWashoutNarrative(
+function buildWashoutSummary(
   steps: NonNullable<AirQualityReport["minuteCast"]>,
 ): string {
   const totalMm = steps.reduce((sum, step) => sum + step.precipMm, 0);
   const wetSteps = steps.filter((step) => step.precipMm > 0.05).length;
 
   if (totalMm >= 0.5) {
-    return `Active rain washout expected (${formatNumber(totalMm, 1)} mm across ${wetSteps} intervals over the next 2 hours) — wet deposition will help scrub coarse PM10 and surface haze.`;
+    return `Rain washout (${formatNumber(totalMm, 1)} mm across ${wetSteps} slots) helps scrub coarse haze.`;
   }
   if (wetSteps > 0) {
-    return `Light precipitation traces expected (${formatNumber(totalMm, 1)} mm over the next 2 hours); minimal particulate washout impact.`;
+    return `Light rain traces (${formatNumber(totalMm, 1)} mm) — minimal particulate washout.`;
   }
-  return "Dry 2-hour atmospheric window ahead — zero rain washout of airborne PM2.5/PM10; rely on wind dispersion or indoor filtration.";
+  return "Dry 2h window — zero rain washout; rely on wind dispersion or indoor filtration.";
 }
 
 function formatShortDate(dateIso: string): string {
@@ -58,7 +56,7 @@ function DailyAqBadge({
 }) {
   if (!day.aqAvailable || day.aqiPeak === undefined) {
     return (
-      <span className="vg-badge inline-flex items-center rounded-full border border-slate-500 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900">
+      <span className="vg-badge inline-flex items-center rounded-full border border-slate-400 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900">
         AQ &gt;5d N/A
       </span>
     );
@@ -78,10 +76,9 @@ function DailyAqBadge({
 }
 
 /**
- * Renders AccuWeather-grade extended meteorology & air quality outlooks:
- * Next-2h 15-min Precipitation Washout Cast, Today Daytime vs Tonight Split,
- * 4-Period Sub-Day Outlook, and Expandable 10-Day Forecast Accordion (with
- * explicit `AQ >5d N/A` transparency beyond the 5-day chemistry horizon).
+ * Renders multi-horizon weather & smog forecasts:
+ * 2-hour 15-min precipitation washout strip, Today Daytime vs Tonight split,
+ * 4-period sub-day outlook, and expandable 10-day forecast accordion.
  */
 export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
   const [expandedDayIso, setExpandedDayIso] = useState<string | null>(null);
@@ -114,7 +111,7 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
     <div
       id="extended-forecast-section"
       aria-labelledby="extended-forecast-heading"
-      className="mt-5 space-y-4 border-t border-slate-200 pt-5"
+      className="mt-6 space-y-5 border-t border-slate-200 pt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -126,58 +123,59 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
             Multi-Horizon Weather &amp; Smog Forecast
           </h3>
         </div>
-        <span className="vg-muted-text text-xs font-medium text-slate-700">
-          2-Hour Washout · Day/Night · Sub-Day · 10-Day Outlook ({getStandardLabel(report.standard)})
+        <span className="vg-muted-text text-xs font-semibold text-slate-600">
+          {getStandardLabel(report.standard)}
         </span>
       </div>
 
-      {/* 1. Next-2h Washout / MinuteCast */}
+      {/* 1. Next-2h Washout / MinuteCast compact sparkline strip */}
       {minuteCast && minuteCast.length > 0 && (
-        <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
               <CloudRain className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
               Next-2h Washout &amp; Precipitation Cast
             </h4>
-            <span className="vg-badge rounded-full border border-slate-400 bg-white px-2.5 py-0.5 text-xs font-bold text-slate-900">
+            <span className="vg-badge rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-800">
               15-min intervals
             </span>
           </div>
-          <p className="mb-3 text-xs font-medium text-slate-800 sm:text-sm">
-            {buildWashoutNarrative(minuteCast)}
+          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-600">
+            {buildWashoutSummary(minuteCast)}
           </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+
+          <div className="mt-3 grid grid-cols-4 divide-x divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/40 sm:grid-cols-8 sm:divide-y-0">
             {minuteCast.map((step, idx) => {
-              const barHeightPct = Math.min(100, Math.max(8, Math.round((step.precipMm / 3) * 100)));
+              const barHeightPct = Math.min(100, Math.max(12, Math.round((step.precipMm / 3) * 100)));
               const isWet = step.precipMm > 0.05;
               return (
                 <div
                   key={`${step.timestampIso}-${idx}`}
-                  className={`vg-subcard rounded-lg border p-2.5 ${
-                    isWet ? "border-blue-700 bg-blue-50/70" : "border-slate-300 bg-white"
+                  className={`flex flex-col items-center px-2 py-2 text-center ${
+                    isWet ? "bg-blue-50/70" : ""
                   }`}
                 >
-                  <div className="font-mono text-xs font-extrabold text-slate-900">
+                  <span className="font-mono text-[11px] font-bold text-slate-800">
                     {formatClockTime(step.timestampIso)}
-                  </div>
+                  </span>
                   <div
-                    className="my-2 flex h-7 items-end rounded bg-slate-100 p-1"
+                    className="my-1.5 flex h-5 w-full max-w-[36px] items-end justify-center rounded-sm bg-slate-200/70 p-0.5"
                     aria-hidden="true"
                   >
                     <div
                       className="w-full rounded-xs"
                       style={{
-                        height: `${isWet ? barHeightPct : 12}%`,
+                        height: `${isWet ? barHeightPct : 14}%`,
                         backgroundColor: isWet ? "#0B4F9C" : "#94A3B8",
                       }}
                     />
                   </div>
-                  <div className="font-mono text-xs font-bold text-slate-900">
+                  <span className="font-mono text-[11px] font-extrabold text-slate-900">
                     {formatNumber(step.precipMm, 1)} mm
-                  </div>
-                  <div className="vg-muted-text mt-0.5 text-[11px] font-medium text-slate-700">
+                  </span>
+                  <span className="vg-muted-text max-w-full truncate text-[10px] font-medium text-slate-600">
                     {step.summary}
-                  </div>
+                  </span>
                 </div>
               );
             })}
@@ -185,15 +183,15 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
         </div>
       )}
 
-      {/* 2. Today Daytime vs Tonight Split */}
+      {/* 2. Today Daytime vs Tonight Split — clean inline hairline stat rows */}
       {dayNight && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[dayNight.daytime, dayNight.nighttime].map((half) => {
             const isDay = half.label === "Day";
             return (
               <div
                 key={half.label}
-                className="vg-subcard rounded-xl border border-slate-300 bg-white p-4"
+                className="vg-subcard rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
                   <div className="flex items-center gap-2">
@@ -212,62 +210,50 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
                   </div>
                 </div>
 
-                <p className="mt-2.5 text-xs font-medium text-slate-800 sm:text-sm">
+                <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-700 sm:text-sm">
                   {half.narrative}
                 </p>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 border-t border-slate-100 pt-2.5 text-xs">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="vg-muted-text font-semibold text-slate-600">
                       RealFeel
                     </span>
-                    <span className="font-mono font-extrabold text-slate-900">
+                    <span className="font-mono font-bold text-slate-900">
                       {formatNumber(half.realFeelC, 1)}°C
-                    </span>
-                    {isDay && typeof half.realFeelShadeC === "number" && (
-                      <span className="vg-muted-text block text-[11px] text-slate-700">
-                        Shade {formatNumber(half.realFeelShadeC, 1)}°C
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
-                      Precip / Storm
-                    </span>
-                    <span className="font-mono font-extrabold text-slate-900">
-                      {Math.round(half.precipProbPct)}% ({formatNumber(half.precipMm, 1)} mm)
-                    </span>
-                    <span className="vg-muted-text block text-[11px] text-slate-700">
-                      Storm {Math.round(half.thunderstormProbPct)}%
+                      {isDay && typeof half.realFeelShadeC === "number"
+                        ? ` (${formatNumber(half.realFeelShadeC, 0)}° shade)`
+                        : ""}
                     </span>
                   </div>
 
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
-                      Wind / Gusts
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="vg-muted-text font-semibold text-slate-600">
+                      Precip
                     </span>
-                    <span className="font-mono font-extrabold text-slate-900">
-                      {formatNumber(half.windSpeedKmh, 1)} {half.windCompass}
-                    </span>
-                    <span className="vg-muted-text block text-[11px] text-slate-700">
-                      Gusts {formatNumber(half.windGustsKmh, 1)} km/h
+                    <span className="font-mono font-bold text-slate-900">
+                      {Math.round(half.precipProbPct)}% · {formatNumber(half.precipMm, 1)} mm
                     </span>
                   </div>
 
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
-                      {isDay ? "UV / Solar" : "Cloud Cover"}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="vg-muted-text font-semibold text-slate-600">
+                      Wind
                     </span>
-                    <span className="font-mono font-extrabold text-slate-900">
+                    <span className="font-mono font-bold text-slate-900">
+                      {formatNumber(half.windSpeedKmh, 0)} {half.windCompass} · G{" "}
+                      {formatNumber(half.windGustsKmh, 0)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="vg-muted-text font-semibold text-slate-600">
+                      {isDay ? "UV / Clouds" : "Clouds / Range"}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900">
                       {isDay
-                        ? `UV ${formatNumber(half.uvIndexMax, 1)} · ${formatNumber(half.solarBrightnessIndex, 1)}/10`
-                        : `${Math.round(half.cloudCoverPct)}%`}
-                    </span>
-                    <span className="vg-muted-text block text-[11px] text-slate-700">
-                      {isDay
-                        ? `Clouds ${Math.round(half.cloudCoverPct)}%`
-                        : `Range ${formatNumber(half.tempMinC, 1)}–${formatNumber(half.tempMaxC, 1)}°C`}
+                        ? `UV ${formatNumber(half.uvIndexMax, 1)} · ${Math.round(half.cloudCoverPct)}%`
+                        : `${Math.round(half.cloudCoverPct)}% · ${formatNumber(half.tempMinC, 0)}–${formatNumber(half.tempMaxC, 0)}°`}
                     </span>
                   </div>
                 </div>
@@ -277,14 +263,14 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
         </div>
       )}
 
-      {/* 3. 4-Period Sub-Day Outlook */}
+      {/* 3. 4-Period Sub-Day Outlook — hairline-divided columns */}
       {subDayPeriods && subDayPeriods.length > 0 && (
-        <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
+        <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
           <h4 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
             4-Period Sub-Day Breakdown
           </h4>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {subDayPeriods.map((period) => {
+          <div className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-2 sm:divide-y-0 sm:gap-4 lg:grid-cols-4 lg:gap-0 lg:divide-x">
+            {subDayPeriods.map((period, idx) => {
               const aqMeta = getAqiVisualMeta(
                 period.aqi,
                 report.standard,
@@ -293,14 +279,16 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
               return (
                 <div
                   key={period.period}
-                  className="vg-subcard rounded-xl border border-slate-300 bg-white p-3"
+                  className={`py-3 sm:rounded-lg sm:border sm:border-slate-100 sm:p-3 lg:rounded-none lg:border-0 lg:py-0 ${
+                    idx === 0 ? "pt-0 lg:pr-4" : idx === subDayPeriods.length - 1 ? "pb-0 lg:pl-4" : "lg:px-4"
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-sm font-extrabold text-slate-900">
                         {period.label}
                       </div>
-                      <div className="vg-muted-text font-mono text-[11px] font-semibold text-slate-700">
+                      <div className="vg-muted-text font-mono text-[11px] font-medium text-slate-600">
                         {period.timeRangeLabel}
                       </div>
                     </div>
@@ -315,31 +303,23 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
                     <span className="font-mono text-xl font-black text-slate-900">
                       {formatNumber(period.tempC, 1)}°C
                     </span>
-                    <span className="vg-muted-text text-xs font-semibold text-slate-700">
+                    <span className="vg-muted-text text-xs font-medium text-slate-600">
                       RealFeel {formatNumber(period.feelsLikeC, 1)}°C
                     </span>
                   </div>
 
-                  <div className="mt-1 text-xs font-semibold text-slate-800">
+                  <div className="mt-0.5 text-xs font-semibold text-slate-800">
                     {period.conditionText}
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-slate-200 pt-2 text-[11px]">
-                    <div className="flex items-center gap-1 font-medium text-slate-800">
-                      <CloudRain className="h-3 w-3 text-[#0B4F9C]" aria-hidden="true" />
-                      Precip {Math.round(period.precipProbPct)}%
-                    </div>
-                    <div className="flex items-center gap-1 font-medium text-slate-800">
-                      <CloudLightning className="h-3 w-3 text-amber-700" aria-hidden="true" />
-                      Storm {Math.round(period.thunderstormProbPct)}%
-                    </div>
-                    <div className="flex items-center gap-1 font-medium text-slate-800">
-                      <Wind className="h-3 w-3 text-[#0B4F9C]" aria-hidden="true" />
-                      {formatNumber(period.windKmh, 0)} / {formatNumber(period.gustKmh, 0)} km/h
-                    </div>
-                    <div className="font-mono font-bold text-slate-900">
-                      PM2.5 {formatNumber(period.pm25, 1)} µg/m³
-                    </div>
+                  <div className="vg-muted-text mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2 font-mono text-[11px] text-slate-700">
+                    <span>Precip {Math.round(period.precipProbPct)}%</span>
+                    <span>
+                      Wind {formatNumber(period.windKmh, 0)}/{formatNumber(period.gustKmh, 0)} km/h
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      PM2.5 {formatNumber(period.pm25, 1)}
+                    </span>
                   </div>
                 </div>
               );
@@ -350,17 +330,12 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
 
       {/* 4. 10-Day Forecast Accordion */}
       {dailyForecast && dailyForecast.length > 0 && (
-        <div className="vg-subcard rounded-xl border border-slate-300 bg-white p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
-              10-Day Weather &amp; 5-Day Air Quality Outlook
-            </h4>
-            <span className="vg-muted-text text-xs font-medium text-slate-700">
-              Select a day to expand RealFeel, gusts, UV, daylight &amp; peak AQ
-            </span>
-          </div>
+        <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
+          <h4 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+            10-Day Weather &amp; 5-Day Air Quality Outlook
+          </h4>
 
-          <div className="divide-y divide-slate-200 rounded-xl border border-slate-300">
+          <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
             {dailyForecast.map((day) => {
               const isExpanded = expandedDayIso === day.dateIso;
               const panelId = `daily-panel-${day.dateIso}`;
@@ -372,7 +347,7 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
               );
 
               return (
-                <div key={day.dateIso} className="bg-white">
+                <div key={day.dateIso} className="bg-white first:rounded-t-xl last:rounded-b-xl">
                   <button
                     type="button"
                     aria-expanded={isExpanded}
@@ -382,32 +357,32 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
                         prev === day.dateIso ? null : day.dateIso,
                       )
                     }
-                    className="flex w-full flex-wrap items-center justify-between gap-3 px-3 py-3 text-left transition hover:bg-slate-50 sm:px-4"
+                    className="flex w-full flex-wrap items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-slate-50/80 sm:px-4"
                   >
                     <div className="flex min-w-[130px] items-baseline gap-2">
                       <span className="text-sm font-extrabold text-slate-900">
                         {day.dayLabel}
                       </span>
-                      <span className="vg-muted-text font-mono text-xs font-medium text-slate-700">
+                      <span className="vg-muted-text font-mono text-xs font-medium text-slate-600">
                         {formatShortDate(day.dateIso)}
                       </span>
                     </div>
 
-                    <div className="min-w-[140px] flex-1 text-xs font-semibold text-slate-800 sm:text-sm">
+                    <div className="min-w-[140px] flex-1 text-xs font-semibold text-slate-700 sm:text-sm">
                       {day.condition}
                     </div>
 
-                    <div className="flex items-center gap-2 font-mono text-xs font-bold text-slate-800">
+                    <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-700">
                       <CloudRain className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
                       <span>{Math.round(day.precipProbPct)}%</span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-700">
+                      <span className="font-mono text-xs font-semibold text-slate-600">
                         {Math.round(day.tempMinC)}°
                       </span>
                       <div
-                        className="hidden h-2 w-20 overflow-hidden rounded-full bg-slate-200 sm:block"
+                        className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-slate-200 sm:block"
                         aria-hidden="true"
                       >
                         <div
@@ -426,9 +401,9 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
                     <div className="flex items-center gap-2">
                       <DailyAqBadge day={day} report={report} />
                       {isExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-slate-800" aria-hidden="true" />
+                        <ChevronUp className="h-4 w-4 text-slate-700" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-800" aria-hidden="true" />
+                        <ChevronDown className="h-4 w-4 text-slate-700" aria-hidden="true" />
                       )}
                     </div>
                   </button>
@@ -436,61 +411,61 @@ export function ExtendedForecastPanel({ report }: ExtendedForecastPanelProps) {
                   {isExpanded && (
                     <div
                       id={panelId}
-                      className="border-t border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-4"
+                      className="border-t border-slate-200 bg-slate-50/70 px-3.5 py-3 sm:px-4"
                     >
-                      <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3 lg:grid-cols-6">
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-3 lg:grid-cols-6">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             RealFeel Hi / Lo
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {formatNumber(day.realFeelMaxC, 1)}° /{" "}
                             {formatNumber(day.realFeelMinC, 1)}°C
                           </span>
                         </div>
 
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             Precip Volume
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {Math.round(day.precipProbPct)}% · {formatNumber(day.precipMm, 1)} mm
                           </span>
                         </div>
 
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             Wind / Gusts
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {formatNumber(day.windMaxKmh, 1)} / {formatNumber(day.gustMaxKmh, 1)}{" "}
                             km/h {day.windCompass ?? ""}
                           </span>
                         </div>
 
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             UV Max
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {formatNumber(day.uvMax, 1)}
                           </span>
                         </div>
 
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             Daylight
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {formatDurationHoursMinutes(day.daylightDurationSec)}
                           </span>
                         </div>
 
-                        <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-2.5">
-                          <span className="vg-muted-text block text-[11px] font-bold text-slate-700">
+                        <div>
+                          <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
                             Air Quality Window
                           </span>
-                          <span className="mt-0.5 block font-mono font-extrabold text-slate-900">
+                          <span className="mt-0.5 block font-mono font-bold text-slate-900">
                             {day.aqAvailable && day.aqiPeak !== undefined
                               ? `AQI ${day.aqiPeak} (${formatNumber(day.pm25Peak ?? 0, 1)} µg/m³)`
                               : "AQ >5d N/A"}

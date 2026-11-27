@@ -372,6 +372,54 @@ describe("Gemini schema & fallback telemetry", () => {
     expect(result.payload.summary).toContain("Recovered via cascade");
   });
 
+  it("caps Gemini model cascade within total planTimeoutMs budget on timeout errors", async () => {
+    process.env.GEMINI_API_KEY = "AQ.Ab8MockedTimeoutBudgetKey999";
+    const prevPlanTimeout = process.env.GEMINI_PLAN_TIMEOUT_MS;
+    process.env.GEMINI_PLAN_TIMEOUT_MS = "80";
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const mockGenerate = vi.fn().mockImplementation(
+      ({ config }: { config?: { abortSignal?: AbortSignal } }) =>
+        new Promise((_resolve, reject) => {
+          const signal = config?.abortSignal;
+          if (!signal) {
+            reject(new Error("Missing abortSignal"));
+            return;
+          }
+          signal.addEventListener(
+            "abort",
+            () => {
+              const timeoutErr = new Error("The operation was aborted due to timeout");
+              timeoutErr.name = "TimeoutError";
+              reject(timeoutErr);
+            },
+            { once: true }
+          );
+        })
+    );
+
+    try {
+      const started = performance.now();
+      const result = await generatePlanWithGemini({
+        profile: SAMPLE_PROFILE,
+        airQuality: SAMPLE_AQ,
+        baselinePlan: SAMPLE_BASELINE,
+        genAiClient: { models: { generateContent: mockGenerate } },
+      });
+      const elapsed = performance.now() - started;
+
+      expect(mockGenerate).toHaveBeenCalledTimes(1);
+      expect(elapsed).toBeLessThan(1500);
+      expect(result.telemetry.aiMode).toBe("deterministic-fallback");
+    } finally {
+      if (prevPlanTimeout === undefined) {
+        delete process.env.GEMINI_PLAN_TIMEOUT_MS;
+      } else {
+        process.env.GEMINI_PLAN_TIMEOUT_MS = prevPlanTimeout;
+      }
+    }
+  });
+
   it("uses deterministic-fallback cleanly when GEMINI_API_KEY is absent", async () => {
     delete process.env.GEMINI_API_KEY;
     const result = await generatePlanWithGemini({
