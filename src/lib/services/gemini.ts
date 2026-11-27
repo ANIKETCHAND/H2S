@@ -184,6 +184,32 @@ export function buildContextDigest(
     `Members: ${memberSummary}`,
   ];
 
+  const comfortMetrics: string[] = [];
+  if (typeof airQuality.weather.feelsLikeShadeC === "number") {
+    comfortMetrics.push(`Shade=${airQuality.weather.feelsLikeShadeC.toFixed(1)}C`);
+  }
+  if (typeof airQuality.weather.dewPointC === "number") {
+    comfortMetrics.push(`DewPoint=${airQuality.weather.dewPointC.toFixed(1)}C`);
+  }
+  if (typeof airQuality.weather.pressureTendency === "string") {
+    comfortMetrics.push(`Pressure=${stripControlChars(airQuality.weather.pressureTendency)}`);
+  }
+  if (typeof airQuality.weather.visibilityKm === "number") {
+    comfortMetrics.push(`Visibility=${airQuality.weather.visibilityKm.toFixed(1)}km`);
+  }
+  if (comfortMetrics.length > 0) {
+    parts.push(`ComfortMet: ${comfortMetrics.join(", ")}`);
+  }
+
+  if (Array.isArray(airQuality.allergyHealth) && airQuality.allergyHealth.length > 0) {
+    const highlights = airQuality.allergyHealth
+      .filter((card) => card.key === "asthma" || card.key === "dust_dander")
+      .map((card) => `${stripControlChars(card.label)}=${stripControlChars(card.tier)}`);
+    if (highlights.length > 0) {
+      parts.push(`HealthOutlook: ${highlights.join(", ")}`);
+    }
+  }
+
   if (directImpact) {
     parts.push(
       `DirectImpact: DoseSaved=${directImpact.pm25DoseSavedUg.toFixed(1)} ug/d (${directImpact.cigaretteEquivalentReduced.toFixed(2)} cig-eq), CO2eSaved=${directImpact.co2eSavedKg.toFixed(2)} kg/wk`

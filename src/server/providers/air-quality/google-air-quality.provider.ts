@@ -1,5 +1,5 @@
 import { getServerConfig } from "@/config/server.config";
-import { GAS_CONVERSION_25C } from "@/domain";
+import { GAS_CONVERSION_25C, isInEuropeanCamsDomain } from "@/domain";
 import { logger } from "@/server/logging/logger";
 import {
   fetchOpenMeteoWeatherBundle,
@@ -77,23 +77,43 @@ function extractHourlyWeatherFields(
 ): Pick<
   HourlyTelemetrySlice,
   | "temperatureC"
+  | "feelsLikeC"
   | "windSpeedKmh"
+  | "windGustsKmh"
   | "boundaryLayerHeightM"
   | "humidityPct"
+  | "dewPointC"
   | "windDirectionDeg"
   | "conditionText"
+  | "precipitationProbPct"
+  | "precipitationMm"
+  | "cloudCoverPct"
+  | "uvIndex"
+  | "visibilityKm"
+  | "thunderstormProbPct"
+  | "isDay"
 > {
   const slice = weatherBundle.hourly[weatherIndex] ?? weatherBundle.hourly[0];
   const blhSlice = blhBundle?.hourly[blhIndex] ?? blhBundle?.hourly[0];
 
   return {
     temperatureC: slice?.temperatureC,
+    feelsLikeC: slice?.feelsLikeC,
     windSpeedKmh: slice?.windSpeedKmh,
+    windGustsKmh: slice?.windGustsKmh ?? blhSlice?.windGustsKmh,
     boundaryLayerHeightM:
       slice?.boundaryLayerHeightM ?? blhSlice?.boundaryLayerHeightM,
     humidityPct: slice?.humidityPct,
+    dewPointC: slice?.dewPointC,
     windDirectionDeg: slice?.windDirectionDeg,
     conditionText: slice?.conditionText,
+    precipitationProbPct: slice?.precipitationProbPct,
+    precipitationMm: slice?.precipitationMm ?? blhSlice?.precipitationMm,
+    cloudCoverPct: slice?.cloudCoverPct ?? blhSlice?.cloudCoverPct,
+    uvIndex: slice?.uvIndex,
+    visibilityKm: slice?.visibilityKm ?? blhSlice?.visibilityKm,
+    thunderstormProbPct: slice?.thunderstormProbPct ?? blhSlice?.thunderstormProbPct,
+    isDay: slice?.isDay ?? blhSlice?.isDay,
   };
 }
 
@@ -227,6 +247,15 @@ export async function fetchGoogleAirQualityTelemetry(
       });
     }
 
+    const dailyWeather =
+      weatherBundle.daily && weatherBundle.daily.length > 0
+        ? weatherBundle.daily
+        : blhBundle?.daily;
+    const minuteCast = weatherBundle.minuteCast ?? blhBundle?.minuteCast;
+    const astronomy = weatherBundle.astronomy ?? blhBundle?.astronomy;
+
+    const inEurope = isInEuropeanCamsDomain(loc.lat, loc.lon);
+
     return {
       city: loc.city,
       country: loc.country,
@@ -236,6 +265,15 @@ export async function fetchGoogleAirQualityTelemetry(
       source: "google-air-quality",
       weather: weatherBundle.current,
       slices,
+      dailyWeather,
+      minuteCast,
+      astronomy,
+      pollen: {
+        available: false,
+        note: inEurope
+          ? "Google Air Quality endpoint omits CAMS pollen grain counts; monitor Dust & Dander and PM10."
+          : "Open-Meteo CAMS pollen forecasts cover Europe only; monitor Dust & Dander and PM10 outside Europe.",
+      },
     };
   } catch (error) {
     logger.warn("google-air-quality", "Google Air Quality lookup failed", error);

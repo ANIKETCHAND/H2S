@@ -1,5 +1,11 @@
 import type {
+  DailyWeatherSlice,
+} from "@/server/providers/weather";
+import type {
   AirQualityDataSource,
+  AstronomyMetrics,
+  MinuteCastStep,
+  PollenSummary,
   PollutantMetrics,
   WeatherMetrics,
 } from "@/types/contracts";
@@ -17,11 +23,28 @@ export interface HourlyTelemetrySlice {
   hourOfDay: number;
   pollutants: PollutantMetrics;
   temperatureC?: number;
+  feelsLikeC?: number;
   windSpeedKmh?: number;
+  windGustsKmh?: number;
   boundaryLayerHeightM?: number;
   humidityPct?: number;
+  dewPointC?: number;
   windDirectionDeg?: number;
   conditionText?: string;
+  precipitationProbPct?: number;
+  precipitationMm?: number;
+  cloudCoverPct?: number;
+  uvIndex?: number;
+  visibilityKm?: number;
+  thunderstormProbPct?: number;
+  isDay?: boolean;
+}
+
+export interface DailyAqPeakSlice {
+  dateIso: string;
+  pm25Peak: number;
+  usEpaAqiPeak: number;
+  indiaCpcbAqiPeak: number;
 }
 
 export interface CachedTelemetry {
@@ -33,4 +56,9 @@ export interface CachedTelemetry {
   source: AirQualityDataSource;
   weather: WeatherMetrics;
   slices: HourlyTelemetrySlice[];
+  dailyWeather?: DailyWeatherSlice[];
+  dailyAqPeaks?: DailyAqPeakSlice[];
+  minuteCast?: MinuteCastStep[];
+  astronomy?: AstronomyMetrics;
+  pollen?: PollenSummary;
 }

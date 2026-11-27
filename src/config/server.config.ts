@@ -23,12 +23,15 @@ export const EXTERNAL_API_URLS = {
   googleAirQualityHeatmapTiles: "https://airquality.googleapis.com/v1/mapTypes",
   googleWeatherCurrent: "https://weather.googleapis.com/v1/currentConditions:lookup",
   googleWeatherHourly: "https://weather.googleapis.com/v1/forecast/hours:lookup",
+  googleWeatherDaily: "https://weather.googleapis.com/v1/forecast/days:lookup",
   googleOAuthAuthorize: "https://accounts.google.com/o/oauth2/v2/auth",
   googleOAuthToken: "https://oauth2.googleapis.com/token",
   googleOAuthUserInfo: "https://openidconnect.googleapis.com/v1/userinfo",
   openMeteoGeocoding: "https://geocoding-api.open-meteo.com/v1/search",
   openMeteoAirQuality: "https://air-quality-api.open-meteo.com/v1/air-quality",
   openMeteoWeather: "https://api.open-meteo.com/v1/forecast",
+  rainViewerMaps: "https://api.rainviewer.com/public/weather-maps.json",
+  rainViewerTileHost: "https://tilecache.rainviewer.com",
 } as const;
 
 /**
@@ -87,7 +90,9 @@ export const INFRASTRUCTURE_CONFIG = {
   maxJsonBodyBytes: 256 * 1024,
   rateLimiterMaxBuckets: 1000,
   airQualityForecastHours: 24,
-  airQualityForecastDays: 2,
+  airQualityForecastDays: 5,
+  weatherForecastDays: 10,
+  rainViewerCacheTtlMs: 10 * 60 * 1000,
   defaultChatHistoryLimit: 30,
   defaultChatServiceHistoryLimit: 10,
   defaultActionLogLimit: 50,
@@ -97,6 +102,7 @@ export const INFRASTRUCTURE_CONFIG = {
   sessionMaxAgeSeconds: 60 * 60 * 24 * 7,
   oauthStateMaxAgeSeconds: 60 * 10,
   heatmapTileProxyPath: "/api/maps/aq-tile" as const,
+  radarTileProxyPath: "/api/maps/radar-tile" as const,
 } as const;
 
 /**
@@ -121,12 +127,21 @@ export function getServerConfig() {
       googleMapsApiKey: env.GOOGLE_MAPS_API_KEY,
       forecastHours: INFRASTRUCTURE_CONFIG.airQualityForecastHours,
       forecastDays: INFRASTRUCTURE_CONFIG.airQualityForecastDays,
+      weatherForecastDays: INFRASTRUCTURE_CONFIG.weatherForecastDays,
     },
     maps: {
       serverApiKey: env.GOOGLE_MAPS_API_KEY,
       browserApiKey: env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null,
       interactiveGoogleMaps: Boolean(env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY),
       heatmapTileProxyPath: INFRASTRUCTURE_CONFIG.heatmapTileProxyPath,
+      radarTileProxyPath: INFRASTRUCTURE_CONFIG.radarTileProxyPath,
+    },
+    radar: {
+      rainViewerMapsUrl: EXTERNAL_API_URLS.rainViewerMaps,
+      rainViewerTileHost: EXTERNAL_API_URLS.rainViewerTileHost,
+      cacheTtlMs: env.AQ_CACHE_TTL_MS,
+      rainViewerCacheTtlMs: INFRASTRUCTURE_CONFIG.rainViewerCacheTtlMs,
+      fetchTimeoutMs: env.EXTERNAL_API_TIMEOUT_MS,
     },
     auth: {
       googleClientId: env.GOOGLE_CLIENT_ID,
