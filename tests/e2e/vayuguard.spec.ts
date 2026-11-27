@@ -251,7 +251,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.getByText(/Winter Inversion Trap Risk/i)).toBeVisible();
     await expect(page.getByText(/Best Ventilation Window/i).first()).toBeVisible();
 
-    // Weather Telemetry Card
+    // Weather Telemetry Card (8 primary + extended AccuWeather comfort tiles)
     const weatherCard = page.getByLabel("Live atmospheric and weather telemetry");
     await expect(weatherCard).toBeVisible();
     await expect(weatherCard.getByText("Temperature")).toBeVisible();
@@ -259,25 +259,58 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(weatherCard.getByText("Humidity")).toBeVisible();
     await expect(weatherCard.getByText("Wind & Compass")).toBeVisible();
     await expect(weatherCard.getByText("Pressure")).toBeVisible();
+    await expect(weatherCard.getByText(/↑ Rising|↔ Steady|↓ Falling/)).toBeVisible();
     await expect(weatherCard.getByText("Precipitation")).toBeVisible();
     await expect(weatherCard.getByText("Boundary Layer")).toBeVisible();
+    await expect(weatherCard.getByText("UV Index")).toBeVisible();
+    await expect(weatherCard.getByText("RealFeel Shade")).toBeVisible();
+    await expect(weatherCard.getByText("Wind Gusts")).toBeVisible();
+    await expect(weatherCard.getByText("Dew Point")).toBeVisible();
+    await expect(weatherCard.getByText("Indoor Comfort")).toBeVisible();
+    await expect(weatherCard.getByText(/Est\. @ 21°C/i)).toBeVisible();
+    await expect(weatherCard.getByText("Cloud Cover")).toBeVisible();
+    await expect(weatherCard.getByText("Visibility")).toBeVisible();
     await expect(
       weatherCard.getByText(
         /Google Weather|Open-Meteo Weather|Seasonal Weather Fallback/i,
       ),
     ).toBeVisible();
 
+    // AccuWeather 6-Pollutant Cards + Air Quality Scale Tab Toggle
+    const aqBanner = page.locator("#aq-banner-section");
+    const pollutantsPanel = aqBanner.locator("#aq-panel-pollutants");
+    await expect(pollutantsPanel).toBeVisible();
+    for (const pollutantName of ["PM2.5", "PM10", "NO₂", "SO₂", "CO", "O₃"]) {
+      await expect(pollutantsPanel.getByText(pollutantName, { exact: true })).toBeVisible();
+    }
+    const pollutantGuides = pollutantsPanel.getByRole("button", { name: /Guide/i });
+    await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "true");
+    await pollutantGuides.nth(1).click();
+    await expect(pollutantGuides.nth(1)).toHaveAttribute("aria-expanded", "true");
+
+    const scaleTab = aqBanner.getByRole("tab", { name: "Air Quality Scale" });
+    await scaleTab.click();
+    await expect(scaleTab).toHaveAttribute("aria-selected", "true");
+    const scalePanel = aqBanner.locator("#aq-panel-scale");
+    await expect(scalePanel).toBeVisible();
+    await expect(scalePanel.getByText("Current", { exact: true })).toBeVisible();
+    await expect(scalePanel.getByText("0 – 50")).toBeVisible();
+
+    const pollutantsTab = aqBanner.getByRole("tab", { name: "Current Pollutants" });
+    await pollutantsTab.click();
+    await expect(pollutantsTab).toHaveAttribute("aria-selected", "true");
+
     // Interactive Smog & Wind-Plume Geo Explorer (layers, zoom, pin click, coordinate click)
-    const mapSection = page.locator("section").filter({
-      has: page.getByRole("heading", {
-        level: 2,
-        name: /Interactive Smog & Wind-Plume Geo Explorer/i,
-      }),
-    });
+    const mapSection = page.locator("#radar-map-section");
     await expect(mapSection).toBeVisible();
 
     const plumeBtn = mapSection.getByRole("button", { name: "PM2.5 Plume" });
     const windBtn = mapSection.getByRole("button", { name: "Wind Vectors" });
+    const precipRadarBtn = mapSection.getByRole("button", {
+      name: "Precipitation Radar",
+    });
+    const cloudsBtn = mapSection.getByRole("button", { name: "Clouds" });
+    const tempBtn = mapSection.getByRole("button", { name: "Temperature" });
     const familyPinsBtn = mapSection.getByRole("button", { name: "Family Pins" });
     await expect(plumeBtn).toHaveAttribute("aria-pressed", "true");
     await plumeBtn.click();
@@ -291,6 +324,43 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await familyPinsBtn.click();
     await expect(familyPinsBtn).toHaveAttribute("aria-pressed", "false");
     await familyPinsBtn.click();
+
+    // Multi-layer MORE MAPS toggles, Legend Footer & Play/Pause timeline scrubber
+    await cloudsBtn.click();
+    await expect(cloudsBtn).toHaveAttribute("aria-pressed", "true");
+    await tempBtn.click();
+    await expect(tempBtn).toHaveAttribute("aria-pressed", "true");
+    await precipRadarBtn.click();
+    await expect(precipRadarBtn).toHaveAttribute("aria-pressed", "true");
+
+    await expect(mapSection.getByText("Cloud %:")).toBeVisible();
+    await expect(mapSection.getByText("Temp °C:")).toBeVisible();
+    await expect(mapSection.getByText("Rain:")).toBeVisible();
+    await expect(mapSection.getByText("PM2.5 µg/m³:")).toBeVisible();
+    await expect(mapSection.getByText(/3×3 Regional Range/i)).toBeVisible();
+
+    const forecastModePill = mapSection.getByRole("button", {
+      name: "Forecast (Now .. +24h)",
+    });
+    const playBtn = mapSection.getByRole("button", {
+      name: /Play .* playback/i,
+    });
+    if ((await playBtn.isDisabled()) && (await forecastModePill.isVisible())) {
+      await forecastModePill.click();
+    }
+    await expect(playBtn).toBeEnabled();
+    await playBtn.click();
+    const pauseBtn = mapSection.getByRole("button", {
+      name: /Pause .* playback/i,
+    });
+    await expect(pauseBtn).toBeVisible();
+    await pauseBtn.click();
+    await expect(playBtn).toBeVisible();
+    await expect(
+      mapSection.getByRole("slider", {
+        name: /Scrub (Past Radar|Regional Forecast)/i,
+      }),
+    ).toBeVisible();
 
     if (!mapsConfigJson.interactiveGoogleMaps) {
       await mapSection.getByRole("button", { name: "Zoom in map" }).click();
@@ -798,5 +868,270 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       page.getByText(/Plain-Language Summary for Today:/i),
     ).toBeVisible();
     await runWcagAudit(page, "dashboard-simple-senior-mode");
+  });
+
+  test("8. /dashboard multi-horizon forecast (#extended-forecast-section), astronomy & 8 health/activity cards (#astronomy-health-section), and ventilation chart weather toggle & hourly cards (#ventilation-section)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
+
+    // Extended Forecast Section (MinuteCast 2h washout, Day & Night, 4-Period, 10-Day accordion)
+    const extendedSection = page.locator("#extended-forecast-section");
+    await expect(extendedSection).toBeVisible();
+    await expect(
+      extendedSection.getByRole("heading", {
+        name: /Multi-Horizon Weather & Smog Forecast/i,
+      }),
+    ).toBeVisible();
+    await expect(
+      extendedSection.getByText(/Next-2h Washout & Precipitation Cast/i),
+    ).toBeVisible();
+    await expect(extendedSection.getByText(/15-min intervals/i)).toBeVisible();
+    await expect(extendedSection.getByText(/Today Daytime/i)).toBeVisible();
+    await expect(extendedSection.getByText(/Tonight ·/i)).toBeVisible();
+    await expect(
+      extendedSection.getByText(/4-Period Sub-Day Breakdown/i),
+    ).toBeVisible();
+    for (const periodLabel of ["Morning", "Afternoon", "Evening", "Overnight"]) {
+      await expect(
+        extendedSection.getByText(periodLabel, { exact: true }),
+      ).toBeVisible();
+    }
+    await expect(
+      extendedSection.getByText(/10-Day Weather & 5-Day Air Quality Outlook/i),
+    ).toBeVisible();
+    await expect(extendedSection.getByText("AQ >5d N/A").first()).toBeVisible();
+
+    const tenDayRows = extendedSection.locator(
+      "button[aria-controls^='daily-panel-']",
+    );
+    expect(await tenDayRows.count()).toBeGreaterThanOrEqual(6);
+
+    await tenDayRows.first().click();
+    await expect(tenDayRows.first()).toHaveAttribute("aria-expanded", "true");
+    await expect(extendedSection.getByText("RealFeel Hi / Lo")).toBeVisible();
+    await expect(extendedSection.getByText("Air Quality Window")).toBeVisible();
+
+    await tenDayRows.nth(5).click();
+    await expect(tenDayRows.nth(5)).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      extendedSection.locator("[id^='daily-panel-']").getByText("AQ >5d N/A"),
+    ).toBeVisible();
+
+    // Astronomy & Health Matrix Section (Sun/Moon + 8 Health & Activity Cards + Detail Chart)
+    const astroHealthSection = page.locator("#astronomy-health-section");
+    await expect(astroHealthSection).toBeVisible();
+    await expect(
+      astroHealthSection.getByText(/Solar Arc & Daylight/i),
+    ).toBeVisible();
+    await expect(astroHealthSection.getByText("Sunrise")).toBeVisible();
+    await expect(astroHealthSection.getByText("Sunset")).toBeVisible();
+    await expect(
+      astroHealthSection.getByText(/Lunar Cycle & Illumination/i),
+    ).toBeVisible();
+    await expect(astroHealthSection.getByText("Moonrise")).toBeVisible();
+    await expect(astroHealthSection.getByText("Moonset")).toBeVisible();
+
+    const healthCardLabels = [
+      "Asthma & Airway",
+      "Sinus Pressure",
+      "Dust & Dander",
+      "Outdoor Running",
+      "Cycling",
+      "Driving Visibility",
+      "Window Airing",
+      "Pollen & Allergens",
+    ] as const;
+
+    for (const label of healthCardLabels) {
+      await expect(
+        astroHealthSection.getByRole("button", { name: new RegExp(label, "i") }),
+      ).toBeVisible();
+    }
+
+    const detailDrawer = astroHealthSection.locator("#health-card-detail-drawer");
+    const runningBtn = astroHealthSection.getByRole("button", {
+      name: /Outdoor Running/i,
+    });
+    await runningBtn.click();
+    await expect(runningBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(detailDrawer).toContainText(/Outdoor Running — Factor Breakdown/i);
+    await expect(detailDrawer).toContainText(/5-Day Outlook \(Outdoor Running\)/i);
+
+    const asthmaBtn = astroHealthSection.getByRole("button", {
+      name: /Asthma & Airway/i,
+    });
+    await asthmaBtn.click();
+    await expect(asthmaBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(detailDrawer).toContainText(/Asthma & Airway — Factor Breakdown/i);
+    await expect(detailDrawer).toContainText(/5-Day Outlook \(Asthma & Airway\)/i);
+
+    const pollenBtn = astroHealthSection.getByRole("button", {
+      name: /Pollen & Allergens/i,
+    });
+    await pollenBtn.click();
+    await expect(pollenBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(detailDrawer).toContainText(/Pollen & Allergens — Factor Breakdown/i);
+    await expect(detailDrawer).toContainText(/Europe|grains\/m³/i);
+
+    // Ventilation Section (PM2.5 vs Temp/Wind/Humidity toggle + Hourly Cards View)
+    const ventilationSection = page.locator("#ventilation-section");
+    await expect(ventilationSection).toBeVisible();
+
+    const pm25ModeBtn = ventilationSection.getByRole("button", {
+      name: /PM2\.5 & Inversion/i,
+    });
+    const weatherModeBtn = ventilationSection.getByRole("button", {
+      name: /Temp, Wind & Humidity/i,
+    });
+    await expect(pm25ModeBtn).toHaveAttribute("aria-pressed", "true");
+    await weatherModeBtn.click();
+    await expect(weatherModeBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(ventilationSection.getByText("Temp (°C)", { exact: true })).toBeVisible();
+    await expect(ventilationSection.getByText("Wind (km/h)", { exact: true })).toBeVisible();
+    await expect(ventilationSection.getByText("Humidity (%)", { exact: true })).toBeVisible();
+    await expect(
+      ventilationSection.getByRole("img", {
+        name: /24-hour temperature, wind speed, and relative humidity chart/i,
+      }),
+    ).toBeVisible();
+
+    await pm25ModeBtn.click();
+    await expect(pm25ModeBtn).toHaveAttribute("aria-pressed", "true");
+
+    const hourlyCardsBtn = ventilationSection.getByRole("button", {
+      name: /(Show|Hide) Hourly Cards View/i,
+    });
+    await hourlyCardsBtn.click();
+    await expect(hourlyCardsBtn).toHaveAttribute("aria-expanded", "true");
+    const hourlyCardsRegion = ventilationSection.getByRole("region", {
+      name: "24-hour hourly forecast cards",
+    });
+    await expect(hourlyCardsRegion).toBeVisible();
+    const hourCardButtons = hourlyCardsRegion.getByRole("button");
+    await expect(hourCardButtons).toHaveCount(24);
+    await hourCardButtons.nth(3).click();
+    await expect(hourCardButtons.nth(3)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("9. /dashboard Cmd+K Command Palette opens, navigates sections, switches benchmark city, and closes on Escape", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
+
+    const openPaletteBtn = page.getByRole("button", {
+      name: /Open command palette/i,
+    });
+    await expect(openPaletteBtn).toBeVisible();
+    await openPaletteBtn.click();
+
+    const paletteDialog = page.getByRole("dialog", {
+      name: "Quick command palette",
+    });
+    await expect(paletteDialog).toBeVisible();
+
+    // Closes on Escape
+    await page.keyboard.press("Escape");
+    await expect(paletteDialog).not.toBeVisible();
+
+    // Navigates to section
+    await openPaletteBtn.click();
+    await expect(paletteDialog).toBeVisible();
+    const filterInput = paletteDialog.getByLabel(
+      "Filter workspace sections, cities, and commands",
+    );
+    await filterInput.fill("washout");
+    await paletteDialog
+      .getByRole("button", {
+        name: /2h Washout, Day\/Night & 10-Day Forecast/i,
+      })
+      .click();
+    await expect(paletteDialog).not.toBeVisible();
+
+    // Switches benchmark city via Command Palette
+    await openPaletteBtn.click();
+    await expect(paletteDialog).toBeVisible();
+    await filterInput.fill("London");
+    const londonSwitchReq = page.waitForResponse((res) =>
+      airQualityCityMatches(res.url(), "london"),
+    );
+    await paletteDialog
+      .getByRole("button", { name: /Switch city to London/i })
+      .click();
+    expect((await londonSwitchReq).ok()).toBe(true);
+    await expect(paletteDialog).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: /London, United Kingdom/i }),
+    ).toBeVisible();
+  });
+
+  test("10. responsive layout (390x844 mobile & 1440x900 desktop) zero horizontal overflow and WCAG 2.1 AA audits across all 3 themes", async ({
+    page,
+  }) => {
+    const assertZeroOverflow = async (label: string) => {
+      const dims = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(
+        dims.scrollWidth,
+        `[${label}] Horizontal overflow: scrollWidth=${dims.scrollWidth} > innerWidth+2=${dims.innerWidth + 2}`,
+      ).toBeLessThanOrEqual(dims.innerWidth + 2);
+    };
+
+    const viewports = [
+      { name: "desktop", width: 1440, height: 900 },
+      { name: "mobile", width: 390, height: 844 },
+    ] as const;
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      // Landing page (/) overflow & WCAG audit
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText(/WHO 24h limit/i).first()).toBeVisible();
+      await assertZeroOverflow(`${vp.name}-landing-default`);
+      await runWcagAudit(page, `${vp.name}-landing-default`);
+
+      // Dashboard (/dashboard) Default, High-Contrast & Simple Senior overflow & WCAG audits
+      await page.goto("/dashboard");
+      await expect(page.getByText(/WHO 2021 Guideline Exceedance/i)).toBeVisible();
+      await expect(page.locator("#extended-forecast-section")).toBeVisible();
+      await expect(page.locator("#astronomy-health-section")).toBeVisible();
+
+      await assertZeroOverflow(`${vp.name}-dashboard-default`);
+      await runWcagAudit(page, `${vp.name}-dashboard-default`);
+
+      const highContrastBtn = page.getByRole("button", { name: "High-Contrast" });
+      await highContrastBtn.click();
+      await expect(highContrastBtn).toHaveAttribute("aria-pressed", "true");
+      await assertZeroOverflow(`${vp.name}-dashboard-high-contrast`);
+      await runWcagAudit(page, `${vp.name}-dashboard-high-contrast`);
+
+      await highContrastBtn.click();
+      await expect(highContrastBtn).toHaveAttribute("aria-pressed", "false");
+
+      const seniorBtn = page.getByRole("button", { name: "Simple Senior Mode" });
+      await seniorBtn.click();
+      await expect(seniorBtn).toHaveAttribute("aria-pressed", "true");
+      await assertZeroOverflow(`${vp.name}-dashboard-simple-senior`);
+      await runWcagAudit(page, `${vp.name}-dashboard-simple-senior`);
+
+      // Reset Simple Senior Mode so next viewport iteration starts cleanly
+      await seniorBtn.click();
+      await expect(seniorBtn).toHaveAttribute("aria-pressed", "false");
+    }
+
+    // Also audit open CommandPalette modal on desktop Default theme
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: /Open command palette/i }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Quick command palette" }),
+    ).toBeVisible();
+    await runWcagAudit(page, "desktop-command-palette-dialog");
+    await page.keyboard.press("Escape");
   });
 });

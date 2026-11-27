@@ -307,11 +307,14 @@ export function ImpactSimulatorPanel({
     <section
       id="impact-simulator-section"
       aria-labelledby="impact-simulator-heading"
-      className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="border-b border-slate-200 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
+            <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-950">
+              EPA Dose &amp; DEFRA/EPA Physics
+            </span>
             <h2
               id="impact-simulator-heading"
               className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -573,7 +576,7 @@ export function ImpactSimulatorPanel({
 
                 {/* 4 Quantitative Impact Cards */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       Dose Avoided
                     </div>
@@ -583,7 +586,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">PM2.5 / day</div>
                   </div>
 
-                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       Cigarette Equiv.
                     </div>
@@ -593,7 +596,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">cigs / day avoided</div>
                   </div>
 
-                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       CO2e Saved
                     </div>
@@ -603,7 +606,7 @@ export function ImpactSimulatorPanel({
                     <div className="text-[11px] text-slate-700">weekly footprint</div>
                   </div>
 
-                  <div className="vg-subcard rounded-lg border border-slate-300 bg-white p-3">
+                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-300 bg-white p-3">
                     <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-700">
                       100-Home Scale
                     </div>

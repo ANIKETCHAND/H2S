@@ -218,11 +218,15 @@ export function SmogActionPlanPanel({
 
   return (
     <section
+      id="smog-plan-section"
       aria-labelledby="smog-plan-heading"
-      className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
+          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-950">
+            Grounded GenAI Synthesis
+          </span>
           <h2
             id="smog-plan-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -325,7 +329,7 @@ export function SmogActionPlanPanel({
           <div
             role="tablist"
             aria-label="Smog action plan sections"
-            className="flex flex-wrap gap-1.5 border-b border-slate-300 pb-2"
+            className="vg-pill-track flex w-full flex-wrap justify-start rounded-2xl p-1"
           >
             {PLAN_TABS.map((tab, idx) => {
               const isSelected = activeTab === tab.id;
@@ -343,10 +347,10 @@ export function SmogActionPlanPanel({
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`rounded-lg border px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
                     isSelected
-                      ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                      : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                      ? "border-[#0B4F9C] bg-[#0B4F9C] text-white shadow-xs"
+                      : "border-transparent bg-transparent text-slate-900 hover:bg-white"
                   }`}
                 >
                   {tab.label}

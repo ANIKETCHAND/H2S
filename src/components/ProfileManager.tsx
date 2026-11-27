@@ -182,11 +182,15 @@ export function ProfileManager({
 
   return (
     <section
+      id="family-profile-section"
       aria-labelledby="family-profile-heading"
-      className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
+          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
+            Household Context
+          </span>
           <h2
             id="family-profile-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -194,7 +198,7 @@ export function ProfileManager({
             <Users className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
             Family &amp; Community Household Profiles
           </h2>
-          <p className="vg-muted-text text-xs text-slate-700 sm:text-sm">
+          <p className="vg-muted-text mt-1 text-xs text-slate-700 sm:text-sm">
             Tailor inhalation math, indoor air hacks, and Gemini plans to your exact
             home, stove, commute, and vulnerable family members.
           </p>

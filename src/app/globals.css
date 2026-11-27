@@ -38,6 +38,18 @@
   outline-offset: 2px;
 }
 
+/* Offset anchor scrolling beneath sticky quick-jump pill bar */
+#aq-banner-section,
+#extended-forecast-section,
+#astronomy-health-section,
+#radar-map-section,
+#family-profile-section,
+#smog-plan-section,
+#impact-simulator-section,
+#copilot-chat-section {
+  scroll-margin-top: 4.5rem;
+}
+
 /* High-visibility focus indicator across all interactive controls */
 .vg-root :focus-visible {
   outline: 3px solid var(--vg-focus);
@@ -48,8 +60,96 @@
 .vg-command-bg {
   background-color: var(--vg-bg);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(11, 79, 156, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 90% 8%, rgba(15, 118, 110, 0.06) 0%, transparent 38%);
+    radial-gradient(circle at 12% 0%, rgba(11, 79, 156, 0.09) 0%, transparent 45%),
+    radial-gradient(circle at 88% 6%, rgba(15, 118, 110, 0.07) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(244, 247, 251, 0) 240px);
+}
+
+/* Subtle atmospheric radial hero mesh (21st.dev + threeui.com inspired, pure CSS) */
+.vg-hero-glow {
+  position: relative;
+}
+
+.vg-hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(620px circle at 10% 15%, rgba(11, 79, 156, 0.08), transparent 60%),
+    radial-gradient(480px circle at 88% 18%, rgba(14, 116, 144, 0.07), transparent 62%),
+    radial-gradient(420px circle at 52% 95%, rgba(16, 185, 129, 0.06), transparent 60%);
+  z-index: 0;
+}
+
+.vg-hero-glow > :not(.vg-hero-decorative) {
+  position: relative;
+  z-index: 1;
+}
+
+.vg-hero-glow > .vg-hero-decorative {
+  z-index: 0;
+}
+
+/* Skiper-UI frosted glass header and sticky quick-jump bar */
+.vg-glass-bar {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Crisp 21st.dev bento card elevation transitions */
+.vg-bento-card {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.vg-bento-card:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.14);
+}
+
+/* Skiper-UI segmented pill track and items */
+.vg-pill-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background-color: #f1f5f9;
+  padding: 0.2rem;
+}
+
+.vg-pill-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+
+.vg-pill-item:hover {
+  background-color: #ffffff;
+  color: #0b4f9c;
+}
+
+.vg-pill-item[aria-pressed="true"],
+.vg-pill-item[data-active="true"] {
+  background-color: #0b4f9c;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
 }
 
 /* High-Contrast Mode overrides (WCAG AAA >= 7:1 targeting) */
@@ -68,16 +168,31 @@
   color: #000000 !important;
 }
 
+.vg-root[data-contrast="high"] .vg-hero-glow::before,
+.vg-root[data-contrast="high"] .vg-hero-decorative {
+  display: none !important;
+}
+
+.vg-root[data-contrast="high"] .vg-glass-bar {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: #000000 !important;
+  border-bottom-width: 2px !important;
+}
+
 .vg-root[data-contrast="high"] :focus-visible {
   outline: 3px solid #000000 !important;
   box-shadow: 0 0 0 6px #facc15 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-card {
+.vg-root[data-contrast="high"] .vg-card,
+.vg-root[data-contrast="high"] .vg-bento-card {
   background-color: #ffffff !important;
   border-color: #000000 !important;
   border-width: 2px !important;
   box-shadow: none !important;
+  transform: none !important;
 }
 
 .vg-root[data-contrast="high"] .vg-subcard {
@@ -99,6 +214,24 @@
 .vg-root[data-contrast="high"] .vg-secondary-btn {
   background-color: #ffffff !important;
   color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-pill-track {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-pill-item {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+}
+
+.vg-root[data-contrast="high"] .vg-pill-item[aria-pressed="true"],
+.vg-root[data-contrast="high"] .vg-pill-item[data-active="true"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
   border: 2px solid #000000 !important;
 }
 
@@ -146,7 +279,8 @@
   border: 2px solid #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-badge {
+.vg-root[data-contrast="high"] .vg-badge,
+.vg-root[data-contrast="high"] kbd {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 2px solid #000000 !important;
@@ -180,6 +314,7 @@
 .vg-root[data-senior="true"] button,
 .vg-root[data-senior="true"] input,
 .vg-root[data-senior="true"] select,
+.vg-root[data-senior="true"] .vg-pill-item,
 .vg-root[data-senior="true"] a.vg-primary-btn,
 .vg-root[data-senior="true"] a.vg-secondary-btn {
   min-height: 48px;
@@ -190,6 +325,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .vg-hero-glow::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .vg-bento-card:hover {
+    transform: none !important;
+  }
+
   .vg-root *,
   .vg-root *::before,
   .vg-root *::after {

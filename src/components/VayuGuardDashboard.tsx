@@ -35,6 +35,7 @@ import {
   updateProfile,
 } from "@/components/api";
 import { TopUtilityBar } from "@/components/TopUtilityBar";
+import { CommandPalette } from "@/components/CommandPalette";
 import { AirQualityBanner } from "@/components/AirQualityBanner";
 import { InteractiveSmogMap } from "@/components/InteractiveSmogMap";
 import { ProfileManager } from "@/components/ProfileManager";
@@ -48,10 +49,26 @@ import { SmogCopilotChat } from "@/components/SmogCopilotChat";
 import { AuthModal } from "@/components/AuthOnboardingPanel";
 import { useAccessibilityPreferences } from "@/components/useAccessibilityPreferences";
 
+const DASHBOARD_SECTION_PILLS: ReadonlyArray<{
+  id: string;
+  label: string;
+}> = [
+  { id: "aq-banner-section", label: "Live AQI" },
+  { id: "extended-forecast-section", label: "Forecast & 10-Day" },
+  { id: "astronomy-health-section", label: "Sun & Health" },
+  { id: "radar-map-section", label: "Radar & Map" },
+  { id: "family-profile-section", label: "Profiles" },
+  { id: "smog-plan-section", label: "Action Plan" },
+  { id: "impact-simulator-section", label: "Simulator" },
+  { id: "copilot-chat-section", label: "AI Assistant" },
+];
+
 export function VayuGuardDashboard() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [session, setSession] = useState<SessionStatusResponse | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+  const [activeJumpSection, setActiveJumpSection] = useState<string>("aq-banner-section");
   const [standard, setStandard] = useState<AqiStandard>(APP_CONFIG.defaultStandard);
   const { highContrast, seniorMode, toggleHighContrast, toggleSeniorMode } =
     useAccessibilityPreferences();
@@ -260,7 +277,7 @@ export function VayuGuardDashboard() {
     [loadAirQualityForCoords, standard],
   );
 
-  const handleUseCurrentLocation = () => {
+  const handleUseCurrentLocation = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setCityError("Browser geolocation is unavailable in this environment.");
       return;
@@ -280,17 +297,20 @@ export function VayuGuardDashboard() {
       },
       { timeout: APP_CONFIG.timings.geolocationTimeoutMs },
     );
-  };
+  }, [loadAirQualityForCoords, standard]);
 
-  const handleChangeStandard = (nextStandard: AqiStandard) => {
-    if (nextStandard === standard) return;
-    setStandard(nextStandard);
-    if (report) {
-      void loadAirQualityForCoords(report.lat, report.lon, nextStandard);
-    } else {
-      void loadAirQualityForCity(currentCity, nextStandard);
-    }
-  };
+  const handleChangeStandard = useCallback(
+    (nextStandard: AqiStandard) => {
+      if (nextStandard === standard) return;
+      setStandard(nextStandard);
+      if (report) {
+        void loadAirQualityForCoords(report.lat, report.lon, nextStandard);
+      } else {
+        void loadAirQualityForCity(currentCity, nextStandard);
+      }
+    },
+    [currentCity, loadAirQualityForCity, loadAirQualityForCoords, report, standard],
+  );
 
   const persistActiveProfileId = useCallback((id: string | null) => {
     setActiveProfileId(id);
@@ -367,7 +387,7 @@ export function VayuGuardDashboard() {
     }
   };
 
-  const handleGeneratePlan = async () => {
+  const handleGeneratePlan = useCallback(async () => {
     if (!activeProfile || !report) return;
     setIsGeneratingPlan(true);
     setPlanError(null);
@@ -386,7 +406,7 @@ export function VayuGuardDashboard() {
     } finally {
       setIsGeneratingPlan(false);
     }
-  };
+  }, [activeProfile, report, standard]);
 
   const handleLogAction = async (input: ActionLogInput): Promise<boolean> => {
     setIsLoggingAction(true);
@@ -495,7 +515,45 @@ export function VayuGuardDashboard() {
         onDismissError={() => setCityError(null)}
         onOpenSignIn={() => setAuthModalOpen(true)}
         onSignOut={() => void handleSignOut()}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
+
+      {/* Sticky Quick-Jump Segmented Section Pills */}
+      <nav
+        aria-label="Workspace section quick navigation"
+        className="vg-glass-bar sticky top-0 z-20 border-b border-slate-200/90 shadow-2xs"
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="Workspace quick-jump pills"
+            className="overflow-x-auto py-0.5"
+          >
+            <div className="vg-pill-track">
+              {DASHBOARD_SECTION_PILLS.map((pill) => {
+                const isActive = activeJumpSection === pill.id;
+                return (
+                  <a
+                    key={pill.id}
+                    href={`#${pill.id}`}
+                    data-active={isActive ? "true" : "false"}
+                    onClick={() => setActiveJumpSection(pill.id)}
+                    className="vg-pill-item"
+                  >
+                    {pill.label}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+          {report && (
+            <span className="vg-muted-text hidden shrink-0 font-mono text-xs font-bold text-slate-800 lg:inline">
+              {report.city} · AQI {report.aqi}
+            </span>
+          )}
+        </div>
+      </nav>
 
       <main
         id="main-content"
@@ -563,6 +621,22 @@ export function VayuGuardDashboard() {
           onSendMessage={handleSendChat}
         />
       </main>
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        currentCity={currentCity}
+        standard={standard}
+        highContrast={highContrast}
+        seniorMode={seniorMode}
+        canGeneratePlan={Boolean(activeProfile && report && !isGeneratingPlan)}
+        onSelectCity={handleSearchCity}
+        onUseCurrentLocation={handleUseCurrentLocation}
+        onChangeStandard={handleChangeStandard}
+        onGeneratePlan={() => void handleGeneratePlan()}
+        onToggleHighContrast={toggleHighContrast}
+        onToggleSeniorMode={toggleSeniorMode}
+      />
 
       <AuthModal
         open={authModalOpen}

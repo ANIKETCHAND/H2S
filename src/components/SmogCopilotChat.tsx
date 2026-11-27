@@ -74,11 +74,15 @@ export function SmogCopilotChat({
 
   return (
     <section
+      id="copilot-chat-section"
       aria-labelledby="copilot-chat-heading"
-      className="vg-card rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
+      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
+          <span className="vg-badge mb-1.5 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
+            Grounded Household Q&amp;A
+          </span>
           <h2
             id="copilot-chat-heading"
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
@@ -187,7 +191,7 @@ export function SmogCopilotChat({
                 }`}
               >
                 <div
-                  className={`max-w-3xl rounded-xl border px-4 py-3 text-sm ${
+                  className={`max-w-3xl rounded-2xl border px-4 py-3 text-sm shadow-2xs ${
                     isAssistant
                       ? "border-slate-300 bg-white text-slate-900"
                       : "border-[#0B4F9C] bg-[#0B4F9C] text-white"

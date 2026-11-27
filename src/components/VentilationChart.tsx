@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useId, useMemo, useState } from "react";
-import { Shield, Table2, Wind } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  Shield,
+  Table2,
+  Thermometer,
+  Wind,
+} from "lucide-react";
 import type { AqiStandard, HourlyForecastPoint } from "@/types/contracts";
 import {
   WHO_PM25_24H_GUIDELINE,
@@ -17,27 +25,32 @@ interface VentilationChartProps {
   bestVentilationWindow: string;
 }
 
+type ChartMode = "pm25" | "weather";
+
 export function VentilationChart({
   hourlyForecast,
   standard,
   bestVentilationWindow,
 }: VentilationChartProps) {
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
+  const [chartMode, setChartMode] = useState<ChartMode>("pm25");
   const [showTable, setShowTable] = useState<boolean>(false);
+  const [showHourlyCards, setShowHourlyCards] = useState<boolean>(false);
   const scrubberId = useId();
 
   const points = useMemo(() => hourlyForecast.slice(0, 24), [hourlyForecast]);
 
   const chartMetrics = useMemo(() => {
     const width = 760;
-    const height = 220;
+    const height = 228;
     const padLeft = 46;
-    const padRight = 20;
-    const padTop = 22;
+    const padRight = 40;
+    const padTop = 24;
     const padBottom = 38;
     const plotWidth = width - padLeft - padRight;
     const plotHeight = height - padTop - padBottom;
 
+    // PM2.5 + Inversion bounds
     const maxPm25 = Math.max(
       35,
       ...points.map((p) => p.pm25),
@@ -45,25 +58,46 @@ export function VentilationChart({
     );
     const yMax = Math.ceil(maxPm25 / 10) * 10;
 
+    // Temperature, Wind & Humidity bounds
+    const temps = points.map((p) => p.temperatureC ?? 15);
+    const tempMin = Math.floor(Math.min(...temps) - 2);
+    const tempMax = Math.ceil(Math.max(...temps, tempMin + 6) + 2);
+    const windMax = Math.max(20, ...points.map((p) => p.windSpeedKmh ?? 0));
+
     const coords = points.map((point, index) => {
       const ratioX = points.length > 1 ? index / (points.length - 1) : 0;
       const x = padLeft + ratioX * plotWidth;
-      const y = padTop + plotHeight - (point.pm25 / yMax) * plotHeight;
-      return { point, index, x, y };
+      const yPm = padTop + plotHeight - (point.pm25 / yMax) * plotHeight;
+      const tempVal = point.temperatureC ?? 15;
+      const yTemp =
+        padTop +
+        plotHeight -
+        ((tempVal - tempMin) / Math.max(1, tempMax - tempMin)) * plotHeight;
+      const windVal = point.windSpeedKmh ?? 0;
+      const yWind = padTop + plotHeight - (windVal / windMax) * plotHeight;
+      const humVal = point.humidityPct ?? 50;
+      const yHum = padTop + plotHeight - (humVal / 100) * plotHeight;
+      return { point, index, x, yPm, yTemp, yWind, yHum };
     });
 
-    const linePath = coords
-      .map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-      .join(" ");
+    const buildLine = (selector: (c: (typeof coords)[number]) => number) =>
+      coords
+        .map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x.toFixed(1)},${selector(c).toFixed(1)}`)
+        .join(" ");
 
-    const areaPath =
+    const pmLinePath = buildLine((c) => c.yPm);
+    const pmAreaPath =
       coords.length > 0
-        ? `${linePath} L${coords[coords.length - 1]?.x.toFixed(1) ?? padLeft},${(
+        ? `${pmLinePath} L${coords[coords.length - 1]?.x.toFixed(1) ?? padLeft},${(
             padTop + plotHeight
           ).toFixed(1)} L${coords[0]?.x.toFixed(1) ?? padLeft},${(
             padTop + plotHeight
           ).toFixed(1)} Z`
         : "";
+
+    const tempLinePath = buildLine((c) => c.yTemp);
+    const windLinePath = buildLine((c) => c.yWind);
+    const humLinePath = buildLine((c) => c.yHum);
 
     const whoY = padTop + plotHeight - (WHO_PM25_24H_GUIDELINE / yMax) * plotHeight;
 
@@ -77,16 +111,25 @@ export function VentilationChart({
       plotWidth,
       plotHeight,
       yMax,
+      tempMin,
+      tempMax,
+      windMax,
       whoY,
       coords,
-      linePath,
-      areaPath,
+      pmLinePath,
+      pmAreaPath,
+      tempLinePath,
+      windLinePath,
+      humLinePath,
     };
   }, [points]);
 
   if (points.length === 0) {
     return (
-      <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+      <div
+        id="ventilation-section"
+        className="vg-subcard rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700"
+      >
         Hourly forecast data is currently unavailable for this location.
       </div>
     );
@@ -100,29 +143,85 @@ export function VentilationChart({
     : null;
 
   return (
-    <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div
+      id="ventilation-section"
+      className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
             <Wind className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
             24-Hour Clean-Air Ventilation Window Chart
           </h3>
           <p className="vg-muted-text text-xs text-slate-700">
-            Green vertical bands mark safer ventilation hours ({bestVentilationWindow}).
-            Dashed line shows WHO 24h PM2.5 guideline (15 µg/m³).
+            {chartMode === "pm25"
+              ? `Green vertical bands mark safer ventilation hours (${bestVentilationWindow}). Dashed line shows WHO 24h PM2.5 guideline (15 µg/m³).`
+              : "Tracks 24-hour temperature (°C), wind dispersion (km/h), and relative humidity (%) synced to the scrubber."}
           </p>
         </div>
 
-        <button
-          type="button"
-          aria-expanded={showTable}
-          aria-controls="hourly-forecast-table-region"
-          onClick={() => setShowTable((prev) => !prev)}
-          className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
-        >
-          <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-          {showTable ? "Hide Hourly Data Table" : "Show Hourly Data Table"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Hourly Chart Mode Toggle */}
+          <div
+            role="group"
+            aria-label="Hourly chart metric mode"
+            className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={chartMode === "pm25"}
+              onClick={() => setChartMode("pm25")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                chartMode === "pm25"
+                  ? "bg-[#0B4F9C] text-white"
+                  : "text-slate-800 hover:bg-slate-100"
+              }`}
+            >
+              <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+              PM2.5 &amp; Inversion
+            </button>
+            <button
+              type="button"
+              aria-pressed={chartMode === "weather"}
+              onClick={() => setChartMode("weather")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                chartMode === "weather"
+                  ? "bg-[#0B4F9C] text-white"
+                  : "text-slate-800 hover:bg-slate-100"
+              }`}
+            >
+              <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
+              Temp, Wind &amp; Humidity
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showHourlyCards}
+            aria-controls="hourly-cards-accordion-region"
+            onClick={() => setShowHourlyCards((prev) => !prev)}
+            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            {showHourlyCards ? "Hide Hourly Cards View" : "Show Hourly Cards View"}
+            {showHourlyCards ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-expanded={showTable}
+            aria-controls="hourly-forecast-table-region"
+            onClick={() => setShowTable((prev) => !prev)}
+            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+          >
+            <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {showTable ? "Hide Hourly Data Table" : "Show Hourly Data Table"}
+          </button>
+        </div>
       </div>
 
       {/* Selected hour live readout + Activity Safety Matrix */}
@@ -147,9 +246,19 @@ export function VentilationChart({
                   Temp: {formatNumber(activePoint.temperatureC, 1)}°C
                 </span>
               )}
+              {typeof activePoint.feelsLikeC === "number" && (
+                <span className="vg-muted-text text-slate-700">
+                  RealFeel: {formatNumber(activePoint.feelsLikeC, 1)}°C
+                </span>
+              )}
               {typeof activePoint.humidityPct === "number" && (
                 <span className="vg-muted-text text-slate-700">
                   RH: {Math.round(activePoint.humidityPct)}%
+                </span>
+              )}
+              {typeof activePoint.windGustsKmh === "number" && (
+                <span className="vg-muted-text text-slate-700">
+                  Gusts: {formatNumber(activePoint.windGustsKmh, 1)} km/h
                 </span>
               )}
             </div>
@@ -240,6 +349,24 @@ export function VentilationChart({
         />
       </div>
 
+      {/* Weather mode legend */}
+      {chartMode === "weather" && (
+        <div className="mb-2 flex flex-wrap items-center gap-4 text-xs font-bold text-slate-800">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-5 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+            Temp (°C)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-5 rounded-full bg-[#0B4F9C]" aria-hidden="true" />
+            Wind (km/h)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-5 rounded-full bg-[#0F766E]" aria-hidden="true" />
+            Humidity (%)
+          </span>
+        </div>
+      )}
+
       {/* Responsive SVG chart */}
       <div
         role="region"
@@ -250,7 +377,11 @@ export function VentilationChart({
         <svg
           viewBox={`0 0 ${chartMetrics.width} ${chartMetrics.height}`}
           role="img"
-          aria-label={`24-hour PM2.5 and clean-air ventilation window chart. Best window: ${bestVentilationWindow}.`}
+          aria-label={
+            chartMode === "pm25"
+              ? `24-hour PM2.5 and clean-air ventilation window chart. Best window: ${bestVentilationWindow}.`
+              : "24-hour temperature, wind speed, and relative humidity chart."
+          }
           className="h-auto w-full min-w-[560px]"
         >
           <defs>
@@ -266,7 +397,14 @@ export function VentilationChart({
               chartMetrics.padTop +
               chartMetrics.plotHeight -
               fraction * chartMetrics.plotHeight;
-            const labelVal = Math.round(fraction * chartMetrics.yMax);
+            const leftVal =
+              chartMode === "pm25"
+                ? Math.round(fraction * chartMetrics.yMax)
+                : Math.round(
+                    chartMetrics.tempMin +
+                      fraction * (chartMetrics.tempMax - chartMetrics.tempMin),
+                  );
+            const rightVal = Math.round(fraction * 100);
             return (
               <g key={fraction}>
                 <line
@@ -285,68 +423,112 @@ export function VentilationChart({
                   fill="#334155"
                   fontFamily="var(--font-mono)"
                 >
-                  {labelVal}
+                  {chartMode === "pm25" ? leftVal : `${leftVal}°`}
                 </text>
+                {chartMode === "weather" && (
+                  <text
+                    x={chartMetrics.width - chartMetrics.padRight + 8}
+                    y={y + 4}
+                    textAnchor="start"
+                    fontSize="10.5"
+                    fill="#334155"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {rightVal}%
+                  </text>
+                )}
               </g>
             );
           })}
 
           {/* Green shaded bands for clean-air ventilation windows */}
-          {chartMetrics.coords.map((coord, idx) => {
-            if (!coord.point.ventilationWindowOpen) return null;
-            const slotWidth =
-              points.length > 1
-                ? chartMetrics.plotWidth / (points.length - 1)
-                : chartMetrics.plotWidth;
-            const bandX = Math.max(chartMetrics.padLeft, coord.x - slotWidth / 2);
-            const bandW = Math.min(
-              slotWidth,
-              chartMetrics.width - chartMetrics.padRight - bandX,
-            );
-            return (
-              <rect
-                key={`win-${idx}`}
-                x={bandX}
-                y={chartMetrics.padTop}
-                width={bandW}
-                height={chartMetrics.plotHeight}
-                fill="#10B981"
-                fillOpacity="0.16"
+          {chartMode === "pm25" &&
+            chartMetrics.coords.map((coord, idx) => {
+              if (!coord.point.ventilationWindowOpen) return null;
+              const slotWidth =
+                points.length > 1
+                  ? chartMetrics.plotWidth / (points.length - 1)
+                  : chartMetrics.plotWidth;
+              const bandX = Math.max(chartMetrics.padLeft, coord.x - slotWidth / 2);
+              const bandW = Math.min(
+                slotWidth,
+                chartMetrics.width - chartMetrics.padRight - bandX,
+              );
+              return (
+                <rect
+                  key={`win-${idx}`}
+                  x={bandX}
+                  y={chartMetrics.padTop}
+                  width={bandW}
+                  height={chartMetrics.plotHeight}
+                  fill="#10B981"
+                  fillOpacity="0.16"
+                />
+              );
+            })}
+
+          {chartMode === "pm25" ? (
+            <>
+              {/* WHO 24h PM2.5 guideline dashed line */}
+              <line
+                x1={chartMetrics.padLeft}
+                y1={chartMetrics.whoY}
+                x2={chartMetrics.width - chartMetrics.padRight}
+                y2={chartMetrics.whoY}
+                stroke="#047857"
+                strokeWidth="1.5"
+                strokeDasharray="6 4"
               />
-            );
-          })}
+              <text
+                x={chartMetrics.width - chartMetrics.padRight - 4}
+                y={Math.max(chartMetrics.padTop + 12, chartMetrics.whoY - 5)}
+                textAnchor="end"
+                fontSize="10.5"
+                fontWeight="700"
+                fill="#065F46"
+              >
+                WHO 24h (15 µg/m³)
+              </text>
 
-          {/* WHO 24h PM2.5 guideline dashed line */}
-          <line
-            x1={chartMetrics.padLeft}
-            y1={chartMetrics.whoY}
-            x2={chartMetrics.width - chartMetrics.padRight}
-            y2={chartMetrics.whoY}
-            stroke="#047857"
-            strokeWidth="1.5"
-            strokeDasharray="6 4"
-          />
-          <text
-            x={chartMetrics.width - chartMetrics.padRight - 4}
-            y={Math.max(chartMetrics.padTop + 12, chartMetrics.whoY - 5)}
-            textAnchor="end"
-            fontSize="10.5"
-            fontWeight="700"
-            fill="#065F46"
-          >
-            WHO 24h (15 µg/m³)
-          </text>
-
-          {/* PM2.5 curve area and stroke */}
-          <path d={chartMetrics.areaPath} fill="url(#vgPmAreaGrad)" />
-          <path
-            d={chartMetrics.linePath}
-            fill="none"
-            stroke="#0B4F9C"
-            strokeWidth="2.75"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
+              {/* PM2.5 curve area and stroke */}
+              <path d={chartMetrics.pmAreaPath} fill="url(#vgPmAreaGrad)" />
+              <path
+                d={chartMetrics.pmLinePath}
+                fill="none"
+                stroke="#0B4F9C"
+                strokeWidth="2.75"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </>
+          ) : (
+            <>
+              <path
+                d={chartMetrics.humLinePath}
+                fill="none"
+                stroke="#0F766E"
+                strokeWidth="2"
+                strokeDasharray="5 4"
+                strokeLinecap="round"
+              />
+              <path
+                d={chartMetrics.windLinePath}
+                fill="none"
+                stroke="#0B4F9C"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <path
+                d={chartMetrics.tempLinePath}
+                fill="none"
+                stroke="#B91C1C"
+                strokeWidth="2.75"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </>
+          )}
 
           {/* Selected vertical guide */}
           {activeCoord && (
@@ -365,6 +547,16 @@ export function VentilationChart({
           {chartMetrics.coords.map((coord, idx) => {
             const isSelected = idx === safeIndex;
             const showLabel = idx % 3 === 0 || idx === points.length - 1;
+            const nodeY = chartMode === "pm25" ? coord.yPm : coord.yTemp;
+            const nodeColor =
+              chartMode === "pm25"
+                ? coord.point.ventilationWindowOpen
+                  ? "#047857"
+                  : coord.point.inversionRisk === "severe" ||
+                      coord.point.inversionRisk === "high"
+                    ? "#B45309"
+                    : "#0B4F9C"
+                : "#B91C1C";
             return (
               <g key={coord.point.timestampIso + idx}>
                 {showLabel && (
@@ -381,9 +573,9 @@ export function VentilationChart({
                 )}
                 <circle
                   cx={coord.x}
-                  cy={coord.y}
+                  cy={nodeY}
                   r={isSelected ? 6.5 : 4}
-                  fill={coord.point.ventilationWindowOpen ? "#047857" : "#0B4F9C"}
+                  fill={nodeColor}
                   stroke="#FFFFFF"
                   strokeWidth="2"
                   className="cursor-pointer"
@@ -423,6 +615,115 @@ export function VentilationChart({
           );
         })}
       </div>
+
+      {/* Expandable Hourly Cards View (synced with 24h scrubber) */}
+      {showHourlyCards && (
+        <div
+          id="hourly-cards-accordion-region"
+          role="region"
+          aria-label="24-hour hourly forecast cards"
+          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {points.map((point, idx) => {
+            const isSelected = idx === safeIndex;
+            const invMeta = getInversionMeta(point.inversionRisk);
+            return (
+              <button
+                key={`card-${point.timestampIso}-${idx}`}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedIndex(idx)}
+                className={`vg-subcard flex flex-col justify-between rounded-xl border p-3 text-left transition ${
+                  isSelected
+                    ? "border-2 border-[#0B4F9C] bg-blue-50/70"
+                    : "border-slate-300 bg-white hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <span className="font-mono text-sm font-extrabold text-slate-900">
+                    {point.hourLabel}
+                  </span>
+                  <span
+                    className={`vg-badge rounded-full border px-2 py-0.5 text-[10px] font-bold ${invMeta.classes}`}
+                  >
+                    AQI {point.aqi} · PM2.5 {formatNumber(point.pm25, 1)}
+                  </span>
+                </div>
+
+                <div className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Temp: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.temperatureC === "number"
+                        ? `${formatNumber(point.temperatureC, 1)}°C`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">RealFeel: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.feelsLikeC === "number"
+                        ? `${formatNumber(point.feelsLikeC, 1)}°C`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Wind/Gust: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.windSpeedKmh === "number"
+                        ? formatNumber(point.windSpeedKmh, 0)
+                        : "—"}
+                      {typeof point.windGustsKmh === "number"
+                        ? `/${formatNumber(point.windGustsKmh, 0)} km/h`
+                        : " km/h"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Dew Pt: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.dewPointC === "number"
+                        ? `${formatNumber(point.dewPointC, 1)}°C`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">UV: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.uvIndex === "number"
+                        ? formatNumber(point.uvIndex, 1)
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Clouds: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.cloudCoverPct === "number"
+                        ? `${Math.round(point.cloudCoverPct)}%`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Vis: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.visibilityKm === "number"
+                        ? `${formatNumber(point.visibilityKm, 1)} km`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="text-slate-800">
+                    <span className="vg-muted-text font-semibold text-slate-700">Humidity: </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {typeof point.humidityPct === "number"
+                        ? `${Math.round(point.humidityPct)}%`
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Toggleable accessible HTML table */}
       {showTable && (
