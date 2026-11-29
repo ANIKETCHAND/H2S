@@ -37,7 +37,6 @@ import {
 import { TopUtilityBar } from "@/components/TopUtilityBar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AirQualityBanner } from "@/components/AirQualityBanner";
-import { InteractiveSmogMap } from "@/components/InteractiveSmogMap";
 import { ProfileManager } from "@/components/ProfileManager";
 import { SmogActionPlanPanel } from "@/components/SmogActionPlanPanel";
 import {
@@ -56,7 +55,6 @@ const DASHBOARD_SECTION_PILLS: ReadonlyArray<{
   { id: "aq-banner-section", label: "Live AQI" },
   { id: "extended-forecast-section", label: "Forecast & 10-Day" },
   { id: "astronomy-health-section", label: "Sun & Health" },
-  { id: "radar-map-section", label: "Radar & Map" },
   { id: "family-profile-section", label: "Profiles" },
   { id: "smog-plan-section", label: "Action Plan" },
   { id: "impact-simulator-section", label: "Simulator" },
@@ -268,13 +266,6 @@ export function VayuGuardDashboard() {
       void loadAirQualityForCity(city, standard);
     },
     [loadAirQualityForCity, standard],
-  );
-
-  const handleSelectCoords = useCallback(
-    (lat: number, lon: number) => {
-      void loadAirQualityForCoords(lat, lon, standard);
-    },
-    [loadAirQualityForCoords, standard],
   );
 
   const handleUseCurrentLocation = useCallback(() => {
@@ -558,14 +549,6 @@ export function VayuGuardDashboard() {
           report={report}
           isLoading={isLoadingCity}
           seniorMode={seniorMode}
-        />
-
-        <InteractiveSmogMap
-          report={report}
-          profiles={profiles}
-          isLoading={isLoadingCity}
-          onSelectCoords={handleSelectCoords}
-          onSelectCity={handleSearchCity}
         />
 
         <ProfileManager

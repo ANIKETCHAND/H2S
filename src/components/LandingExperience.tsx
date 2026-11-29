@@ -19,7 +19,6 @@ import {
   LogIn,
   LogOut,
   MapPin,
-  Radar,
   Search,
   Shield,
   ShieldCheck,
@@ -101,7 +100,7 @@ const EXPOSURE_TIERS: ReadonlyArray<{
 ];
 
 const SHOWCASE_STEPS: ReadonlyArray<{
-  id: "radar" | "gemini" | "tracker";
+  id: "meteorology" | "gemini" | "tracker";
   stepNumber: string;
   title: string;
   subtitle: string;
@@ -109,17 +108,17 @@ const SHOWCASE_STEPS: ReadonlyArray<{
   badge: string;
 }> = [
   {
-    id: "radar",
+    id: "meteorology",
     stepNumber: "01",
-    title: "Live Inversion, Radar & 10-Day Outlook",
+    title: "Live Inversion, Comfort & 10-Day Outlook",
     subtitle:
-      "Combines criteria pollutants, RealFeel meteorology, boundary-layer height, and multi-layer radar.",
+      "Combines criteria pollutants, RealFeel comfort meteorology, boundary-layer height, and multi-horizon forecasts.",
     highlights: [
       "Early detection of shallow thermal inversions",
       "Cleanest 3-hour ventilation windows across 24h & 10-day outlooks",
-      "RainViewer precipitation, cloud cover, temperature & wind vectors",
+      "2-hour precipitation washout cast and 8 health/activity indices",
     ],
-    badge: "Google Weather + Open-Meteo + RainViewer",
+    badge: "Google Weather + Open-Meteo Live",
   },
   {
     id: "gemini",
@@ -521,7 +520,7 @@ export function LandingExperience() {
               </h1>
 
               <p className="vg-muted-text mt-4 max-w-xl text-base font-medium leading-relaxed text-slate-600 sm:text-lg">
-                Live smog forecasts, multi-layer radar, and personalized household clean-air guidance.
+                Live smog forecasts, boundary-layer inversion tracking, and personalized household clean-air guidance.
               </p>
 
               {seniorMode && (
@@ -701,18 +700,18 @@ export function LandingExperience() {
             <article className="vg-card vg-bento-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
                 <span className="vg-badge inline-flex items-center gap-1.5 rounded-full border border-teal-700/35 bg-teal-50/75 px-2.5 py-0.5 text-xs font-bold text-teal-950">
-                  <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-                  Multi-Layer Radar
+                  <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ventilation &amp; Inversion
                 </span>
                 <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
-                  RainViewer + Open-Meteo
+                  24h Hourly · Cards &amp; Table
                 </span>
               </div>
               <h3 className="mt-3 text-base font-extrabold text-slate-900">
-                Precipitation Radar, Wind Vectors, Clouds &amp; Thermal Grid
+                24h Inversion Tracking &amp; Safe Airing Windows
               </h3>
               <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
-                Past rain radar, cloud cover, wind vectors, and coordinate sampling.
+                Boundary-layer height, temp/wind/humidity toggle, and mask advice.
               </p>
             </article>
 

@@ -15,8 +15,6 @@ import type {
   HouseholdProfileInput,
   ImpactSimulationInput,
   ImpactSimulationResult,
-  MapsConfigResponse,
-  RadarGridResponse,
   SessionStatusResponse,
   UserSession,
 } from "@/types/contracts";
@@ -218,24 +216,5 @@ export async function signInDemoFamily(
 export async function signOutSession(): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>("/api/auth/logout", {
     method: "POST",
-  });
-}
-
-export async function fetchMapsConfig(): Promise<MapsConfigResponse> {
-  return requestJson<MapsConfigResponse>("/api/maps/config", {
-    cache: "no-store",
-  });
-}
-
-export async function fetchRadarGrid(
-  lat: number,
-  lon: number,
-): Promise<RadarGridResponse> {
-  const search = new URLSearchParams({
-    lat: String(lat),
-    lon: String(lon),
-  });
-  return requestJson<RadarGridResponse>(`/api/maps/radar?${search.toString()}`, {
-    cache: "no-store",
   });
 }

@@ -4,7 +4,6 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
-  Compass,
   Contrast,
   Eye,
   LocateFixed,
@@ -44,7 +43,7 @@ interface PaletteCommandItem {
   keywords: string;
   badge?: string;
   disabled?: boolean;
-  icon: "air" | "forecast" | "sun" | "radar" | "users" | "sparkles" | "sliders" | "chat" | "city" | "locate" | "contrast" | "senior";
+  icon: "air" | "forecast" | "sun" | "users" | "sparkles" | "sliders" | "chat" | "city" | "locate" | "contrast" | "senior";
   onSelect: () => void;
 }
 
@@ -79,8 +78,6 @@ function CommandIcon({ kind }: { kind: PaletteCommandItem["icon"] }) {
       return <Activity className={cls} aria-hidden="true" />;
     case "sun":
       return <Sun className={cls} aria-hidden="true" />;
-    case "radar":
-      return <Compass className={cls} aria-hidden="true" />;
     case "users":
       return <Users className={cls} aria-hidden="true" />;
     case "sparkles":
@@ -169,19 +166,6 @@ function PaletteDialogBody({
         },
       },
       {
-        id: "sec-radar",
-        group: "Sections",
-        label: "Interactive Smog & Weather Radar Map",
-        subtitle: "Radar, wind, clouds & temp",
-        keywords: "section radar map precipitation clouds temperature wind plume",
-        badge: "Section",
-        icon: "radar",
-        onSelect: () => {
-          onClose();
-          scrollToDashboardSection("radar-map-section");
-        },
-      },
-      {
         id: "sec-profiles",
         group: "Sections",
         label: "Family Household Profiles",
@@ -241,7 +225,7 @@ function PaletteDialogBody({
         id: `city-${city.toLowerCase().replace(/\s+/g, "-")}`,
         group: "Cities",
         label: `Switch city to ${city}`,
-        subtitle: isActive ? "Active station" : "Live AQI, radar & outlook",
+        subtitle: isActive ? "Active station" : "Live AQI & outlook",
         keywords: `city switch load ${city.toLowerCase()}`,
         badge: isActive ? "Active" : "City",
         icon: "city",

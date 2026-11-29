@@ -14,10 +14,6 @@ import {
   GET as getLogs,
   POST as postLogs,
 } from "@/app/api/logs/route";
-import { GET as getAqTile } from "@/app/api/maps/aq-tile/[z]/[x]/[y]/route";
-import { GET as getMapsConfig } from "@/app/api/maps/config/route";
-import { GET as getMapsRadar } from "@/app/api/maps/radar/route";
-import { GET as getMapsRadarTile } from "@/app/api/maps/radar-tile/[frameId]/[z]/[x]/[y]/route";
 import {
   DELETE as deleteProfileById,
   GET as getProfileByIdRoute,
@@ -33,7 +29,6 @@ import {
 } from "@/app/api/routines/generate/route";
 import { resetDbClientForTests } from "@/db/client";
 import { clearAirQualityCachesForTests } from "@/lib/services/air-quality";
-import { clearRadarCachesForTests } from "@/server/providers/radar/radar.provider";
 import {
   chatRateLimiter,
   resetRateLimitersForTests,
@@ -181,7 +176,6 @@ function installFetchMock() {
 describe("VayuGuard API Integration Suite (:memory: DB)", () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalMapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  const originalBrowserMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
   const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const originalAuthSecret = process.env.AUTH_SECRET;
@@ -189,13 +183,11 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
   beforeEach(() => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_MAPS_API_KEY;
-    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
     delete process.env.GOOGLE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_SECRET;
     process.env.AUTH_SECRET = "integration-test-auth-secret-key-32-chars";
     resetDbClientForTests(":memory:");
     clearAirQualityCachesForTests();
-    clearRadarCachesForTests();
     resetRateLimitersForTests();
   });
 
@@ -210,11 +202,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       delete process.env.GOOGLE_MAPS_API_KEY;
     } else {
       process.env.GOOGLE_MAPS_API_KEY = originalMapsKey;
-    }
-    if (originalBrowserMapsKey === undefined) {
-      delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    } else {
-      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = originalBrowserMapsKey;
     }
     if (originalGoogleClientId === undefined) {
       delete process.env.GOOGLE_CLIENT_ID;
@@ -241,13 +228,11 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       ok: boolean;
       database: boolean;
       aiConfigured: boolean;
-      mapsConfigured: boolean;
       timestampIso: string;
     };
     expect(body.ok).toBe(true);
     expect(body.database).toBe(true);
     expect(body.aiConfigured).toBe(false);
-    expect(body.mapsConfigured).toBe(false);
     expect(body.timestampIso.length).toBeGreaterThan(10);
   });
 
@@ -868,63 +853,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(googleSession.user?.name).toBe("Priya Mehta");
   });
 
-  it("handles /api/maps/config without leaking server key and proxies /api/maps/aq-tile securely", async () => {
-    // Server key set, browser key unset -> browserApiKey MUST stay null
-    process.env.GOOGLE_MAPS_API_KEY = "AIzaSyServerOnlySecret999";
-    const configNoBrowser = await getMapsConfig(
-      new Request("http://localhost/api/maps/config")
-    );
-    expect(configNoBrowser.status).toBe(200);
-    expect(await configNoBrowser.json()).toEqual({
-      interactiveGoogleMaps: false,
-      browserApiKey: null,
-      heatmapTileProxyPath: "/api/maps/aq-tile",
-    });
-
-    // Browser key explicitly set -> exposed cleanly
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = "AIzaSyBrowserKeyRestricted123";
-    const configWithBrowser = await getMapsConfig(
-      new Request("http://localhost/api/maps/config")
-    );
-    expect(await configWithBrowser.json()).toEqual({
-      interactiveGoogleMaps: true,
-      browserApiKey: "AIzaSyBrowserKeyRestricted123",
-      heatmapTileProxyPath: "/api/maps/aq-tile",
-    });
-
-    // Tile proxy unconfigured -> 404 JSON
-    delete process.env.GOOGLE_MAPS_API_KEY;
-    const unconfiguredTile = await getAqTile(
-      new Request("http://localhost/api/maps/aq-tile/4/11/6"),
-      { params: Promise.resolve({ z: "4", x: "11", y: "6" }) }
-    );
-    expect(unconfiguredTile.status).toBe(404);
-
-    // Out of bounds coordinates -> 400
-    const badBoundsTile = await getAqTile(
-      new Request("http://localhost/api/maps/aq-tile/2/99/1"),
-      { params: Promise.resolve({ z: "2", x: "99", y: "1" }) }
-    );
-    expect(badBoundsTile.status).toBe(400);
-
-    // Configured tile proxy streams PNG cleanly
-    process.env.GOOGLE_MAPS_API_KEY = "AIzaSyServerOnlySecret999";
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(new Uint8Array([137, 80, 78, 71]), {
-        status: 200,
-        headers: { "Content-Type": "image/png" },
-      })
-    );
-    const okTile = await getAqTile(
-      new Request("http://localhost/api/maps/aq-tile/4/11/6"),
-      { params: Promise.resolve({ z: "4", x: "11", y: "6" }) }
-    );
-    expect(okTile.status).toBe(200);
-    expect(okTile.headers.get("content-type")).toBe("image/png");
-    const tileBytes = new Uint8Array(await okTile.arrayBuffer());
-    expect(Array.from(tileBytes)).toEqual([137, 80, 78, 71]);
-  });
-
   it("enriches Google Air Quality with Google Weather API when GOOGLE_MAPS_API_KEY is configured", async () => {
     process.env.GOOGLE_MAPS_API_KEY = "AIzaSyMockFullGoogleSuiteKey";
     clearAirQualityCachesForTests();
@@ -1180,167 +1108,5 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(report.weather.cloudCeilingM).toBeGreaterThan(0);
     expect(report.pollutants.dust).toBe(44);
     expect(report.pollutants.aerosolOpticalDepth).toBe(0.75);
-  });
-
-  it("serves /api/maps/radar 3x3 regional grid and SSRF-proof /api/maps/radar-tile proxy", async () => {
-    const badRadar = await getMapsRadar(
-      new NextRequest("http://localhost/api/maps/radar?lat=999&lon=77")
-    );
-    expect(badRadar.status).toBe(400);
-
-    const sampleHours = Array.from({ length: 30 }, (_, i) =>
-      new Date(Date.now() + i * 3600_000).toISOString().slice(0, 16)
-    );
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = typeof input === "string" ? input : input.toString();
-        if (url.includes("api.rainviewer.com/public/weather-maps.json")) {
-          return new Response(
-            JSON.stringify({
-              version: "2.0",
-              generated: 1764140000,
-              host: "https://tilecache.rainviewer.com",
-              radar: {
-                past: [
-                  { time: 1764136800, path: "/v2/radar/abc123def456" },
-                  { time: 1764137400, path: "/v2/radar/999888777666" },
-                ],
-                nowcast: [],
-              },
-            }),
-            { status: 200 }
-          );
-        }
-        if (url.includes("air-quality-api.open-meteo.com")) {
-          return new Response(
-            JSON.stringify(
-              Array.from({ length: 9 }, (_, cellIdx) => ({
-                utc_offset_seconds: 0,
-                hourly: {
-                  time: sampleHours,
-                  pm2_5: sampleHours.map(() => 60 + cellIdx * 5),
-                },
-              }))
-            ),
-            { status: 200 }
-          );
-        }
-        if (url.includes("api.open-meteo.com/v1/forecast")) {
-          return new Response(
-            JSON.stringify(
-              Array.from({ length: 9 }, () => ({
-                utc_offset_seconds: 0,
-                hourly: {
-                  time: sampleHours,
-                  temperature_2m: sampleHours.map(() => 15.5),
-                  wind_speed_10m: sampleHours.map(() => 9.2),
-                  wind_direction_10m: sampleHours.map(() => 310),
-                  cloud_cover: sampleHours.map(() => 35),
-                  precipitation: sampleHours.map(() => 0),
-                },
-              }))
-            ),
-            { status: 200 }
-          );
-        }
-        if (url === "https://tilecache.rainviewer.com/v2/radar/abc123def456/256/4/11/6/2/1_1.png") {
-          return new Response(new Uint8Array([137, 80, 78, 71, 1, 2]), {
-            status: 200,
-            headers: { "Content-Type": "image/png" },
-          });
-        }
-        return new Response("Not Found", { status: 404 });
-      });
-
-    const radarRes = await getMapsRadar(
-      new NextRequest("http://localhost/api/maps/radar?lat=28.6139&lon=77.209")
-    );
-    expect(radarRes.status).toBe(200);
-    const radarBody = (await radarRes.json()) as {
-      source: string;
-      rainViewerAvailable: boolean;
-      radarFrames: Array<{ frameId: string; kind: string }>;
-      gridCells: Array<{ label: string; timeline: Array<{ pm25: number }> }>;
-      timelineLabels: string[];
-    };
-    expect(radarBody.source).toBe("live");
-    expect(radarBody.rainViewerAvailable).toBe(true);
-    expect(radarBody.radarFrames).toHaveLength(2);
-    expect(radarBody.radarFrames.every((f) => f.kind === "past")).toBe(true);
-    expect(radarBody.gridCells).toHaveLength(9);
-    expect(radarBody.timelineLabels).toEqual([
-      "Now",
-      "+3h",
-      "+6h",
-      "+9h",
-      "+12h",
-      "+15h",
-      "+18h",
-      "+21h",
-      "+24h",
-    ]);
-
-    const validFrameId = radarBody.radarFrames[0]!.frameId;
-
-    // Unknown frameId rejected with 404 without upstream SSRF fetch
-    const callsBeforeUnknown = fetchSpy.mock.calls.length;
-    const unknownFrameRes = await getMapsRadarTile(
-      new Request("http://localhost/api/maps/radar-tile/unregistered-id/4/11/6"),
-      { params: Promise.resolve({ frameId: "unregistered-id", z: "4", x: "11", y: "6" }) }
-    );
-    expect(unknownFrameRes.status).toBe(404);
-    expect(fetchSpy.mock.calls.length).toBe(callsBeforeUnknown);
-
-    // Zoom > 7 rejected with 400
-    const badZoomRes = await getMapsRadarTile(
-      new Request(`http://localhost/api/maps/radar-tile/${validFrameId}/8/10/10`),
-      { params: Promise.resolve({ frameId: validFrameId, z: "8", x: "10", y: "10" }) }
-    );
-    expect(badZoomRes.status).toBe(400);
-
-    // Out of bounds x/y rejected with 400
-    const badCoordRes = await getMapsRadarTile(
-      new Request(`http://localhost/api/maps/radar-tile/${validFrameId}/2/9/1`),
-      { params: Promise.resolve({ frameId: validFrameId, z: "2", x: "9", y: "1" }) }
-    );
-    expect(badCoordRes.status).toBe(400);
-
-    // Valid allowlisted frame proxies RainViewer PNG with max-age=600
-    const okTileRes = await getMapsRadarTile(
-      new Request(`http://localhost/api/maps/radar-tile/${validFrameId}/4/11/6`),
-      { params: Promise.resolve({ frameId: validFrameId, z: "4", x: "11", y: "6" }) }
-    );
-    expect(okTileRes.status).toBe(200);
-    expect(okTileRes.headers.get("cache-control")).toBe("public, max-age=600");
-    expect(Array.from(new Uint8Array(await okTileRes.arrayBuffer()))).toEqual([
-      137, 80, 78, 71, 1, 2,
-    ]);
-
-    // Upstream tile unavailable -> graceful 1x1 transparent PNG fallback without 500/502
-    fetchSpy.mockRejectedValueOnce(new Error("Upstream tile CDN unreachable"));
-    const fallbackTileRes = await getMapsRadarTile(
-      new Request(`http://localhost/api/maps/radar-tile/${validFrameId}/4/10/5`),
-      { params: Promise.resolve({ frameId: validFrameId, z: "4", x: "10", y: "5" }) }
-    );
-    expect(fallbackTileRes.status).toBe(200);
-    expect(fallbackTileRes.headers.get("content-type")).toBe("image/png");
-    expect(fallbackTileRes.headers.get("x-radar-fallback")).toBe("unavailable");
-
-    // Offline fallback radar grid on cold cache at fresh coordinates
-    clearRadarCachesForTests();
-    fetchSpy.mockRejectedValue(new Error("Offline"));
-    const offlineRadarRes = await getMapsRadar(
-      new NextRequest("http://localhost/api/maps/radar?lat=51.5074&lon=-0.1278")
-    );
-    expect(offlineRadarRes.status).toBe(200);
-    const offlineRadar = (await offlineRadarRes.json()) as {
-      source: string;
-      rainViewerAvailable: boolean;
-      gridCells: unknown[];
-    };
-    expect(offlineRadar.source).toBe("deterministic-fallback");
-    expect(offlineRadar.rainViewerAvailable).toBe(false);
-    expect(offlineRadar.gridCells).toHaveLength(9);
   });
 });

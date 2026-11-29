@@ -1,7 +1,7 @@
 # VayuGuard — Urban Air Quality & Winter Smog Assistant
 
 > **Chosen Vertical:** `[Challenge 6] Urban Air Quality Assistant`  
-> Built for **#BuildwithAI / Hack2skill** — combining deterministic environmental health science, AccuWeather-parity meteorology, RainViewer & Open-Meteo multi-layer radar, interactive smog-dispersion mapping, Google/Demo session persistence via SQLite/LibSQL, and structured **Gemini (`gemini-3.1-flash-lite` + resilient cascade)** planning to protect households from winter thermal inversions and indoor/outdoor PM2.5 exposure.
+> Built for **#BuildwithAI / Hack2skill** — combining deterministic environmental health science, AccuWeather-parity meteorology, 24h boundary-layer ventilation timing, Google/Demo session persistence via SQLite/LibSQL, and structured **Gemini (`gemini-3.1-flash-lite` + resilient cascade)** planning to protect households from winter thermal inversions and indoor/outdoor PM2.5 exposure.
 
 ---
 
@@ -14,7 +14,7 @@ Urban winter smog crises are not just high outdoor AQI numbers—they are **mete
 3. **Unequal Household Vulnerability:** A single city-wide AQI number hides huge dose differences across a family. Infants/children, pregnant individuals, older adults, people with asthma/COPD, and outdoor workers inhale dramatically different effective burdens depending on minute ventilation (`L/min`), schedule timing, filtration, and respiratory protection.
 4. **Actionability Gap:** Generic "stay indoors" alerts fail to answer practical daily questions: *When is the cleanest window to cross-ventilate? Will rain wash out particulates over the next 2 hours? How much PM2.5 dose does a DIY Corsi-Rosenthal box or N95 mask actually avoid for my asthmatic parent? Which commute or stove switch cuts both family inhalation and neighborhood emissions?*
 
-**VayuGuard** closes this gap with a two-route **Atmospheric Civic Command** experience—an interactive **Landing & Exposure Lab (`/`)** paired with a full **Command Workspace (`/dashboard`)** grounded in peer-reviewed environmental science, AccuWeather-parity meteorology & radar, keyboard-first `⌘K` navigation, and inspectable Gemini structured generation.
+**VayuGuard** closes this gap with a two-route **Atmospheric Civic Command** experience—an interactive **Landing & Exposure Lab (`/`)** paired with a full **Command Workspace (`/dashboard`)** grounded in peer-reviewed environmental science, AccuWeather-parity meteorology & 10-day forecasts, keyboard-first `⌘K` navigation, and inspectable Gemini structured generation.
 
 ---
 
@@ -56,25 +56,17 @@ Large language models should **personalize, explain, and synthesize**—not inve
 │    `VentilationChart` (24h Scrubber, Activity Matrix, Hourly Cards & Table)   │
 │    `ExtendedForecastPanel` (2h Washout Cast, Day/Night, Sub-Day, 10-Day)      │
 │    `AstronomyAndHealthPanel` (Sun/Moon Solar Arc + 8 Health/Activity Cards)   │
-│    `InteractiveSmogMap` (MORE MAPS: RainViewer Radar, Clouds, Temp, Plume,    │
-│      Wind Vectors, Family Pins + Play/Pause Timeline + Regional Legend)       │
 │    `ProfileManager` + `SmogActionPlanPanel` + `ImpactSimulatorPanel` + Chat   │
 └───────────────────────────────────────┬───────────────────────────────────────┘
                                         │ Zod-validated JSON APIs (`src/app/api/*`)
 ┌───────────────────────────────────────▼───────────────────────────────────────┐
 │ Application, Provider, Auth & Security Layer (`src/lib/**`, `src/server/**`)  │
-│  • Weather (`src/server/providers/weather/`): Google Maps Platform Weather    │
+│  • Weather (`src/server/providers/weather/`): Google Cloud Weather API         │
 │    (`currentConditions:lookup`, `forecast/hours:lookup`, `forecast/days:lookup`│
 │    with non-fatal daily handling) OR zero-key single-call Open-Meteo Forecast │
 │    (`minutely_15`, 22 hourly fields, 10-day daily/astronomy) + 15m TTL cache  │
 │  • Air Quality (`src/server/providers/air-quality/`): Google Air Quality OR   │
 │    single-call Open-Meteo 5d AQ + dust + AOD + EU CAMS pollen + 15m cache     │
-│  • Radar (`src/server/providers/radar/` + `/api/maps/radar` +                 │
-│    `/api/maps/radar-tile/[frameId]/[z]/[x]/[y]`): RainViewer past frames      │
-│    allowlisted via opaque `frameId` (`0 <= z <= 7`, `1x1` PNG fallback) +     │
-│    3×3 Open-Meteo regional PM2.5/wind/temp/cloud grid (`Now .. +24h`)         │
-│  • Maps Proxy (`/api/maps/config`, `/api/maps/aq-tile/[z]/[x]/[y]`): safe     │
-│    `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` check + server-side `UAQI_RED_GREEN` tile│
 │  • Auth (`src/server/auth/`, `/api/auth/*`): Google OAuth 2.0 + PKCE (`S256`) │
 │    + Demo Family sign-in, HMAC-SHA256 `HttpOnly; SameSite=Lax` cookie         │
 │  • GenAI (`gemini.ts`, `plan-service.ts`, `chat-service.ts`): `@google/genai` │
@@ -98,21 +90,19 @@ Large language models should **personalize, explain, and synthesize**—not inve
 ## 3. How the Solution Works & Key Features
 
 1. **Interactive Landing & Exposure Teaser (`/`):** Visitors see subtle atmospheric dispersion visuals alongside a live multi-metric preview card (`AQI`, `RealFeel`, `RealFeel Shade`, `Wind / Gust`, `Dust / BLH`, `2h Washout` status, `Inversion`, and `Window`), explore a 4-card Bento feature overview, run an instant **City Quick-Check** across *New Delhi*, *Bengaluru*, *London*, *Salt Lake City*, or any searched city (`US EPA 2024` or `India CPCB NAQI`), test the **Indoor vs. Outdoor Exposure Lab** slider, and sign in via **Google OAuth 2.0 + PKCE** or **Guided Demo Family** (or launch `/dashboard` directly as Guest).
-2. **`⌘K` Command Palette & Sticky Quick-Jump Navigation (`/dashboard`):** Press **`Ctrl+K` / `⌘K`** (or click the frosted **`⌘K` Quick Jump** header pill) to open `CommandPalette.tsx`—jump straight to any of the 8 workspace sections, switch cities (*New Delhi*, *Bengaluru*, *London*, *Los Angeles*, *Salt Lake City*, *Beijing*), toggle `US EPA 2024` <-> `India CPCB NAQI`, trigger `Generate Smog Action Plan`, use browser geolocation, or toggle `High-Contrast` / `Simple Senior Mode`. A sticky segmented Quick-Jump pill bar keeps all 8 workspace sections one click away.
+2. **`⌘K` Command Palette & Sticky Quick-Jump Navigation (`/dashboard`):** Press **`Ctrl+K` / `⌘K`** (or click the frosted **`⌘K` Quick Jump** header pill) to open `CommandPalette.tsx`—jump straight to workspace sections, switch cities (*New Delhi*, *Bengaluru*, *London*, *Los Angeles*, *Salt Lake City*, *Beijing*), toggle `US EPA 2024` <-> `India CPCB NAQI`, trigger `Generate Smog Action Plan`, use browser geolocation, or toggle `High-Contrast` / `Simple Senior Mode`. A sticky segmented Quick-Jump pill bar keeps workspace sections one click away.
 3. **AccuWeather-Parity Air Quality, Meteorology, 2h Washout & 10-Day Outlook:**
    - **3-Ring Concentric AQI Gauge & Pollutant/Scale Tabs:** Displays all 6 core pollutants (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, plus `Dust` and `AOD` when available) with WHO comparisons, expandable health guides, and a 6-tier severity scale tab.
    - **Extended Current Conditions (`WeatherTelemetryCard`):** 8 primary tiles (`Temperature`, `Feels Like`, `Humidity`, `Wind & Compass`, `Pressure` with `↑ Rising / ↔ Steady / ↓ Falling` tendency, `Precipitation`, `Boundary Layer`, `UV Index`) plus extended tiles (`RealFeel Shade`, `Wind Gusts`, `Dew Point`, `Indoor Comfort @ 21°C`, `Cloud Cover`, `Visibility`, `Cloud Ceiling`, `Solar Brightness /10`).
    - **Multi-Horizon Forecast (`ExtendedForecastPanel`):** Next-2h 15-minute precipitation washout cast, **Today Daytime vs. Tonight Split**, **Morning / Afternoon / Evening / Overnight** sub-day cards, and an expandable **10-Day Forecast Accordion** pairing temperature/RealFeel bars with Days 1–5 peak AQ badges (explicitly labeled `AQ >5d N/A` for Days 6–10).
    - **Sun & Moon Astronomy + 8 Health & Activity Indices (`AstronomyAndHealthPanel`):** Interactive SVG solar arc, sunrise/sunset, daylight vs. sunshine duration, moonrise/moonset, lunar phase/illumination %, and 8 clickable risk/suitability cards (`Asthma & Airway`, `Sinus Pressure`, `Dust & Dander`, `Outdoor Running`, `Cycling`, `Driving Visibility`, `Window Airing`, `Pollen & Allergens`) with multi-day outlook bars.
-4. **Multi-Layer Interactive Smog & Precipitation Radar (`InteractiveSmogMap`):** Combines `MORE MAPS` layer pills (**`PM2.5 Plume`**, **`Wind Vectors`**, **`Precipitation Radar`**, **`Clouds`**, **`Temperature`**, **`Family Pins`**) with a separated **Play/Pause Timeline Scrubber** (`Past Radar (-2h .. Now)` via RainViewer tile proxy `/api/maps/radar-tile/[frameId]/[z]/[x]/[y]` OR `Regional Forecast (Now .. +24h)` across a 3×3 Open-Meteo `±0.35°` grid), a discrete Legend Footer, and click-anywhere coordinate sampling—both in Google Maps JS mode (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`) and the zero-key SVG Geo Explorer.
-5. **Household Profiling, Structured Gemini Plans, Impact Simulator & Grounded Copilot:** Families configure home ventilation, purifiers, stoves, commutes, and member vulnerability groups in SQLite/LibSQL; generate Zod-enforced `Gemini` plans with **Mark Done & Log Impact**, **Test in Simulator**, and the **Inspect GenAI Prompt & Grounding** telemetry drawer; test 3 one-click scenarios in the **Direct Impact Simulator**; and ask grounded questions in **VayuGuard GenAI Assistant**.
+4. **Household Profiling, Structured Gemini Plans, Impact Simulator & Grounded Copilot:** Families configure home ventilation, purifiers, stoves, commutes, and member vulnerability groups in SQLite/LibSQL; generate Zod-enforced `Gemini` plans with **Mark Done & Log Impact**, **Test in Simulator**, and the **Inspect GenAI Prompt & Grounding** telemetry drawer; test 3 one-click scenarios in the **Direct Impact Simulator**; and ask grounded questions in **VayuGuard GenAI Assistant**.
 
 ---
 
 ## 4. Security, Privacy & Accessibility
 
-- **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy` (allowing `https://maps.googleapis.com` and `https://maps.gstatic.com` while enforcing `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, and `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
-- **SSRF-Proof Tile Proxies (`/api/maps/aq-tile` & `/api/maps/radar-tile/[frameId]/[z]/[x]/[y]`):** RainViewer radar tiles are resolved strictly via opaque `frameId` keys registered from server-validated `https://api.rainviewer.com/public/weather-maps.json` responses matching `https://tilecache.rainviewer.com` and `/v2/radar/...` with `0 <= z <= 7` and bounds-checked `(x, y)` tile coordinates—never trusting client-supplied URLs.
+- **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy` enforcing `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, and `object-src 'none'`, alongside `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
 - **Signed Sessions & OAuth 2.0 + PKCE (`src/server/auth/`):** `vayuguard_session` uses HMAC-SHA256 `HttpOnly; SameSite=Lax; Path=/` cookies verified with constant-time `crypto.timingSafeEqual`; Google OAuth uses RFC 7636 PKCE (`S256`), HMAC-signed CSRF `state` cookies, and local-path redirect sanitization (`sanitizeRedirectPath`).
 - **Input Validation, Rate Limiting & Secret Isolation:** All API payloads are validated with strict `zod` schemas (`src/types/contracts.ts`) and a 256 KB body limit; AI routes enforce a sliding-window per-IP rate limiter (`429` + `Retry-After`) and prompt-injection delimiting/sanitization; `src/config/env.ts` & `src/config/server.config.ts` throw if imported on the client; `GOOGLE_MAPS_API_KEY` stays strictly server-side; `.env*` (except `.env.example`) and `*.db` files are gitignored and audited by `scripts/check-repo.mjs`.
 - **WCAG 2.1 AA Accessibility:** Skip-to-main link, single `<h1>` per route, semantic landmarks, `:focus-visible` outlines, color + icon + text status pairing (never color-alone), `tabIndex={0}` + `role="region"` on scrollable containers, `aria-live="polite"` updates, `@media (prefers-reduced-motion: reduce)` motion disabling, SVG charts paired with HTML tables, persisted **High-Contrast Mode** (WCAG AAA monochrome) & **Simple Senior Mode** (`1.125rem` font + `48px+` touch targets) across `/` and `/dashboard`, and automated `@axe-core/playwright` (`AxeBuilder`) verification asserting 0 serious/critical violations across all 3 workspace themes.
@@ -122,11 +112,10 @@ Large language models should **personalize, explain, and synthesize**—not inve
 ## 5. Documented Assumptions & Limitations
 
 1. **Steady-State Box Model & Indoor Humidity Estimate:** Indoor PM2.5 uses representative I/O infiltration multipliers (`0.75` open, `0.40` sealed, `0.15` HEPA/Corsi-Rosenthal, `0.10` dual filtration) plus additive indoor source burdens, and indoor relative humidity is estimated assuming equilibration to `21°C` at conserved outdoor water vapor pressure—not a multi-zone CFD airflow solver.
-2. **RainViewer Public-Tier Radar Boundary:** RainViewer's public `weather-maps.json` feed provides **past ~2-hour precipitation radar frames only** (public nowcast/IR feeds were discontinued Jan 2026) up to zoom level `7` (`maxZoom: 7`). Forecast layer playback (`Now .. +24h`) therefore animates Open-Meteo's regional 3×3 (`±0.35°`) atmospheric grid rather than fabricating future radar echoes.
-3. **Air Quality Forecast Horizon (`Days 1–5` vs. `Days 6–10`):** Open-Meteo's global CAMS air quality feed extends 5 days ahead; accordingly, Days 1–5 in the 10-day accordion display peak AQ/PM2.5 badges while Days 6–10 explicitly label `AQ >5d N/A` without extrapolating chemistry beyond provider data.
-4. **European-Only CAMS Pollen Coverage:** Open-Meteo's pollen species concentrations (`Alder`, `Birch`, `Grass`, `Mugwort`, `Olive`, `Ragweed`) cover the European CAMS domain (`30°N–72°N, 25°W–45°E`) only. Outside Europe, the Pollen card honestly displays `available: false` with an explicit note advising users to monitor Dust & Dander and PM10.
-5. **Mask Efficiency & Cigarette-Equivalent Heuristic:** N95/KN95 `95%` reduction assumes a proper facial seal; Berkeley Earth's `22 µg/m³` PM2.5 ≈ 1 cigarette/day comparison is strictly an epidemiological long-term mortality risk heuristic, **not** chemical or nicotine equivalence.
-6. **Zero-Key Upstream Fallbacks & Medical Disclaimer:** When `GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, or `GOOGLE_CLIENT_ID` are omitted, VayuGuard operates cleanly using Open-Meteo, RainViewer, Demo Family SQLite auth, and labeled `deterministic-fallback` engines. VayuGuard provides environmental decision support, **not** clinical medical advice.
+2. **Air Quality Forecast Horizon (`Days 1–5` vs. `Days 6–10`):** Open-Meteo's global CAMS air quality feed extends 5 days ahead; accordingly, Days 1–5 in the 10-day accordion display peak AQ/PM2.5 badges while Days 6–10 explicitly label `AQ >5d N/A` without extrapolating chemistry beyond provider data.
+3. **European-Only CAMS Pollen Coverage:** Open-Meteo's pollen species concentrations (`Alder`, `Birch`, `Grass`, `Mugwort`, `Olive`, `Ragweed`) cover the European CAMS domain (`30°N–72°N, 25°W–45°E`) only. Outside Europe, the Pollen card honestly displays `available: false` with an explicit note advising users to monitor Dust & Dander and PM10.
+4. **Mask Efficiency & Cigarette-Equivalent Heuristic:** N95/KN95 `95%` reduction assumes a proper facial seal; Berkeley Earth's `22 µg/m³` PM2.5 ≈ 1 cigarette/day comparison is strictly an epidemiological long-term mortality risk heuristic, **not** chemical or nicotine equivalence.
+5. **Zero-Key Upstream Fallbacks & Medical Disclaimer:** When `GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, or `GOOGLE_CLIENT_ID` are omitted, VayuGuard operates cleanly using Open-Meteo, Demo Family SQLite auth, and labeled `deterministic-fallback` engines. VayuGuard provides environmental decision support, **not** clinical medical advice.
 
 ---
 
@@ -142,7 +131,7 @@ Large language models should **personalize, explain, and synthesize**—not inve
 git clone <your-repo-url>
 cd H2S
 npm install
-cp .env.example .env.local   # Optional: app runs zero-key with Open-Meteo + RainViewer + Demo Auth + deterministic fallbacks
+cp .env.example .env.local   # Optional: app runs zero-key with Open-Meteo + Demo Auth + deterministic fallbacks
 npm run dev
 ```
 
@@ -154,8 +143,7 @@ Open [http://localhost:3000](http://localhost:3000) for the Landing Page (`/`), 
 | :--- | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | Optional | *(unset)* | Enables live `@google/genai` structured plans & chat (`gemini-live`); falls back to deterministic domain engine when unset. |
 | `GEMINI_MODEL` | Optional | `gemini-3.1-flash-lite` | Primary Gemini model ID used by `@google/genai` (cascades to `gemini-3.5-flash-lite` / `gemini-3.6-flash` on transient unavailability). |
-| `GOOGLE_MAPS_API_KEY` | Optional | *(unset)* | Server-only key enabling Google Maps Geocoding, Google Air Quality API, Google Air Quality heatmap tile proxy (`/api/maps/aq-tile`), and Google Weather API (`weather.googleapis.com/v1`); falls back to Open-Meteo when unset. |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | *(unset)* | Browser referrer-restricted Google Maps JavaScript API key enabling interactive Google Maps UI in `/dashboard`; falls back to zero-key Geo Explorer when unset. |
+| `GOOGLE_MAPS_API_KEY` | Optional | *(unset)* | Server-only key enabling Google Geocoding, Google Air Quality API, and Google Weather API (`weather.googleapis.com/v1`); falls back to Open-Meteo when unset. |
 | `GOOGLE_CLIENT_ID` | Optional | *(unset)* | Google OAuth 2.0 Web Client ID for live **Continue with Google** (Authorization Code + PKCE). |
 | `GOOGLE_CLIENT_SECRET` | Optional | *(unset)* | Google OAuth 2.0 Web Client Secret (server-only). |
 | `AUTH_SECRET` | Optional | *(ephemeral CSPRNG)* | Recommended 32+ byte secret for HMAC-SHA256 `vayuguard_session` cookies across restarts/instances. |
@@ -170,7 +158,7 @@ Open [http://localhost:3000](http://localhost:3000) for the Landing Page (`/`), 
 | :--- | :--- |
 | `npm run typecheck` | Strict TypeScript verification (`tsc --noEmit`, `strict: true`, `noUncheckedIndexedAccess: true`) |
 | `npm run lint` | ESLint (`eslint-config-next/core-web-vitals` + `typescript`) |
-| `npm run test:unit` | Vitest unit & API integration tests (domain formulas, AQI breakpoints, weather-comfort math, weather/radar providers, auth/session crypto, Gemini security, `:memory:` SQLite routes) |
+| `npm run test:unit` | Vitest unit & API integration tests (domain formulas, AQI breakpoints, weather-comfort math, weather providers, auth/session crypto, Gemini security, `:memory:` SQLite routes) |
 | `npm run build` | Production Next.js build |
 | `npm run test:e2e` | Playwright end-to-end tests (`tests/e2e/vayuguard.spec.ts`) across `/` and `/dashboard` + `@axe-core/playwright` WCAG 2.1 AA audits against production server (`127.0.0.1:3099`) |
 | `npm run check:repo` | Enforces single `main` branch, `< 10 MB` tracked/non-ignored repo size, and zero tracked `.env`/`.db` files |
@@ -185,7 +173,7 @@ Open [http://localhost:3000](http://localhost:3000) for the Landing Page (`/`), 
 VayuGuard can be deployed directly to **Vercel**, **Render**, or **Google Cloud Run**:
 
 1. **Vercel (with Turso LibSQL recommended for persistent production DB):**
-   - Set `DATABASE_URL` (`libsql://your-db.turso.io`), `DATABASE_AUTH_TOKEN`, `AUTH_SECRET`, and `GEMINI_API_KEY` (plus optional `GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+   - Set `DATABASE_URL` (`libsql://your-db.turso.io`), `DATABASE_AUTH_TOKEN`, `AUTH_SECRET`, and `GEMINI_API_KEY` (plus optional `GOOGLE_MAPS_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
    - Note: If `DATABASE_URL` uses a local `file:./...` path under `VERCEL=1`, `src/db/client.ts` automatically redirects to `file:/tmp/vayuguard.db` to avoid read-only filesystem errors (ephemeral per serverless instance).
 2. **Render / Cloud Run (Node.js Container or Web Service):**
    - Build command: `npm ci && npm run build`

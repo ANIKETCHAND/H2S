@@ -203,7 +203,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
   });
 
-  test("1. dashboard (/dashboard): security headers, health check, weather telemetry card, map explorer, and 24h scrubber & table", async ({
+  test("1. dashboard (/dashboard): security headers, health check, weather telemetry card, and 24h scrubber & table", async ({
     page,
     request,
   }) => {
@@ -213,22 +213,12 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       ok: boolean;
       database: boolean;
       aiConfigured: boolean;
-      mapsConfigured: boolean;
       googleOAuthConfigured: boolean;
       timestampIso: string;
     };
     expect(healthJson.ok).toBe(true);
     expect(healthJson.database).toBe(true);
     expect(typeof healthJson.googleOAuthConfigured).toBe("boolean");
-
-    const mapsConfigRes = await request.get("/api/maps/config");
-    expect(mapsConfigRes.ok()).toBe(true);
-    const mapsConfigJson = (await mapsConfigRes.json()) as {
-      interactiveGoogleMaps: boolean;
-      browserApiKey: string | null;
-      heatmapTileProxyPath: string;
-    };
-    expect(mapsConfigJson.heatmapTileProxyPath).toBe("/api/maps/aq-tile");
 
     const pageRes = await request.get("/dashboard");
     expect(pageRes.ok()).toBe(true);
@@ -299,113 +289,6 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     const pollutantsTab = aqBanner.getByRole("tab", { name: "Current Pollutants" });
     await pollutantsTab.click();
     await expect(pollutantsTab).toHaveAttribute("aria-selected", "true");
-
-    // Interactive Smog & Wind-Plume Geo Explorer (layers, zoom, pin click, coordinate click)
-    const mapSection = page.locator("#radar-map-section");
-    await expect(mapSection).toBeVisible();
-
-    const plumeBtn = mapSection.getByRole("button", { name: "PM2.5 Plume" });
-    const windBtn = mapSection.getByRole("button", { name: "Wind Vectors" });
-    const precipRadarBtn = mapSection.getByRole("button", {
-      name: "Precipitation Radar",
-    });
-    const cloudsBtn = mapSection.getByRole("button", { name: "Clouds" });
-    const tempBtn = mapSection.getByRole("button", { name: "Temperature" });
-    const familyPinsBtn = mapSection.getByRole("button", { name: "Family Pins" });
-    await expect(plumeBtn).toHaveAttribute("aria-pressed", "true");
-    await plumeBtn.click();
-    await expect(plumeBtn).toHaveAttribute("aria-pressed", "false");
-    await plumeBtn.click();
-    await expect(plumeBtn).toHaveAttribute("aria-pressed", "true");
-
-    await windBtn.click();
-    await expect(windBtn).toHaveAttribute("aria-pressed", "false");
-    await windBtn.click();
-    await familyPinsBtn.click();
-    await expect(familyPinsBtn).toHaveAttribute("aria-pressed", "false");
-    await familyPinsBtn.click();
-
-    // Multi-layer MORE MAPS toggles, Legend Footer & Play/Pause timeline scrubber
-    await cloudsBtn.click();
-    await expect(cloudsBtn).toHaveAttribute("aria-pressed", "true");
-    await tempBtn.click();
-    await expect(tempBtn).toHaveAttribute("aria-pressed", "true");
-    await precipRadarBtn.click();
-    await expect(precipRadarBtn).toHaveAttribute("aria-pressed", "true");
-
-    await expect(mapSection.getByText("Cloud %:")).toBeVisible();
-    await expect(mapSection.getByText("Temp °C:")).toBeVisible();
-    await expect(mapSection.getByText("Rain:")).toBeVisible();
-    await expect(mapSection.getByText("PM2.5 µg/m³:")).toBeVisible();
-    await expect(mapSection.getByText(/3×3 Regional Range/i)).toBeVisible();
-
-    const forecastModePill = mapSection.getByRole("button", {
-      name: "Forecast (Now .. +24h)",
-    });
-    const playBtn = mapSection.getByRole("button", {
-      name: /Play .* playback/i,
-    });
-    if ((await playBtn.isDisabled()) && (await forecastModePill.isVisible())) {
-      await forecastModePill.click();
-    }
-    await expect(playBtn).toBeEnabled();
-    await playBtn.click();
-    const pauseBtn = mapSection.getByRole("button", {
-      name: /Pause .* playback/i,
-    });
-    await expect(pauseBtn).toBeVisible();
-    await pauseBtn.click();
-    await expect(playBtn).toBeVisible();
-    await expect(
-      mapSection.getByRole("slider", {
-        name: /Scrub (Past Radar|Regional Forecast)/i,
-      }),
-    ).toBeVisible();
-
-    if (!mapsConfigJson.interactiveGoogleMaps) {
-      await mapSection.getByRole("button", { name: "Zoom in map" }).click();
-      await expect(mapSection.getByText("1.5x")).toBeVisible();
-      await mapSection.getByRole("button", { name: "Zoom out map" }).click();
-      await expect(mapSection.getByText("1.0x")).toBeVisible();
-    }
-
-    // Pin click updates live city banner & telemetry
-    const pinGroup = mapSection.getByRole("group", {
-      name: /Quick station and family map pins/i,
-    });
-    const londonPinReq = page.waitForResponse((res) =>
-      airQualityCityMatches(res.url(), "london"),
-    );
-    await pinGroup.getByRole("button", { name: "London" }).click();
-    expect((await londonPinReq).ok()).toBe(true);
-    await expect(
-      page.getByRole("heading", { level: 2, name: /London, United Kingdom/i }),
-    ).toBeVisible();
-
-    // Return to New Delhi via map pin and test coordinate click on SVG if in Geo Explorer mode
-    const delhiPinReq = page.waitForResponse((res) =>
-      airQualityCityMatches(res.url(), "new delhi"),
-    );
-    await pinGroup.getByRole("button", { name: /New Delhi/i }).click();
-    expect((await delhiPinReq).ok()).toBe(true);
-    await expect(
-      page.getByRole("heading", { level: 2, name: /New Delhi, India/i }),
-    ).toBeVisible();
-
-    if (!mapsConfigJson.interactiveGoogleMaps) {
-      const mapSvg = mapSection.getByRole("img", {
-        name: /Interactive global air quality and wind plume map/i,
-      });
-      const coordReq = page.waitForResponse(
-        (res) =>
-          res.url().includes("/api/air-quality") &&
-          res.url().includes("lat=") &&
-          res.url().includes("lon="),
-      );
-      await mapSvg.click({ position: { x: 100, y: 240 } });
-      expect((await coordReq).ok()).toBe(true);
-      await expect(mapSection.getByText(/Sampled /i)).toBeVisible();
-    }
 
     // 24h Scrubber + Activity Safety Matrix + Accessible Hourly Data Table
     const scrubber = page.getByLabel(/Scrub 24h Window/i);
