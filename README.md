@@ -16,7 +16,7 @@ Urban winter smog crises are not just static outdoor AQI numbers—they are **me
 4. **Actionability Gap:** Generic "air is poor" warnings rarely tell a household *exact safe ventilation hours*, *real µg dose saved by closing windows + running a Corsi-Rosenthal box or wearing N95*, or *weekly CO2e & particulate savings scaled across neighborhoods*.
 
 **VayuGuard** solves this cleanly across two focused routes:
-- **`/` (Sunlit Coastal Hero Entry):** Pure single-viewport One UI coastal landscape presenting live city air quality, WHO 24h limit exceedance, cleanest airing window, guest workspace launch, and Demo Family modal onboarding.
+- **`/` (Sunlit Coastal Hero Entry):** Pure single-viewport One UI coastal landscape presenting live city temperature and AQI telemetry, guest workspace launch, and Demo Family modal onboarding.
 - **`/dashboard` (Command Workspace + Floating Corner Copilot):** Full environmental, meteorological, household, simulator, community ledger, and floating corner AI Assistant workspace unified on dynamic coastal ocean-teal frosted glass.
 
 ---
@@ -90,7 +90,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
 
 ## 3. How the Solution Works & Key Features
 
-1. **Single-Viewport Sunlit Coastal Entry (`/`):** Visitors immediately view live atmospheric conditions (`AQI`, ambient temperature, `PM2.5` vs WHO 24h limit, thermal inversion tier, cleanest window), sign in via **Demo Family** in an accessible keyboard-trapped dialog, or enter `/dashboard` directly as Guest.
+1. **Single-Viewport Sunlit Coastal Entry (`/`):** Visitors immediately view live atmospheric conditions (`AQI`, ambient temperature), sign in via **Demo Family** in an accessible keyboard-trapped dialog, or enter `/dashboard` directly as Guest.
 2. **`⌘K` Command Palette & Quick-Jump Workspace Navigation (`/dashboard`):** Press **`Ctrl+K` / `⌘K`** (or click **`Quick Jump ⌘K`**) to switch preset cities (*New Delhi*, *Bengaluru*, *London*, *Los Angeles*, *Salt Lake City*, *Beijing*), toggle `US EPA 2024` ↔ `India CPCB NAQI`, generate a routine plan, open the corner AI Assistant, trigger geolocation, or toggle accessibility modes.
 3. **AccuWeather-Parity Air Quality, Meteorology & 5-Day Outlook:**
    - **3-Ring Concentric AQI Gauge & Pollutant/Scale Tabs:** Covers `PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, and `AOD` with expandable factor guides and severity scale breakdown.

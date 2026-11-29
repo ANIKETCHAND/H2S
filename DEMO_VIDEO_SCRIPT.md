@@ -19,7 +19,7 @@
 ## Timestamped Walkthrough Script
 
 ### 0:00 – 0:35 | Coastal Landing Hero (`/`) & Demo Family Onboarding
-- **On Screen:** Open `https://vayuguard-livid.vercel.app`. Show the sunlit coastal atmospheric hero displaying live New Delhi temperature, US EPA AQI, WHO 24h limit multiplier, thermal inversion status, cleanest airing window, and frosted top utility bar.
+- **On Screen:** Open `https://vayuguard-livid.vercel.app`. Show the sunlit coastal atmospheric hero displaying live New Delhi temperature, US EPA AQI, and frosted top utility bar.
 - **Actions:**
   1. Click **`Demo Family Sign In`** (or **`Sign In`**) to open the accessible sign-in modal.
   2. Enter a custom family name (`Mehta Household`) and click **`Sign in as Demo Family`** -> automatic redirect to `/dashboard`.

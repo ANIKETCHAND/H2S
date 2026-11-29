@@ -19,11 +19,8 @@ import type {
   UserSession,
 } from "@/types/contracts";
 import {
-  WHO_PM25_24H_GUIDELINE,
-  formatNumber,
   getAqiVisualMeta,
   getErrorMessage,
-  getInversionMeta,
 } from "@/utils";
 import {
   fetchAirQuality,
@@ -142,13 +139,6 @@ export function LandingExperience() {
   const aqiMeta = report
     ? getAqiVisualMeta(report.aqi, report.standard, report.category)
     : null;
-  const inversionMeta = report ? getInversionMeta(report.inversionRisk) : null;
-  const todayDaily = report?.dailyForecast?.[0];
-  const hiTempC = todayDaily?.tempMaxC ?? report?.dayNight?.daytime.tempMaxC;
-  const loTempC =
-    todayDaily?.tempMinC ??
-    report?.dayNight?.nighttime.tempMinC ??
-    report?.dayNight?.daytime.tempMinC;
 
   return (
     <div
@@ -293,23 +283,8 @@ export function LandingExperience() {
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-1.5">
-                  {report ? (
-                    <p className="atmos-ink text-sm font-semibold sm:text-base">
-                      {report.weather.conditionText} · PM2.5{" "}
-                      <span className="font-mono font-bold">
-                        {formatNumber(report.pollutants.pm25, 1)} µg/m³
-                      </span>{" "}
-                      <span className="atmos-muted">
-                        (
-                        {formatNumber(
-                          report.pollutants.pm25 / WHO_PM25_24H_GUIDELINE,
-                          1,
-                        )}
-                        x WHO 24h limit)
-                      </span>
-                    </p>
-                  ) : telemetryError && !isLoadingTelemetry ? (
+                {telemetryError && !isLoadingTelemetry && !report && (
+                  <div className="mt-3">
                     <div
                       role="alert"
                       className="atmos-hc-alert inline-flex flex-wrap items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2 text-xs font-semibold text-white sm:text-sm"
@@ -325,32 +300,8 @@ export function LandingExperience() {
                         Retry
                       </button>
                     </div>
-                  ) : (
-                    <p className="atmos-ink text-sm font-semibold sm:text-base" aria-live="polite">
-                      Loading live telemetry...
-                    </p>
-                  )}
-
-                  {report && (
-                    <p className="atmos-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold sm:text-sm">
-                      {typeof hiTempC === "number" && typeof loTempC === "number" && (
-                        <span className="font-mono">
-                          ↑{Math.round(hiTempC)}° / ↓{Math.round(loTempC)}°
-                        </span>
-                      )}
-                      <span>
-                        Feels like{" "}
-                        <span className="atmos-ink font-mono font-bold">
-                          {formatNumber(report.weather.feelsLikeC, 0)}°
-                        </span>
-                      </span>
-                      {inversionMeta && <span>· {inversionMeta.label}</span>}
-                      <span className="hidden sm:inline">
-                        · Window: {report.bestVentilationWindow}
-                      </span>
-                    </p>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="mt-6 sm:mt-8">
                   <h1

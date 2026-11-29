@@ -67,7 +67,11 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
-    await expect(page.getByText(/WHO 24h limit/i).first()).toBeVisible();
+    await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
+    await expect(page.getByText(/AQI \d+/i).first()).toBeVisible();
+    await expect(page.getByText(/WHO 24h limit/i)).toHaveCount(0);
+    await expect(page.getByText(/Feels like/i)).toHaveCount(0);
+    await expect(page.getByText(/Window:/i)).toHaveCount(0);
 
     // Below-the-fold sections remain removed so landing stays a clean hero page
     await expect(page.locator("#bento-features-heading")).toHaveCount(0);
@@ -1161,7 +1165,8 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       // Landing page (/) overflow & WCAG audit
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByText(/WHO 24h limit/i).first()).toBeVisible();
+      await expect(page.getByText(/AQI \d+/i).first()).toBeVisible();
+      await expect(page.getByText(/WHO 24h limit/i)).toHaveCount(0);
       await assertZeroOverflow(`${vp.name}-landing-default`);
       await runWcagAudit(page, `${vp.name}-landing-default`);
 
