@@ -9,7 +9,6 @@ import type {
   ChatMessageRecord,
   CommunitySummary,
   GeneratedSmogPlan,
-  HealthStatus,
   HouseholdProfile,
   HouseholdProfileInput,
   PromptTelemetry,
@@ -25,7 +24,6 @@ import {
   fetchAirQuality,
   fetchAuthSession,
   fetchCommunityLogs,
-  fetchHealth,
   fetchProfiles,
   fetchRoutineState,
   generateSmogPlan,
@@ -49,26 +47,11 @@ import { SmogCopilotChat } from "@/components/SmogCopilotChat";
 import { AuthModal } from "@/components/AuthOnboardingPanel";
 import { useAccessibilityPreferences } from "@/components/useAccessibilityPreferences";
 
-const DASHBOARD_SECTION_PILLS: ReadonlyArray<{
-  id: string;
-  label: string;
-}> = [
-  { id: "aq-banner-section", label: "Live AQI" },
-  { id: "extended-forecast-section", label: "Forecast & 5-Day" },
-  { id: "astronomy-health-section", label: "Sun & Health" },
-  { id: "family-profile-section", label: "Profiles" },
-  { id: "smog-plan-section", label: "Action Plan" },
-  { id: "impact-simulator-section", label: "Simulator" },
-  { id: "copilot-chat-section", label: "AI Assistant" },
-];
-
 export function VayuGuardDashboard() {
-  const [health, setHealth] = useState<HealthStatus | null>(null);
   const [session, setSession] = useState<SessionStatusResponse | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
   const [chatDrawerOpen, setChatDrawerOpen] = useState<boolean>(false);
-  const [activeJumpSection, setActiveJumpSection] = useState<string>("aq-banner-section");
   const [standard, setStandard] = useState<AqiStandard>(APP_CONFIG.defaultStandard);
   const { highContrast, seniorMode, toggleHighContrast, toggleSeniorMode } =
     useAccessibilityPreferences();
@@ -166,13 +149,12 @@ export function VayuGuardDashboard() {
     [],
   );
 
-  // Initial bootstrap: health, auth session, profiles, community logs, and initial city AQ
+  // Initial bootstrap: auth session, profiles, community logs, and initial city AQ
   useEffect(() => {
     let active = true;
     async function bootstrap() {
-      const [healthResult, sessionResult, profilesResult, logsResult] =
+      const [sessionResult, profilesResult, logsResult] =
         await Promise.allSettled([
-          fetchHealth(),
           fetchAuthSession(),
           fetchProfiles(),
           fetchCommunityLogs(),
@@ -180,9 +162,6 @@ export function VayuGuardDashboard() {
 
       if (!active) return;
 
-      if (healthResult.status === "fulfilled") {
-        setHealth(healthResult.value);
-      }
       if (sessionResult.status === "fulfilled") {
         setSession(sessionResult.value);
       }
@@ -498,74 +477,17 @@ export function VayuGuardDashboard() {
         <TopUtilityBar
           currentCity={currentCity}
           standard={standard}
-          highContrast={highContrast}
-          seniorMode={seniorMode}
           isLoadingCity={isLoadingCity}
           cityError={cityError}
-          health={health}
           session={session}
           onSearchCity={handleSearchCity}
           onUseCurrentLocation={handleUseCurrentLocation}
           onChangeStandard={handleChangeStandard}
-          onToggleHighContrast={toggleHighContrast}
-          onToggleSeniorMode={toggleSeniorMode}
           onDismissError={() => setCityError(null)}
           onOpenSignIn={() => setAuthModalOpen(true)}
           onSignOut={() => void handleSignOut()}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         />
-
-        {/* Sticky Frosted Quick-Jump Segmented Section Pills */}
-        <nav
-          aria-label="Workspace section quick navigation"
-          className="atmos-glass-bar sticky top-0 z-20 border-b"
-        >
-          <div className="mx-auto flex max-w-7xl items-center px-4 py-2 sm:px-6 lg:px-8">
-            <div
-              role="region"
-              tabIndex={0}
-              aria-label="Workspace quick-jump pills"
-              className="w-full overflow-x-auto py-0.5"
-            >
-              <div className="atmos-pill-track">
-                {DASHBOARD_SECTION_PILLS.map((pill) => {
-                  const isActive =
-                    pill.id === "copilot-chat-section"
-                      ? chatDrawerOpen || activeJumpSection === pill.id
-                      : activeJumpSection === pill.id;
-                  if (pill.id === "copilot-chat-section") {
-                    return (
-                      <button
-                        key={pill.id}
-                        type="button"
-                        data-active={isActive ? "true" : "false"}
-                        aria-expanded={chatDrawerOpen}
-                        onClick={() => {
-                          setActiveJumpSection(pill.id);
-                          setChatDrawerOpen((prev) => !prev);
-                        }}
-                        className="atmos-pill"
-                      >
-                        {pill.label}
-                      </button>
-                    );
-                  }
-                  return (
-                    <a
-                      key={pill.id}
-                      href={`#${pill.id}`}
-                      data-active={isActive ? "true" : "false"}
-                      onClick={() => setActiveJumpSection(pill.id)}
-                      className="atmos-pill"
-                    >
-                      {pill.label}
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </nav>
 
         <main
           id="main-content"

@@ -52,7 +52,8 @@ Large language models **personalize, explain, and synthesize**—they never inve
 │    Single-viewport sunlit coastal hero with live telemetry, Guest Workspace   │
 │    CTA, accessible Sign-In modal (`AuthModal`), High-Contrast & Senior modes   │
 │  • `/dashboard` Workspace (`VayuGuardDashboard.tsx`):                         │
-│    `TopUtilityBar`, `⌘K` `CommandPalette`, Sticky Quick-Jump Pills            │
+│    Single-row `TopUtilityBar` + `⌘K` `CommandPalette` (Quick Cities, Section  │
+│    Jumps, High-Contrast & Senior Modes)                                       │
 │    `AirQualityBanner` (3-Ring AQI Gauge, 6 Pollutants/Dust/AOD, Scale Tabs)   │
 │    `WeatherTelemetryCard` (RealFeel, Shade, Gusts, Dew Point, Ceiling, BLH)   │
 │    `VentilationChart` (Smooth 24h Bezier Curve, Scrubber, Cards & Table Views)│
@@ -97,7 +98,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
    - **24-Hour Smooth Bezier Ventilation Curve & Forecast Accordions:** Scrub hourly windows across PM2.5/inversion vs. Temp/Wind/Humidity, expand all 24 hourly cards or an accessible screen-reader table, inspect Next-2h 15-min precipitation washout, Day/Night split, Morning/Afternoon/Evening/Overnight breakdown, and the unified 5-day weather + peak AQI forecast accordion.
    - **Sun & Moon Astronomy + 8 Health & Activity Risk Tiles:** Solar/lunar timings plus click-to-expand risk scores (`Asthma & Airway`, `Sinus Pressure`, `Dust & Dander`, `Outdoor Running`, `Cycling`, `Driving Visibility`, `Window Airing`, `Pollen & Allergens`).
 4. **Household Profiles, Gemini Action Plan & Interactive Direct Impact Simulator:** Families configure ventilation, HEPA/Corsi-Rosenthal filters, stove fuels, daily commute, and vulnerable household members persisted in **Turso Cloud / SQLite**; generate structured **Gemini (`gemini-3.1-flash-lite`)** action plans with **Inspect GenAI Prompt & Grounding**, **Mark Done & Log Impact**, and **Test in Simulator**; toggle switches/presets in the **Direct Impact Simulator**; and track cumulative neighborhood CO2e and µg PM2.5 savings.
-5. **Floating Corner AI Assistant (`VayuGuard Assistant`):** Accessible from a compact coastal-breeze mascot launcher in the bottom-right corner (`Open VayuGuard AI Assistant`) or sticky **`AI Assistant`** pill, providing grounded live-AQI Q&A backed by `Gemini`, cited metric digests, quick starter questions, validation alerts, and an expandable `Telemetry` drawer.
+5. **Floating Corner AI Assistant (`VayuGuard Assistant`):** Accessible from the bottom-right coastal-breeze mascot launcher (`Open VayuGuard AI Assistant`) or `⌘K` Command Palette, providing grounded live-AQI Q&A backed by `Gemini`, cited metric digests, quick starter questions, validation alerts, and an expandable `Telemetry` drawer.
 
 ---
 

@@ -6,8 +6,6 @@ import {
   AlertCircle,
   ArrowLeft,
   Command,
-  Contrast,
-  Eye,
   LocateFixed,
   LogIn,
   LogOut,
@@ -16,28 +14,18 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { APP_CONFIG } from "@/config/app.config";
-import type {
-  AqiStandard,
-  HealthStatus,
-  SessionStatusResponse,
-} from "@/types/contracts";
+import type { AqiStandard, SessionStatusResponse } from "@/types/contracts";
 import { BrandMark } from "@/components/BrandMark";
 
 interface TopUtilityBarProps {
   currentCity: string;
   standard: AqiStandard;
-  highContrast: boolean;
-  seniorMode: boolean;
   isLoadingCity: boolean;
   cityError: string | null;
-  health: HealthStatus | null;
   session: SessionStatusResponse | null;
   onSearchCity: (city: string) => void;
   onUseCurrentLocation: () => void;
   onChangeStandard: (standard: AqiStandard) => void;
-  onToggleHighContrast: () => void;
-  onToggleSeniorMode: () => void;
   onDismissError: () => void;
   onOpenSignIn: () => void;
   onSignOut: () => void;
@@ -47,17 +35,12 @@ interface TopUtilityBarProps {
 export function TopUtilityBar({
   currentCity,
   standard,
-  highContrast,
-  seniorMode,
   isLoadingCity,
   cityError,
-  health,
   session,
   onSearchCity,
   onUseCurrentLocation,
   onChangeStandard,
-  onToggleHighContrast,
-  onToggleSeniorMode,
   onDismissError,
   onOpenSignIn,
   onSignOut,
@@ -81,12 +64,6 @@ export function TopUtilityBar({
     }
     setLocalValidationError(null);
     onSearchCity(trimmed);
-  };
-
-  const handleQuickCity = (city: string) => {
-    setQuery(city);
-    setLocalValidationError(null);
-    onSearchCity(city);
   };
 
   const activeError = localValidationError ?? cityError;
@@ -230,75 +207,6 @@ export function TopUtilityBar({
                 Sign In
               </button>
             )}
-          </div>
-        </div>
-
-        {/* Slim Secondary Utility Line: Benchmark Cities + Subtle Status Dots + Accessibility */}
-        <div className="atmos-divider mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {APP_CONFIG.quickCities.map((city) => {
-              const isActive =
-                currentCity.trim().toLowerCase() === city.toLowerCase();
-              return (
-                <button
-                  key={city}
-                  type="button"
-                  onClick={() => handleQuickCity(city)}
-                  aria-pressed={isActive}
-                  className="atmos-pill py-1 text-xs"
-                >
-                  {city}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {health && (
-              <div
-                className="vg-senior-hide atmos-muted hidden items-center gap-3 pr-1 text-[11px] font-semibold lg:flex"
-                aria-label="System service status"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      health.database ? "bg-emerald-400" : "bg-rose-400"
-                    }`}
-                  />
-                  {health.database ? "DB Ready" : "DB Offline"}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      health.aiConfigured ? "bg-sky-300" : "bg-slate-300"
-                    }`}
-                  />
-                  {health.aiConfigured ? "Gemini Live" : "Fallback AI"}
-                </span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              aria-pressed={highContrast}
-              onClick={onToggleHighContrast}
-              className="atmos-pill"
-            >
-              <Contrast className="h-3.5 w-3.5" aria-hidden="true" />
-              High-Contrast
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={seniorMode}
-              onClick={onToggleSeniorMode}
-              className="atmos-pill"
-            >
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              Simple Senior Mode
-            </button>
           </div>
         </div>
 

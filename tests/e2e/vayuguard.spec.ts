@@ -666,6 +666,14 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await page.goto("/dashboard");
     await expect(page.getByText(/WHO 2021 Guideline Exceedance/i)).toBeVisible();
 
+    // Secondary header row & sticky section bar remain removed
+    const header = page.locator("header");
+    await expect(page.locator("nav[aria-label='Workspace section quick navigation']")).toHaveCount(0);
+    await expect(header.getByText("DB Ready")).toHaveCount(0);
+    await expect(header.getByText("Gemini Live")).toHaveCount(0);
+    await expect(header.getByRole("button", { name: "New Delhi" })).toHaveCount(0);
+    await expect(header.getByRole("button", { name: "High-Contrast" })).toHaveCount(0);
+
     // Open hourly table & generate plan + open telemetry drawer so all interactive regions are audited
     await page.getByRole("button", { name: /Show Hourly Data Table/i }).click();
     const planPromise = page.waitForResponse(
@@ -684,19 +692,33 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     // Audit 1: Default Theme
     await runWcagAudit(page, "dashboard-default-theme");
 
-    // Audit 2: High-Contrast Mode
-    const highContrastBtn = page.getByRole("button", { name: "High-Contrast" });
-    await highContrastBtn.click();
-    await expect(highContrastBtn).toHaveAttribute("aria-pressed", "true");
+    const openPaletteBtn = page.getByRole("button", {
+      name: /Open command palette/i,
+    });
+    const paletteDialog = page.getByRole("dialog", {
+      name: "Quick command palette",
+    });
+
+    // Audit 2: High-Contrast Mode via Quick Jump palette
+    await openPaletteBtn.click();
+    await paletteDialog
+      .getByRole("button", { name: /Enable High-Contrast Mode/i })
+      .click();
+    await expect(page.locator("[data-contrast='high']")).toBeVisible();
     await runWcagAudit(page, "dashboard-high-contrast-mode");
 
     // Turn off High-Contrast and test Simple Senior Mode
-    await highContrastBtn.click();
-    await expect(highContrastBtn).toHaveAttribute("aria-pressed", "false");
+    await openPaletteBtn.click();
+    await paletteDialog
+      .getByRole("button", { name: /Disable High-Contrast Mode/i })
+      .click();
+    await expect(page.locator("[data-contrast='standard']")).toBeVisible();
 
-    const seniorBtn = page.getByRole("button", { name: "Simple Senior Mode" });
-    await seniorBtn.click();
-    await expect(seniorBtn).toHaveAttribute("aria-pressed", "true");
+    await openPaletteBtn.click();
+    await paletteDialog
+      .getByRole("button", { name: /Enable Simple Senior Mode/i })
+      .click();
+    await expect(page.locator("[data-senior='true']")).toBeVisible();
     await expect(
       page.getByText(/Plain-Language Summary for Today:/i),
     ).toBeVisible();
@@ -935,24 +957,41 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await assertZeroOverflow(`${vp.name}-dashboard-default`);
       await runWcagAudit(page, `${vp.name}-dashboard-default`);
 
-      const highContrastBtn = page.getByRole("button", { name: "High-Contrast" });
-      await highContrastBtn.click();
-      await expect(highContrastBtn).toHaveAttribute("aria-pressed", "true");
+      const openPaletteBtn = page.getByRole("button", {
+        name: /Open command palette/i,
+      });
+      const paletteDialog = page.getByRole("dialog", {
+        name: "Quick command palette",
+      });
+
+      await openPaletteBtn.click();
+      await paletteDialog
+        .getByRole("button", { name: /Enable High-Contrast Mode/i })
+        .click();
+      await expect(page.locator("[data-contrast='high']")).toBeVisible();
       await assertZeroOverflow(`${vp.name}-dashboard-high-contrast`);
       await runWcagAudit(page, `${vp.name}-dashboard-high-contrast`);
 
-      await highContrastBtn.click();
-      await expect(highContrastBtn).toHaveAttribute("aria-pressed", "false");
+      await openPaletteBtn.click();
+      await paletteDialog
+        .getByRole("button", { name: /Disable High-Contrast Mode/i })
+        .click();
+      await expect(page.locator("[data-contrast='standard']")).toBeVisible();
 
-      const seniorBtn = page.getByRole("button", { name: "Simple Senior Mode" });
-      await seniorBtn.click();
-      await expect(seniorBtn).toHaveAttribute("aria-pressed", "true");
+      await openPaletteBtn.click();
+      await paletteDialog
+        .getByRole("button", { name: /Enable Simple Senior Mode/i })
+        .click();
+      await expect(page.locator("[data-senior='true']")).toBeVisible();
       await assertZeroOverflow(`${vp.name}-dashboard-simple-senior`);
       await runWcagAudit(page, `${vp.name}-dashboard-simple-senior`);
 
       // Reset Simple Senior Mode so next viewport iteration starts cleanly
-      await seniorBtn.click();
-      await expect(seniorBtn).toHaveAttribute("aria-pressed", "false");
+      await openPaletteBtn.click();
+      await paletteDialog
+        .getByRole("button", { name: /Disable Simple Senior Mode/i })
+        .click();
+      await expect(page.locator("[data-senior='false']")).toBeVisible();
     }
 
     // Also audit open CommandPalette modal on desktop Default theme

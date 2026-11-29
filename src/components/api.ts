@@ -10,7 +10,6 @@ import type {
   CommunitySummary,
   DemoSignInRequest,
   GeneratedSmogPlan,
-  HealthStatus,
   HouseholdProfile,
   HouseholdProfileInput,
   ImpactSimulationInput,
@@ -63,10 +62,6 @@ async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
   }
 
   return (await response.json()) as T;
-}
-
-export async function fetchHealth(): Promise<HealthStatus> {
-  return requestJson<HealthStatus>("/api/health", { cache: "no-store" });
 }
 
 export async function fetchAirQuality(params: {

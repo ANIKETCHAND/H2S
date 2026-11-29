@@ -48,7 +48,7 @@
 - **Actions:**
   1. In **Direct Impact Simulator**, click **`Clean Commute + Induction`**, toggle switches, note **µg Dose Avoided**, **Cigarette Equiv.** (citing the Berkeley Earth caveat), **kg CO2e Saved**, and click **`Log This Choice to Tracker`**, then reload (`F5`) to confirm **Turso Cloud DB persistence**.
   2. Click the floating bottom-right **VayuGuard coastal mascot icon** (`Open VayuGuard AI Assistant`) to pop open the corner drawer, type a live question (*"Is it safe to ventilate our bedrooms at 2 PM today?"*), click **`Ask VayuGuard`**, highlight **`Grounded metrics:`**, and expand **`Telemetry`** (`model`, `aiMode`, `Digest`).
-  3. Toggle **`High-Contrast`** (WCAG AAA monochrome) and **`Simple Senior Mode`** (`1.125rem` font + `48px` targets) in the header, then wrap up.
+  3. Press **`Ctrl+K` / `⌘K`** and toggle **`High-Contrast`** (WCAG AAA monochrome) and **`Simple Senior Mode`** (`1.125rem` font + `48px` targets), then wrap up.
 - **Narration:**
   > "Families simulate indoor filtration and commute switches in real time, persist logged savings to Turso Cloud across reloads, and ask grounded follow-up questions in the corner Vayu AI assistant powered by Gemini. Everything is WCAG 2.1 AA audited with High-Contrast and Senior modes built in. Thanks for watching!"
 
