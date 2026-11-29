@@ -261,7 +261,7 @@ export const AirQualityReportSchema = z.object({
   minuteCast: z.array(MinuteCastStepSchema).max(8).optional(),
   subDayPeriods: z.array(SubDayPeriodSchema).max(4).optional(),
   dayNight: DayNightForecastSchema.optional(),
-  dailyForecast: z.array(DailyForecastPointSchema).max(10).optional(),
+  dailyForecast: z.array(DailyForecastPointSchema).max(5).optional(),
   astronomy: AstronomyMetricsSchema.optional(),
   allergyHealth: z.array(HealthOutlookCardSchema).optional(),
   pollen: PollenSummarySchema.optional(),

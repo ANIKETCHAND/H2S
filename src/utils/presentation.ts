@@ -879,7 +879,7 @@ function suitabilityTierForScore(score: number): HealthOutlookTier {
 
 /**
  * Derives a multi-day outlook series from `dailyForecast` for a selected Health & Activity card,
- * keeping Days 1–5 grounded in real AQ peaks and never fabricating unavailable pollen or >5d AQ.
+ * keeping Days 1–5 grounded in real AQ peaks and never fabricating unavailable pollen metrics.
  */
 export function computeDailyHealthOutlook(
   card: HealthOutlookCard,

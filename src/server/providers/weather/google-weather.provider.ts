@@ -269,13 +269,14 @@ function formatGoogleDateIso(day: GoogleForecastDayEntry, idx: number): string {
 }
 
 function mapGoogleDailyForecast(
-  forecastDays: GoogleForecastDayEntry[] | undefined
+  forecastDays: GoogleForecastDayEntry[] | undefined,
+  maxDays: number
 ): DailyWeatherSlice[] {
   if (!forecastDays || forecastDays.length === 0) {
     return [];
   }
 
-  return forecastDays.slice(0, 10).map((day, idx) => {
+  return forecastDays.slice(0, maxDays).map((day, idx) => {
     const dateIso = formatGoogleDateIso(day, idx);
     // Google Weather omits daytimeForecast in Japan & South Korea, providing fullDayForecast instead
     const primaryPart = day.daytimeForecast ?? day.fullDayForecast ?? day.nighttimeForecast;
@@ -365,7 +366,7 @@ function mapGoogleDailyForecast(
 }
 
 /**
- * Fetches current weather, 24-hour forecast, and 10-day daily forecast (including astronomy)
+ * Fetches current weather, 24-hour forecast, and 5-day daily forecast (including astronomy)
  * from Google Maps Platform Weather API.
  * Non-fatal handling of daily lookup keeps partial/hourly-only environments working cleanly.
  */
@@ -451,7 +452,10 @@ export async function fetchGoogleWeatherBundle(
     if (dailyRes.ok) {
       try {
         const dailyJson = (await dailyRes.json()) as GoogleForecastDaysResponse;
-        daily = mapGoogleDailyForecast(dailyJson.forecastDays);
+        daily = mapGoogleDailyForecast(
+          dailyJson.forecastDays,
+          airQuality.weatherForecastDays
+        );
       } catch (err) {
         logger.warn("google-weather", "Failed to parse Google Weather daily response", err);
       }

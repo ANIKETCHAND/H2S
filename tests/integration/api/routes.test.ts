@@ -843,7 +843,7 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(aqBody.weather.humidityPct).toBe(81);
   });
 
-  it("enriches /api/air-quality with 10-day forecast, 5-day AQ peaks, MinuteCast, astronomy, and EU-only pollen note", async () => {
+  it("enriches /api/air-quality with 5-day forecast, 5-day AQ peaks, MinuteCast, astronomy, and EU-only pollen note", async () => {
     const now = new Date();
     const baseDate = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)
@@ -863,7 +863,7 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       birchPollen.push(null);
     }
 
-    const dailyTimes = Array.from({ length: 10 }, (_, d) =>
+    const dailyTimes = Array.from({ length: 5 }, (_, d) =>
       new Date(baseDate.getTime() + d * 86_400_000).toISOString().slice(0, 10)
     );
 
@@ -893,7 +893,7 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
         );
       }
       if (url.includes("api.open-meteo.com/v1/forecast")) {
-        expect(url).toContain("forecast_days=10");
+        expect(url).toContain("forecast_days=5");
         expect(url).toContain("forecast_minutely_15=8");
         return new Response(
           JSON.stringify({
@@ -983,9 +983,8 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       "overnight",
     ]);
     expect(report.dayNight?.daytime.narrative).toContain("RealFeel");
-    expect(report.dailyForecast).toHaveLength(10);
-    expect(report.dailyForecast?.slice(0, 5).every((d) => d.aqAvailable && (d.aqiPeak ?? 0) > 0)).toBe(true);
-    expect(report.dailyForecast?.slice(5).every((d) => !d.aqAvailable && d.aqiPeak === undefined)).toBe(true);
+    expect(report.dailyForecast).toHaveLength(5);
+    expect(report.dailyForecast?.every((d) => d.aqAvailable && (d.aqiPeak ?? 0) > 0)).toBe(true);
     expect(report.astronomy?.moonPhaseLabel).toBe("Full Moon");
     expect(report.allergyHealth).toHaveLength(8);
     const pollenCard = report.allergyHealth?.find((c) => c.key === "pollen");

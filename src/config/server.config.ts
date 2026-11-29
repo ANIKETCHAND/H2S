@@ -85,7 +85,7 @@ export const INFRASTRUCTURE_CONFIG = {
   rateLimiterMaxBuckets: 1000,
   airQualityForecastHours: 24,
   airQualityForecastDays: 5,
-  weatherForecastDays: 10,
+  weatherForecastDays: 5,
   defaultChatHistoryLimit: 30,
   defaultChatServiceHistoryLimit: 10,
   defaultActionLogLimit: 50,

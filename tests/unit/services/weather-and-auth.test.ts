@@ -335,7 +335,7 @@ describe("Weather provider & telemetry caching", () => {
     const offline = await getWeatherTelemetry(28.61, 77.21);
     expect(offline.current.weatherSource).toBe("deterministic-fallback");
     expect(offline.hourly.length).toBe(24);
-    expect(offline.daily?.length).toBe(10);
+    expect(offline.daily?.length).toBe(5);
     expect(offline.minuteCast?.length).toBe(8);
     expect(offline.astronomy?.moonPhaseLabel.length).toBeGreaterThan(2);
   });

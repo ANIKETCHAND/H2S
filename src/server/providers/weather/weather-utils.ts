@@ -364,7 +364,7 @@ export function buildDeterministicWeatherBundle(
     };
   });
 
-  const daily: DailyWeatherSlice[] = Array.from({ length: 10 }, (_, idx) => {
+  const daily: DailyWeatherSlice[] = Array.from({ length: 5 }, (_, idx) => {
     const dayDt = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + idx)
     );

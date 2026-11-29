@@ -58,7 +58,7 @@ function DailyAqBadge({
   if (!day.aqAvailable || day.aqiPeak === undefined) {
     return (
       <span className="vg-badge atmos-hc-solid atmos-ink inline-flex items-center rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold">
-        AQ &gt;5d N/A
+        AQ Unavailable
       </span>
     );
   }
@@ -79,7 +79,7 @@ function DailyAqBadge({
 /**
  * Renders multi-horizon weather & smog forecasts in One UI frosted-glass cards:
  * 2-hour 15-min precipitation washout strip, Today Daytime vs Tonight split,
- * 4-period sub-day outlook, and expandable 10-day forecast accordion.
+ * 4-period sub-day outlook, and expandable 5-day forecast accordion.
  */
 export function ExtendedForecastPanel({
   report,
@@ -343,11 +343,11 @@ export function ExtendedForecastPanel({
         </div>
       )}
 
-      {/* 4. 10-Day Weather & 5-Day Air Quality Outlook Accordion */}
+      {/* 4. 5-Day Weather & Air Quality Outlook Accordion */}
       {dailyForecast && dailyForecast.length > 0 && (
         <div className="atmos-card-soft p-4 sm:p-5">
           <h4 className="atmos-ink mb-3.5 text-xs font-extrabold uppercase tracking-wider sm:text-sm">
-            10-Day Weather &amp; 5-Day Air Quality Outlook
+            5-Day Weather &amp; Air Quality Outlook
           </h4>
 
           <div className="space-y-2">
@@ -491,7 +491,7 @@ export function ExtendedForecastPanel({
                           <span className="atmos-ink mt-0.5 block font-mono font-bold">
                             {day.aqAvailable && day.aqiPeak !== undefined
                               ? `AQI ${day.aqiPeak} (${formatNumber(day.pm25Peak ?? 0, 1)} µg/m³)`
-                              : "AQ >5d N/A"}
+                              : "AQ Unavailable"}
                           </span>
                         </div>
                       </div>

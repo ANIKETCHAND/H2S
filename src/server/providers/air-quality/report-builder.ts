@@ -411,7 +411,12 @@ function buildDailyForecastPoints(
     aqByDate.set(peak.dateIso, peak);
   }
 
-  return dailyWeather.slice(0, 10).map((day) => {
+  const scopedDaily =
+    aqByDate.size > 0
+      ? dailyWeather.filter((day) => aqByDate.has(day.dateIso))
+      : dailyWeather;
+
+  return scopedDaily.slice(0, 5).map((day) => {
     const aq = aqByDate.get(day.dateIso);
     const aqiPeak = aq
       ? standard === "INDIA_CPCB"

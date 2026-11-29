@@ -54,7 +54,7 @@ const DASHBOARD_SECTION_PILLS: ReadonlyArray<{
   label: string;
 }> = [
   { id: "aq-banner-section", label: "Live AQI" },
-  { id: "extended-forecast-section", label: "Forecast & 10-Day" },
+  { id: "extended-forecast-section", label: "Forecast & 5-Day" },
   { id: "astronomy-health-section", label: "Sun & Health" },
   { id: "family-profile-section", label: "Profiles" },
   { id: "smog-plan-section", label: "Action Plan" },

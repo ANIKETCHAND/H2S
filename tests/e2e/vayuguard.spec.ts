@@ -706,7 +706,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
 
-    // Extended Forecast Section (MinuteCast 2h washout, Day & Night, 4-Period, 10-Day accordion)
+    // Extended Forecast Section (MinuteCast 2h washout, Day & Night, 4-Period, 5-Day accordion)
     const extendedSection = page.locator("#extended-forecast-section");
     await expect(extendedSection).toBeVisible();
     await expect(
@@ -729,24 +729,21 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       ).toBeVisible();
     }
     await expect(
-      extendedSection.getByText(/10-Day Weather & 5-Day Air Quality Outlook/i),
+      extendedSection.getByText(/5-Day Weather & Air Quality Outlook/i),
     ).toBeVisible();
-    await expect(extendedSection.getByText("AQ >5d N/A").first()).toBeVisible();
+    await expect(extendedSection.getByText("AQ >5d N/A")).toHaveCount(0);
 
-    const tenDayRows = extendedSection.locator(
+    const fiveDayRows = extendedSection.locator(
       "button[aria-controls^='daily-panel-']",
     );
-    expect(await tenDayRows.count()).toBeGreaterThanOrEqual(6);
+    expect(await fiveDayRows.count()).toBe(5);
 
-    await tenDayRows.first().click();
-    await expect(tenDayRows.first()).toHaveAttribute("aria-expanded", "true");
+    await fiveDayRows.first().click();
+    await expect(fiveDayRows.first()).toHaveAttribute("aria-expanded", "true");
     await expect(extendedSection.getByText("RealFeel Hi / Lo")).toBeVisible();
     await expect(extendedSection.getByText("Air Quality Window")).toBeVisible();
-
-    await tenDayRows.nth(5).click();
-    await expect(tenDayRows.nth(5)).toHaveAttribute("aria-expanded", "true");
     await expect(
-      extendedSection.locator("[id^='daily-panel-']").getByText("AQ >5d N/A"),
+      extendedSection.locator("[id^='daily-panel-']").getByText(/AQI \d+/),
     ).toBeVisible();
 
     // Astronomy & Health Matrix Section (Sun/Moon + 8 Health & Activity Cards + Detail Chart)
@@ -875,7 +872,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await filterInput.fill("washout");
     await paletteDialog
       .getByRole("button", {
-        name: /2h Washout, Day\/Night & 10-Day Forecast/i,
+        name: /2h Washout, Day\/Night & 5-Day Forecast/i,
       })
       .click();
     await expect(paletteDialog).not.toBeVisible();

@@ -653,7 +653,7 @@ export function AirQualityBanner({
         highContrast={highContrast}
       />
 
-      {/* Multi-Horizon Washout, Day/Night Split, Sub-Day & 10-Day Forecast */}
+      {/* Multi-Horizon Washout, Day/Night Split, Sub-Day & 5-Day Forecast */}
       <ExtendedForecastPanel report={report} highContrast={highContrast} />
 
       {/* Sun & Moon Astronomy + Health & Activity Risk Matrix */}

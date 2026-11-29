@@ -90,7 +90,7 @@ function finiteOrUndefined(value: unknown): number | undefined {
 }
 
 /**
- * Fetches hourly, 15-minute MinuteCast, and 10-day daily meteorology + boundary-layer height
+ * Fetches hourly, 15-minute MinuteCast, and 5-day daily meteorology + boundary-layer height
  * in a SINGLE HTTP request to the zero-key Open-Meteo Forecast API.
  */
 export async function fetchOpenMeteoWeatherBundle(
@@ -327,7 +327,9 @@ export async function fetchOpenMeteoWeatherBundle(
 
     const dailyRaw = data.daily;
     const dailyTimes = dailyRaw?.time ?? [];
-    const daily: DailyWeatherSlice[] = dailyTimes.slice(0, 10).map((dateIso, idx) => {
+    const daily: DailyWeatherSlice[] = dailyTimes
+      .slice(0, airQuality.weatherForecastDays)
+      .map((dateIso, idx) => {
       const weatherCode = Math.round(
         clampNonNegative(dailyRaw?.weather_code?.[idx], 1)
       );
