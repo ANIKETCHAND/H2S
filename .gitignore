@@ -13,10 +13,14 @@ next-env.d.ts
 
 # Local databases and runtime data
 data/
+data/*.e2e.db*
 *.db
 *.db-*
 *.sqlite
 *.sqlite*
+
+# Local media / demo recordings
+*.mp4
 
 # Test, coverage, and tool artifacts
 playwright-report/
