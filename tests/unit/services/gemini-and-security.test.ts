@@ -227,6 +227,32 @@ describe("DB path resolution", () => {
     expect(resolveDatabaseUrl(":memory:")).toBe(":memory:");
     expect(resolveDatabaseUrl("file::memory:")).toBe(":memory:");
   });
+
+  it("falls back cleanly to TURSO_DATABASE_URL and TURSO_AUTH_TOKEN when DATABASE_URL is unset", async () => {
+    const prevDbUrl = process.env.DATABASE_URL;
+    const prevDbToken = process.env.DATABASE_AUTH_TOKEN;
+    const prevTursoUrl = process.env.TURSO_DATABASE_URL;
+    const prevTursoToken = process.env.TURSO_AUTH_TOKEN;
+    try {
+      delete process.env.DATABASE_URL;
+      delete process.env.DATABASE_AUTH_TOKEN;
+      process.env.TURSO_DATABASE_URL = "libsql://vayuguard-test.turso.io";
+      process.env.TURSO_AUTH_TOKEN = "eyJmockTursoToken123456";
+      const { getServerEnv } = await import("@/config/env");
+      const env = getServerEnv();
+      expect(env.DATABASE_URL).toBe("libsql://vayuguard-test.turso.io");
+      expect(env.DATABASE_AUTH_TOKEN).toBe("eyJmockTursoToken123456");
+    } finally {
+      if (prevDbUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = prevDbUrl;
+      if (prevDbToken === undefined) delete process.env.DATABASE_AUTH_TOKEN;
+      else process.env.DATABASE_AUTH_TOKEN = prevDbToken;
+      if (prevTursoUrl === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = prevTursoUrl;
+      if (prevTursoToken === undefined) delete process.env.TURSO_AUTH_TOKEN;
+      else process.env.TURSO_AUTH_TOKEN = prevTursoToken;
+    }
+  });
 });
 
 describe("Security sanitization & rate limiting", () => {

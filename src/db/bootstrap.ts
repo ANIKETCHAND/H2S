@@ -1,9 +1,12 @@
 import { getDbClient, getInitPromise, setInitPromise } from "./client";
 import { seedInitialData } from "./seed";
 
-const DDL_STATEMENTS: readonly string[] = [
+const LOCAL_PRAGMAS: readonly string[] = [
   "PRAGMA foreign_keys = ON;",
   "PRAGMA busy_timeout = 5000;",
+];
+
+const DDL_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS household_profiles (
     id TEXT PRIMARY KEY,
     city TEXT NOT NULL,
@@ -91,6 +94,14 @@ const DDL_STATEMENTS: readonly string[] = [
 
 async function runInitialization(): Promise<void> {
   const client = getDbClient();
+
+  for (const pragma of LOCAL_PRAGMAS) {
+    try {
+      await client.execute(pragma);
+    } catch {
+      // Remote LibSQL servers (e.g. Turso) manage locking and foreign-key pragmas server-side
+    }
+  }
 
   for (const statement of DDL_STATEMENTS) {
     await client.execute(statement);

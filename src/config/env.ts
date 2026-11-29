@@ -72,8 +72,9 @@ export function getServerEnv(): ServerEnv {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     AUTH_SECRET: process.env.AUTH_SECRET,
-    DATABASE_URL: process.env.DATABASE_URL,
-    DATABASE_AUTH_TOKEN: process.env.DATABASE_AUTH_TOKEN,
+    DATABASE_URL: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL,
+    DATABASE_AUTH_TOKEN:
+      process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
     AQ_CACHE_TTL_MS: process.env.AQ_CACHE_TTL_MS,
     EXTERNAL_API_TIMEOUT_MS: process.env.EXTERNAL_API_TIMEOUT_MS,
     GEMINI_PLAN_TIMEOUT_MS: process.env.GEMINI_PLAN_TIMEOUT_MS,
@@ -103,5 +104,6 @@ export function getConfiguredSecrets(): string[] {
     env.GOOGLE_CLIENT_SECRET,
     env.AUTH_SECRET,
     env.DATABASE_AUTH_TOKEN,
+    process.env.TURSO_AUTH_TOKEN,
   ].filter((value): value is string => Boolean(value && value.length >= 6));
 }
