@@ -1,11 +1,10 @@
 import { z } from "zod";
 
-export const AuthProviderSchema = z.enum(["google", "demo"]);
+export const AuthProviderSchema = z.enum(["demo"]);
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;
 
 export const UserSessionSchema = z.object({
   id: z.string().min(1),
-  googleSub: z.string().min(1).optional(),
   email: z.string().email().optional(),
   name: z.string().min(1),
   avatarUrl: z.string().url().optional(),
@@ -18,7 +17,6 @@ export type UserSession = z.infer<typeof UserSessionSchema>;
 export const SessionStatusResponseSchema = z.object({
   authenticated: z.boolean(),
   user: UserSessionSchema.nullable(),
-  googleOAuthConfigured: z.boolean(),
 });
 export type SessionStatusResponse = z.infer<typeof SessionStatusResponseSchema>;
 

@@ -208,9 +208,7 @@ export function TopUtilityBar({
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{session.user.name}</span>
                   <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
-                    {session.user.provider === "google"
-                      ? "Google Verified"
-                      : "Demo Family"}
+                    Demo Family
                   </span>
                 </span>
                 <button

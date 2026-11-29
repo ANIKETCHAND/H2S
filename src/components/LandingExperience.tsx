@@ -62,7 +62,6 @@ export function LandingExperience() {
           setSession({
             authenticated: false,
             user: null,
-            googleOAuthConfigured: false,
           });
         }
       });
@@ -84,22 +83,20 @@ export function LandingExperience() {
   }, []);
 
   const handleSignedIn = (user: UserSession) => {
-    setSession((prev) => ({
+    setSession({
       authenticated: true,
       user,
-      googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-    }));
+    });
     router.push("/dashboard");
   };
 
   const handleSignOut = async () => {
     try {
       await signOutSession();
-      setSession((prev) => ({
+      setSession({
         authenticated: false,
         user: null,
-        googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-      }));
+      });
     } catch {
       // Ignore transient network errors cleanly
     }
@@ -363,7 +360,7 @@ export function LandingExperience() {
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                       {session?.authenticated
                         ? "Account Connected"
-                        : "Continue with Google / Demo"}
+                        : "Demo Family Sign In"}
                     </button>
                   </div>
                 </div>
@@ -380,11 +377,10 @@ export function LandingExperience() {
         onClose={() => setAuthModalOpen(false)}
         onSignedIn={handleSignedIn}
         onSignedOut={() => {
-          setSession((prev) => ({
+          setSession({
             authenticated: false,
             user: null,
-            googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-          }));
+          });
         }}
       />
 

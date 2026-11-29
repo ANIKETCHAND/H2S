@@ -47,7 +47,7 @@ function airQualityCityMatches(url: string, expectedCityLower: string): boolean 
 }
 
 test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () => {
-  test("0. landing page (/): pure coastal atmospheric hero, removed below-the-fold sections, Google/Demo modal sign-in persistence, sign out, and WCAG 2.1 AA audit", async ({
+  test("0. landing page (/): pure coastal atmospheric hero, removed below-the-fold sections, Demo Family modal sign-in persistence, sign out, and WCAG 2.1 AA audit", async ({
     page,
     request,
   }) => {
@@ -79,29 +79,19 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     // Full WCAG 2.1 AA AxeBuilder audit on / Landing Page
     await runWcagAudit(page, "landing-page-default");
 
-    // Google/Demo Sign-In Modal & Form Flow -> navigates to /dashboard, persists across reload, Sign Out works
+    // Demo Family Sign-In Modal & Form Flow -> navigates to /dashboard, persists across reload, Sign Out works
     const sessionRes = await request.get("/api/auth/session");
     expect(sessionRes.ok()).toBe(true);
     const sessionJson = (await sessionRes.json()) as {
-      googleOAuthConfigured: boolean;
+      authenticated: boolean;
     };
+    expect(sessionJson.authenticated).toBe(false);
 
     await page
-      .getByRole("button", { name: /Continue with Google \/ Demo/i })
+      .getByRole("button", { name: /Demo Family Sign In/i })
       .click();
     const authDialog = page.getByRole("dialog", { name: /Sign in to VayuGuard/i });
     await expect(authDialog).toBeVisible();
-
-    if (!sessionJson.googleOAuthConfigured) {
-      await authDialog
-        .getByRole("button", { name: /Continue with Google/i })
-        .click();
-      await expect(
-        authDialog.getByText(
-          /Google OAuth Client ID is not configured in this local environment/i,
-        ),
-      ).toBeVisible();
-    }
 
     const demoFamilyName = `Verma Family ${Date.now().toString().slice(-4)}`;
     await authDialog.getByLabel("Family or Name").fill(demoFamilyName);
@@ -151,12 +141,11 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       ok: boolean;
       database: boolean;
       aiConfigured: boolean;
-      googleOAuthConfigured: boolean;
       timestampIso: string;
     };
     expect(healthJson.ok).toBe(true);
     expect(healthJson.database).toBe(true);
-    expect(typeof healthJson.googleOAuthConfigured).toBe("boolean");
+    expect(typeof healthJson.aiConfigured).toBe("boolean");
 
     const pageRes = await request.get("/dashboard");
     expect(pageRes.ok()).toBe(true);

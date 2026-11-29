@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearOAuthStateCookie,
-  createOAuthStateToken,
   createSessionToken,
-  generatePkcePair,
   isHttpsRequest,
   sanitizeRedirectPath,
-  verifyOAuthStateToken,
   verifySessionToken,
 } from "@/server/auth";
 import {
@@ -442,7 +438,7 @@ describe("Weather provider & telemetry caching", () => {
   });
 });
 
-describe("Auth HMAC session, PKCE, and safe redirect validation", () => {
+describe("Auth HMAC session and safe redirect validation", () => {
   const originalAuthSecret = process.env.AUTH_SECRET;
 
   beforeEach(() => {
@@ -468,7 +464,7 @@ describe("Auth HMAC session, PKCE, and safe redirect validation", () => {
     // Tampered payload
     const [payloadB64, sig] = token.split(".");
     const tamperedPayload = Buffer.from(
-      JSON.stringify({ sub: "admin", provider: "google", iat: 1, exp: 9999999999 }),
+      JSON.stringify({ sub: "admin", provider: "demo", iat: 1, exp: 9999999999 }),
       "utf8"
     ).toString("base64url");
     expect(verifySessionToken(`${tamperedPayload}.${sig}`)).toBeNull();
@@ -481,30 +477,9 @@ describe("Auth HMAC session, PKCE, and safe redirect validation", () => {
     // Expired token
     const nowSpy = vi.spyOn(Date, "now");
     nowSpy.mockReturnValue(1_700_000_000_000);
-    const shortToken = createSessionToken("user-exp", "google");
+    const shortToken = createSessionToken("user-exp", "demo");
     nowSpy.mockReturnValue(1_700_000_000_000 + 8 * 24 * 60 * 60 * 1000);
     expect(verifySessionToken(shortToken)).toBeNull();
-  });
-
-  it("seals OAuth CSRF state + PKCE verifier and generates RFC 7636 S256 challenges", () => {
-    const pkce = generatePkcePair();
-    expect(pkce.codeVerifier.length).toBeGreaterThanOrEqual(43);
-    expect(pkce.codeChallenge.length).toBeGreaterThanOrEqual(43);
-    expect(pkce.codeChallengeMethod).toBe("S256");
-    expect(pkce.codeChallenge).not.toBe(pkce.codeVerifier);
-
-    const stateToken = createOAuthStateToken({
-      state: "csrf-state-xyz",
-      codeVerifier: pkce.codeVerifier,
-      redirectTo: "/dashboard",
-    });
-    const decoded = verifyOAuthStateToken(stateToken);
-    expect(decoded?.state).toBe("csrf-state-xyz");
-    expect(decoded?.codeVerifier).toBe(pkce.codeVerifier);
-    expect(decoded?.redirectTo).toBe("/dashboard");
-
-    // Tampering fails verification
-    expect(verifyOAuthStateToken(`${stateToken}x`)).toBeNull();
   });
 
   it("blocks open redirects and detects HTTPS forwarding headers accurately", () => {
@@ -528,6 +503,5 @@ describe("Auth HMAC session, PKCE, and safe redirect validation", () => {
     expect(isHttpsRequest(new Request("http://127.0.0.1:3099/api/auth/demo"))).toBe(
       false
     );
-    expect(typeof clearOAuthStateCookie).toBe("function");
   });
 });

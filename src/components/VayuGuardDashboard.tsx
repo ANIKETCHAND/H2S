@@ -461,21 +461,19 @@ export function VayuGuardDashboard() {
   };
 
   const handleSignedIn = (user: UserSession) => {
-    setSession((prev) => ({
+    setSession({
       authenticated: true,
       user,
-      googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-    }));
+    });
   };
 
   const handleSignOut = async () => {
     try {
       await signOutSession();
-      setSession((prev) => ({
+      setSession({
         authenticated: false,
         user: null,
-        googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-      }));
+      });
     } catch {
       // Keep UI resilient
     }
@@ -642,11 +640,10 @@ export function VayuGuardDashboard() {
           onClose={() => setAuthModalOpen(false)}
           onSignedIn={handleSignedIn}
           onSignedOut={() => {
-            setSession((prev) => ({
+            setSession({
               authenticated: false,
               user: null,
-              googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-            }));
+            });
           }}
         />
 

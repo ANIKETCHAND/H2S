@@ -32,8 +32,6 @@ const ServerEnvSchema = z.object({
     .optional()
     .transform((value) => (value && value.length > 0 ? value : "gemini-3.1-flash-lite")),
   GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
-  GOOGLE_CLIENT_ID: optionalNonEmptyString,
-  GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
   AUTH_SECRET: optionalNonEmptyString,
   DATABASE_URL: z
     .string()
@@ -54,7 +52,6 @@ export type ServerEnv = z.infer<typeof ServerEnvSchema> & {
   isVercel: boolean;
   isProduction: boolean;
   hasGeminiApiKey: boolean;
-  hasGoogleOAuthConfigured: boolean;
 };
 
 /**
@@ -69,8 +66,6 @@ export function getServerEnv(): ServerEnv {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     GEMINI_MODEL: process.env.GEMINI_MODEL,
     GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
-    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     AUTH_SECRET: process.env.AUTH_SECRET,
     DATABASE_URL: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL,
     DATABASE_AUTH_TOKEN:
@@ -89,7 +84,6 @@ export function getServerEnv(): ServerEnv {
     isVercel: parsed.VERCEL === "1",
     isProduction: parsed.NODE_ENV === "production",
     hasGeminiApiKey: Boolean(parsed.GEMINI_API_KEY),
-    hasGoogleOAuthConfigured: Boolean(parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET),
   };
 }
 
@@ -101,7 +95,6 @@ export function getConfiguredSecrets(): string[] {
   return [
     env.GEMINI_API_KEY,
     env.GOOGLE_MAPS_API_KEY,
-    env.GOOGLE_CLIENT_SECRET,
     env.AUTH_SECRET,
     env.DATABASE_AUTH_TOKEN,
     process.env.TURSO_AUTH_TOKEN,

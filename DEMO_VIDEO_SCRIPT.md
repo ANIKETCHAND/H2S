@@ -18,13 +18,13 @@
 
 ## Timestamped Walkthrough Script
 
-### 0:00 – 0:35 | Coastal Landing Hero (`/`) & Google / Demo Onboarding
+### 0:00 – 0:35 | Coastal Landing Hero (`/`) & Demo Family Onboarding
 - **On Screen:** Open `https://vayuguard-livid.vercel.app`. Show the sunlit coastal atmospheric hero displaying live New Delhi temperature, US EPA AQI, WHO 24h limit multiplier, thermal inversion status, cleanest airing window, and frosted top utility bar.
 - **Actions:**
-  1. Click **`Continue with Google / Demo`** (or **`Sign In`**) to open the accessible sign-in modal.
-  2. Click **`Continue with Google`** briefly to highlight OAuth 2.0 + PKCE support (or sign in live), enter a custom family name (`Mehta Household`) and click **`Sign in as Demo Family`** -> automatic redirect to `/dashboard`.
+  1. Click **`Demo Family Sign In`** (or **`Sign In`**) to open the accessible sign-in modal.
+  2. Enter a custom family name (`Mehta Household`) and click **`Sign in as Demo Family`** -> automatic redirect to `/dashboard`.
 - **Narration:**
-  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap particulates at breathing height while indoor infiltration and cooking multiply family exposure. Built for Challenge 6, VayuGuard greets families with live telemetry on a serene coastal One UI interface, authenticating cleanly via Google OAuth 2.0 PKCE or Demo Family cookies backed by Turso LibSQL."
+  > "Winter smog isn't just an outdoor AQI number—thermal inversions trap particulates at breathing height while indoor infiltration and cooking multiply family exposure. Built for Challenge 6, VayuGuard greets families with live telemetry on a serene coastal One UI interface, persisting household sessions via signed HttpOnly cookies backed by Turso LibSQL."
 
 ### 0:35 – 1:40 | `/dashboard`: `⌘K` Command Palette, 3-Ring AQI Gauge, Meteorology, 24h Bezier Chart & 10-Day Forecast
 - **Actions:**
@@ -60,7 +60,7 @@
 Smog alerts shouldn't just tell families the air is bad—they should pinpoint safe airing hours, show exact PM2.5 micrograms avoided for vulnerable loved ones, and track neighborhood emission cuts.
 
 For #BuildwithAI #PromptWarsVirtual (#Challenge6: Urban Air Quality Assistant), I built VayuGuard:
-- Pure sunlit coastal One UI hero landing page (/) + Google OAuth 2.0 PKCE / Demo Family auth -> full /dashboard workspace with Cmd+K Quick Jump
+- Pure sunlit coastal One UI hero landing page (/) + Demo Family session auth -> full /dashboard workspace with Cmd+K Quick Jump
 - AccuWeather-parity meteorology (RealFeel Shade, 2h Washout, 10-Day Forecast, Sun/Moon Solar Arc, 8 Health/Activity Risk Indices) + smooth 24h Bezier ventilation window chart
 - Deterministic EPA inhaled-dose & DEFRA/EPA emission engine paired cleanly with @google/genai Gemini structured JSON, Prompt Telemetry inspector & a floating corner Vayu AI copilot
 - Hosted live on Vercel + Turso Cloud LibSQL, WCAG 2.1 AA verified via axe-core & Playwright

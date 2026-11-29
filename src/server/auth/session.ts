@@ -17,13 +17,6 @@ export interface SessionTokenPayload {
   exp: number;
 }
 
-export interface OAuthStateTokenPayload {
-  state: string;
-  codeVerifier: string;
-  redirectTo: string;
-  exp: number;
-}
-
 const globalForAuth = globalThis as typeof globalThis & {
   __vayuGuardEphemeralAuthSecret?: Buffer;
   __vayuGuardWarnedMissingAuthSecret?: boolean;
@@ -33,12 +26,6 @@ function getSessionSigningKey(): Buffer {
   const { auth, env } = getServerConfig();
   if (auth.authSecret) {
     return crypto.createHash("sha256").update(auth.authSecret).digest();
-  }
-  if (auth.googleClientSecret) {
-    return crypto
-      .createHmac("sha256", auth.googleClientSecret)
-      .update("vayuguard-session-signing-key")
-      .digest();
   }
 
   if (!globalForAuth.__vayuGuardEphemeralAuthSecret) {
@@ -160,59 +147,6 @@ export function verifySessionToken(
 }
 
 /**
- * Seals OAuth CSRF `state`, PKCE `codeVerifier`, and safe redirect path inside an HMAC-signed token.
- */
-export function createOAuthStateToken(params: {
-  state: string;
-  codeVerifier: string;
-  redirectTo: string;
-}): string {
-  const { auth } = getServerConfig();
-  const nowSec = Math.floor(Date.now() / 1000);
-  const payload: OAuthStateTokenPayload = {
-    state: params.state,
-    codeVerifier: params.codeVerifier,
-    redirectTo: sanitizeRedirectPath(params.redirectTo),
-    exp: nowSec + auth.oauthStateMaxAgeSeconds,
-  };
-  return signPayload(payload);
-}
-
-/**
- * Verifies an HMAC-signed OAuth state cookie token.
- */
-export function verifyOAuthStateToken(
-  token: string | undefined | null
-): OAuthStateTokenPayload | null {
-  return verifySignedPayload(token, (raw) => {
-    if (!raw || typeof raw !== "object") return null;
-    const rec = raw as Record<string, unknown>;
-    if (
-      typeof rec.state !== "string" ||
-      rec.state.length === 0 ||
-      typeof rec.codeVerifier !== "string" ||
-      rec.codeVerifier.length === 0 ||
-      typeof rec.redirectTo !== "string" ||
-      typeof rec.exp !== "number"
-    ) {
-      return null;
-    }
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (rec.exp <= nowSec) {
-      return null;
-    }
-
-    return {
-      state: rec.state,
-      codeVerifier: rec.codeVerifier,
-      redirectTo: sanitizeRedirectPath(rec.redirectTo),
-      exp: rec.exp,
-    };
-  });
-}
-
-/**
  * Prevents open redirects by allowing only local relative paths starting with a single `/`.
  */
 export function sanitizeRedirectPath(
@@ -294,32 +228,6 @@ export function setSessionCookie(
 export function clearSessionCookie(response: NextResponse, request: Request): void {
   const { auth } = getServerConfig();
   response.cookies.set(auth.sessionCookieName, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: isHttpsRequest(request),
-    maxAge: 0,
-  });
-}
-
-export function setOAuthStateCookie(
-  response: NextResponse,
-  request: Request,
-  token: string
-): void {
-  const { auth } = getServerConfig();
-  response.cookies.set(auth.oauthStateCookieName, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: isHttpsRequest(request),
-    maxAge: auth.oauthStateMaxAgeSeconds,
-  });
-}
-
-export function clearOAuthStateCookie(response: NextResponse, request: Request): void {
-  const { auth } = getServerConfig();
-  response.cookies.set(auth.oauthStateCookieName, "", {
     httpOnly: true,
     sameSite: "lax",
     path: "/",

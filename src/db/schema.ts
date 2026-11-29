@@ -81,7 +81,6 @@ export const chatMessages = sqliteTable("chat_messages", {
 
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
-  googleSub: text("google_sub").unique(),
   email: text("email"),
   name: text("name").notNull(),
   avatarUrl: text("avatar_url"),

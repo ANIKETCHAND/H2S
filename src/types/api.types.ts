@@ -5,7 +5,6 @@ export interface HealthStatus {
   ok: boolean;
   database: boolean;
   aiConfigured: boolean;
-  googleOAuthConfigured?: boolean;
   timestampIso: string;
 }
 

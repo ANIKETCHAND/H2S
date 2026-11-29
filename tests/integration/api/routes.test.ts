@@ -2,8 +2,6 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getAirQuality } from "@/app/api/air-quality/route";
 import { POST as postAuthDemo } from "@/app/api/auth/demo/route";
-import { GET as getAuthGoogleCallback } from "@/app/api/auth/google/callback/route";
-import { GET as getAuthGoogleStart } from "@/app/api/auth/google/route";
 import { POST as postAuthLogout } from "@/app/api/auth/logout/route";
 import { GET as getAuthSession } from "@/app/api/auth/session/route";
 import { POST as postChat } from "@/app/api/chat/route";
@@ -176,15 +174,11 @@ function installFetchMock() {
 describe("VayuGuard API Integration Suite (:memory: DB)", () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalMapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
-  const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const originalAuthSecret = process.env.AUTH_SECRET;
 
   beforeEach(() => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_MAPS_API_KEY;
-    delete process.env.GOOGLE_CLIENT_ID;
-    delete process.env.GOOGLE_CLIENT_SECRET;
     process.env.AUTH_SECRET = "integration-test-auth-secret-key-32-chars";
     resetDbClientForTests(":memory:");
     clearAirQualityCachesForTests();
@@ -202,16 +196,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       delete process.env.GOOGLE_MAPS_API_KEY;
     } else {
       process.env.GOOGLE_MAPS_API_KEY = originalMapsKey;
-    }
-    if (originalGoogleClientId === undefined) {
-      delete process.env.GOOGLE_CLIENT_ID;
-    } else {
-      process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
-    }
-    if (originalGoogleClientSecret === undefined) {
-      delete process.env.GOOGLE_CLIENT_SECRET;
-    } else {
-      process.env.GOOGLE_CLIENT_SECRET = originalGoogleClientSecret;
     }
     if (originalAuthSecret === undefined) {
       delete process.env.AUTH_SECRET;
@@ -682,8 +666,8 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(Number(throttledRes.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
   });
 
-  it("handles auth session, Google OAuth 501/PKCE callback, demo sign-in, and logout cleanly", async () => {
-    // 1. Unauthenticated session state + 501 when Google OAuth creds absent
+  it("handles auth session, demo sign-in validation, tamper rejection, and logout cleanly", async () => {
+    // 1. Unauthenticated session state
     const initSessionRes = await getAuthSession(
       new Request("http://localhost/api/auth/session")
     );
@@ -691,24 +675,11 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     const initSession = (await initSessionRes.json()) as {
       authenticated: boolean;
       user: unknown;
-      googleOAuthConfigured: boolean;
     };
     expect(initSession).toEqual({
       authenticated: false,
       user: null,
-      googleOAuthConfigured: false,
     });
-
-    const unconfiguredOAuthRes = await getAuthGoogleStart(
-      new NextRequest("http://localhost/api/auth/google")
-    );
-    expect(unconfiguredOAuthRes.status).toBe(501);
-    const unconfiguredBody = (await unconfiguredOAuthRes.json()) as {
-      code: string;
-      setupSteps: string[];
-    };
-    expect(unconfiguredBody.code).toBe("OAUTH_NOT_CONFIGURED");
-    expect(unconfiguredBody.setupSteps.length).toBeGreaterThanOrEqual(2);
 
     // 2. Demo sign-in validation + HttpOnly cookie persistence + tamper rejection + logout
     const badDemoRes = await postAuthDemo(
@@ -767,90 +738,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     );
     expect(logoutRes.status).toBe(200);
     expect(logoutRes.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
-
-    // 3. Full Google OAuth 2.0 + PKCE flow when credentials are configured
-    process.env.GOOGLE_CLIENT_ID = "mock-google-client-id.apps.googleusercontent.com";
-    process.env.GOOGLE_CLIENT_SECRET = "mock-google-client-secret";
-
-    const oauthStartRes = await getAuthGoogleStart(
-      new NextRequest("http://localhost/api/auth/google?redirectTo=/dashboard")
-    );
-    expect(oauthStartRes.status).toBe(302);
-    const redirectLocation = oauthStartRes.headers.get("location") ?? "";
-    expect(redirectLocation).toContain("https://accounts.google.com/o/oauth2/v2/auth");
-    expect(redirectLocation).toContain("code_challenge_method=S256");
-
-    const stateParam = new URL(redirectLocation).searchParams.get("state") ?? "";
-    const stateCookiePair = (oauthStartRes.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
-    expect(stateCookiePair).toContain("vayuguard_oauth_state=");
-
-    // CSRF mismatch fails with 400
-    const csrfFailRes = await getAuthGoogleCallback(
-      new NextRequest(
-        "http://localhost/api/auth/google/callback?code=auth-code&state=wrong-state",
-        { headers: { Cookie: stateCookiePair } }
-      )
-    );
-    expect(csrfFailRes.status).toBe(400);
-
-    // Valid callback exchanges token, fetches OIDC userinfo, sets HttpOnly session cookie
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url === "https://oauth2.googleapis.com/token") {
-        return new Response(
-          JSON.stringify({
-            access_token: "ya29.mock-access-token",
-            token_type: "Bearer",
-            expires_in: 3600,
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
-      }
-      if (url === "https://openidconnect.googleapis.com/v1/userinfo") {
-        return new Response(
-          JSON.stringify({
-            sub: "google-sub-987654",
-            email: "priya@example.com",
-            name: "Priya Mehta",
-            picture: "https://lh3.googleusercontent.com/a/mock-avatar",
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
-      }
-      return new Response("Not Found", { status: 404 });
-    });
-
-    const callbackRes = await getAuthGoogleCallback(
-      new NextRequest(
-        `http://localhost/api/auth/google/callback?code=google-auth-code&state=${encodeURIComponent(
-          stateParam
-        )}`,
-        { headers: { Cookie: stateCookiePair } }
-      )
-    );
-    expect(callbackRes.status).toBe(302);
-    expect(callbackRes.headers.get("location")).toBe("http://localhost/dashboard");
-
-    const allCookies = callbackRes.headers.getSetCookie();
-    const googleSessionPair =
-      allCookies.find((c) => c.startsWith("vayuguard_session="))?.split(";")[0] ?? "";
-    expect(googleSessionPair).toContain("vayuguard_session=");
-
-    const googleSessionRes = await getAuthSession(
-      new Request("http://localhost/api/auth/session", {
-        headers: { Cookie: googleSessionPair },
-      })
-    );
-    const googleSession = (await googleSessionRes.json()) as {
-      authenticated: boolean;
-      googleOAuthConfigured: boolean;
-      user: { name: string; provider: string; googleSub: string } | null;
-    };
-    expect(googleSession.authenticated).toBe(true);
-    expect(googleSession.googleOAuthConfigured).toBe(true);
-    expect(googleSession.user?.provider).toBe("google");
-    expect(googleSession.user?.googleSub).toBe("google-sub-987654");
-    expect(googleSession.user?.name).toBe("Priya Mehta");
   });
 
   it("enriches Google Air Quality with Google Weather API when GOOGLE_MAPS_API_KEY is configured", async () => {

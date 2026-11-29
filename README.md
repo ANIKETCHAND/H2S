@@ -2,7 +2,7 @@
 
 > **Chosen Vertical:** `[Challenge 6] Urban Air Quality Assistant`  
 > **Live Production Deployment:** https://vayuguard-livid.vercel.app  
-> Built for **#BuildwithAI / Hack2skill PromptWars Virtual** — combining deterministic environmental health science, AccuWeather-parity meteorology, 24h boundary-layer ventilation timing, Google OAuth 2.0 + Demo Family session persistence via **Turso Cloud LibSQL / SQLite**, and structured **Gemini (`gemini-3.1-flash-lite` + automatic flash cascade)** guidance inside a One UI sunlit coastal frosted-glass interface.
+> Built for **#BuildwithAI / Hack2skill PromptWars Virtual** — combining deterministic environmental health science, AccuWeather-parity meteorology, 24h boundary-layer ventilation timing, Demo Family session persistence via **Turso Cloud LibSQL / SQLite**, and structured **Gemini (`gemini-3.1-flash-lite` + automatic flash cascade)** guidance inside a One UI sunlit coastal frosted-glass interface.
 
 ---
 
@@ -16,7 +16,7 @@ Urban winter smog crises are not just static outdoor AQI numbers—they are **me
 4. **Actionability Gap:** Generic "air is poor" warnings rarely tell a household *exact safe ventilation hours*, *next-2h washout rain likelihood*, *real µg dose saved by closing windows + running a Corsi-Rosenthal box or wearing N95*, or *weekly CO2e & particulate savings scaled across neighborhoods*.
 
 **VayuGuard** solves this cleanly across two focused routes:
-- **`/` (Sunlit Coastal Hero Entry):** Pure single-viewport One UI coastal landscape presenting live city air quality, WHO 24h limit exceedance, cleanest airing window, guest workspace launch, and Google/Demo modal onboarding.
+- **`/` (Sunlit Coastal Hero Entry):** Pure single-viewport One UI coastal landscape presenting live city air quality, WHO 24h limit exceedance, cleanest airing window, guest workspace launch, and Demo Family modal onboarding.
 - **`/dashboard` (Command Workspace + Floating Corner Copilot):** Full environmental, meteorological, household, simulator, community ledger, and floating corner AI Assistant workspace unified on dynamic coastal ocean-teal frosted glass.
 
 ---
@@ -68,8 +68,8 @@ Large language models **personalize, explain, and synthesize**—they never inve
 │    writes strictly on cache miss to keep latency low & Turso storage lean     │
 │  • Weather & AQ (`src/server/providers/`): Optional Google Air Quality /      │
 │    Google Weather API OR zero-key single-request Open-Meteo APIs              │
-│  • Auth (`src/server/auth/`): Google OAuth 2.0 + PKCE (`S256`) + Demo Family  │
-│    sign-in backed by HMAC-SHA256 `HttpOnly; SameSite=Lax` signed cookies      │
+│  • Auth (`src/server/auth/`): Demo Family sign-in backed by HMAC-SHA256       │
+│    `HttpOnly; SameSite=Lax` signed cookies                                    │
 │  • GenAI (`gemini.ts`, `plan-service.ts`, `chat-service.ts`): `@google/genai` │
 │    with prompt-injection delimiting, schema enforcement & deterministic fallback│
 │  • Security (`src/server/security/`): Per-IP sliding-window rate limiters     │
@@ -89,7 +89,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
 
 ## 3. How the Solution Works & Key Features
 
-1. **Single-Viewport Sunlit Coastal Entry (`/`):** Visitors immediately view live atmospheric conditions (`AQI`, ambient temperature, `PM2.5` vs WHO 24h limit, thermal inversion tier, cleanest window), sign in via **Google OAuth 2.0 + PKCE** or **Demo Family** in an accessible keyboard-trapped dialog, or enter `/dashboard` directly as Guest.
+1. **Single-Viewport Sunlit Coastal Entry (`/`):** Visitors immediately view live atmospheric conditions (`AQI`, ambient temperature, `PM2.5` vs WHO 24h limit, thermal inversion tier, cleanest window), sign in via **Demo Family** in an accessible keyboard-trapped dialog, or enter `/dashboard` directly as Guest.
 2. **`⌘K` Command Palette & Quick-Jump Workspace Navigation (`/dashboard`):** Press **`Ctrl+K` / `⌘K`** (or click **`Quick Jump ⌘K`**) to switch preset cities (*New Delhi*, *Bengaluru*, *London*, *Los Angeles*, *Salt Lake City*, *Beijing*), toggle `US EPA 2024` ↔ `India CPCB NAQI`, generate a routine plan, open the corner AI Assistant, trigger geolocation, or toggle accessibility modes.
 3. **AccuWeather-Parity Air Quality, Meteorology, 2h Washout & 10-Day Outlook:**
    - **3-Ring Concentric AQI Gauge & Pollutant/Scale Tabs:** Covers `PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, and `AOD` with expandable factor guides and severity scale breakdown.
@@ -104,7 +104,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
 ## 4. Security, Efficiency & Accessibility
 
 - **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `X-DNS-Prefetch-Control: off`, and production `Strict-Transport-Security`.
-- **Signed Sessions & OAuth 2.0 + PKCE (`src/server/auth/`):** `vayuguard_session` uses HMAC-SHA256 `HttpOnly; SameSite=Lax; Path=/` cookies verified via `crypto.timingSafeEqual`; Google OAuth enforces RFC 7636 PKCE (`S256`), HMAC-signed CSRF `state` cookies, and local-path redirect validation (`sanitizeRedirectPath`).
+- **Signed Sessions (`src/server/auth/`):** `vayuguard_session` uses HMAC-SHA256 `HttpOnly; SameSite=Lax; Path=/` cookies verified via `crypto.timingSafeEqual` with local-path redirect validation (`sanitizeRedirectPath`).
 - **Validation, Rate Limiting, Sanitization & Efficiency (`src/server/`):** All request payloads enforce a 256 KB max body size and strict Zod contracts; sliding-window per-IP rate limiters guard AI (`chat`, `routines/generate`), mutation (`profiles`, `logs`, `auth/demo`), and lookup (`air-quality`, `impact/simulate`) routes; prompt-injection sanitization normalizes NFKC Unicode and wraps user prompts in `<untrusted_user_input>` delimiters; secrets are redacted from logs/telemetry; bounded `BoundedTtlMap` caches (250 entries, 15m TTL) and cache-hit DB write skipping keep memory & DB I/O minimal.
 - **WCAG 2.1 AA Accessibility:** Skip-to-main link, single `<h1>` per route, semantic landmarks, dialog focus trapping & trigger focus restoration on both `AuthModal` and `CommandPalette`, `:focus-visible` outlines, color + icon + text status pairing, keyboard-focusable charts paired with HTML tables, persisted **High-Contrast Mode** (WCAG AAA monochrome) & **Simple Senior Mode** (`1.125rem` font + `48px+` touch targets), `@media (prefers-reduced-motion: reduce)`, and automated `@axe-core/playwright` (`AxeBuilder`) verification with **0 serious/critical violations**.
 
@@ -143,7 +143,6 @@ Open [http://localhost:3000](http://localhost:3000) for `/` or [http://localhost
 | `GEMINI_API_KEY` | Optional | *(unset)* | Enables live `@google/genai` structured plans & corner assistant replies (`gemini-live`). |
 | `GEMINI_MODEL` | Optional | `gemini-3.1-flash-lite` | Primary Gemini model (cascades to `gemini-3.5-flash-lite` / `gemini-3.6-flash`). |
 | `GOOGLE_MAPS_API_KEY` | Optional | *(unset)* | Server-only key for Google Geocoding, Air Quality & Weather APIs; falls back to Open-Meteo when unset. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | *(unset)* | Google OAuth 2.0 Web Client credentials (PKCE `S256`). |
 | `AUTH_SECRET` | Optional | *(ephemeral CSPRNG)* | Recommended 32+ byte secret for HMAC-SHA256 `vayuguard_session` cookies across instances. |
 | `DATABASE_URL` / `TURSO_DATABASE_URL` | Optional | `file:./data/vayuguard.db` | LibSQL/SQLite or Turso URL (`libsql://...`; uses `/tmp/vayuguard.db` on Vercel if local file). |
 | `DATABASE_AUTH_TOKEN` / `TURSO_AUTH_TOKEN` | Optional | *(unset)* | Auth token for remote Turso Cloud LibSQL deployments. |
@@ -170,4 +169,3 @@ Open [http://localhost:3000](http://localhost:3000) for `/` or [http://localhost
 
 - **Production Web & API Routes:** Hosted on **Vercel** at https://vayuguard-livid.vercel.app (Next.js App Router + serverless route handlers).
 - **Persistent Cloud Database:** Connected to **Turso Cloud LibSQL (`vayuguard-db`, Starter)** via `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, auto-bootstrapping relational schemas (`users`, `household_profiles`, `air_quality_snapshots`, `routine_plans`, `action_logs`, `chat_messages`) across serverless invocations.
-- **Google OAuth Redirect URI:** Configured as `<origin>/api/auth/google/callback` dynamically via `x-forwarded-host` / `x-forwarded-proto`.

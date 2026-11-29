@@ -77,7 +77,6 @@ const DDL_STATEMENTS: readonly string[] = [
   );`,
   `CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
-    google_sub TEXT UNIQUE,
     email TEXT,
     name TEXT NOT NULL,
     avatar_url TEXT,

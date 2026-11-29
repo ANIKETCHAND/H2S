@@ -1,8 +1,8 @@
-import { clearOAuthStateCookie, clearSessionCookie } from "@/server/auth";
+import { clearSessionCookie } from "@/server/auth";
 import { createApiHandler, jsonOk } from "@/server/http";
 
 /**
- * Clears the signed `vayuguard_session` cookie and any pending OAuth state cookie.
+ * Clears the signed `vayuguard_session` cookie cleanly.
  */
 export const POST = createApiHandler<Request>(
   {
@@ -15,7 +15,6 @@ export const POST = createApiHandler<Request>(
       { headers: { "Cache-Control": "no-store" } }
     );
     clearSessionCookie(response, request);
-    clearOAuthStateCookie(response, request);
     return response;
   }
 );
