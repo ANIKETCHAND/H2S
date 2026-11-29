@@ -43,7 +43,6 @@ interface SmogActionPlanPanelProps {
   isGenerating: boolean;
   isLoggingAction: boolean;
   errorMessage: string | null;
-  seniorMode: boolean;
   onGeneratePlan: () => void;
   onLogAction: (input: ActionLogInput) => Promise<boolean>;
   onTestInSimulator: (label: string, patch: Partial<SimulatorControls>) => void;
@@ -107,7 +106,6 @@ export function SmogActionPlanPanel({
   isGenerating,
   isLoggingAction,
   errorMessage,
-  seniorMode,
   onGeneratePlan,
   onLogAction,
   onTestInSimulator,
@@ -115,11 +113,18 @@ export function SmogActionPlanPanel({
   const [activeTab, setActiveTab] = useState<PlanTabId>("routine");
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const [copiedBulletin, setCopiedBulletin] = useState<boolean>(false);
+  const scopeKey = `${profile?.id ?? ""}:${plan?.id ?? ""}`;
+  const [prevScopeKey, setPrevScopeKey] = useState<string>(scopeKey);
   const [loggedIds, setLoggedIds] = useState<Record<string, boolean>>({});
   const [logToast, setLogToast] = useState<string | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    setLoggedIds({});
+  }
 
   useEffect(() => {
     return () => {
@@ -403,10 +408,14 @@ export function SmogActionPlanPanel({
                       <p className="atmos-muted mt-1.5 text-sm font-medium leading-relaxed">
                         {step.action}
                       </p>
-                      {!seniorMode && step.rationale && (
-                        <details className="mt-2.5 text-xs">
-                          <summary className="atmos-ink cursor-pointer font-semibold underline decoration-white/35 underline-offset-4 hover:decoration-white">
-                            Why this helps
+                      {step.rationale && (
+                        <details className="group mt-2.5 text-xs">
+                          <summary className="atmos-ink inline-flex cursor-pointer items-center gap-1 font-semibold underline decoration-white/35 underline-offset-4 hover:decoration-white">
+                            <span>Why this helps</span>
+                            <ChevronDown
+                              className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                              aria-hidden="true"
+                            />
                           </summary>
                           <p className="atmos-muted mt-1.5 leading-relaxed">
                             {step.rationale}
@@ -510,11 +519,15 @@ export function SmogActionPlanPanel({
                           <li key={idx}>{stepText}</li>
                         ))}
                       </ol>
-                      <details className="atmos-hc-solid mt-3 rounded-2xl border border-amber-300/50 bg-amber-950/65 p-3 text-xs text-white">
-                        <summary className="cursor-pointer font-bold">
-                          Safety note: View precautions
+                      <details className="group atmos-hc-solid mt-3 rounded-2xl border border-amber-300/50 bg-amber-950/65 p-3 text-xs text-white">
+                        <summary className="inline-flex cursor-pointer items-center gap-1.5 font-bold">
+                          <span>Safety note: View precautions</span>
+                          <ChevronDown
+                            className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                            aria-hidden="true"
+                          />
                         </summary>
-                        <p className="mt-1.5 font-medium leading-relaxed text-amber-50">
+                        <p className="atmos-ink mt-1.5 font-medium leading-relaxed">
                           {hack.safetyNote}
                         </p>
                       </details>

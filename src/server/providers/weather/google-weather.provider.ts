@@ -8,7 +8,6 @@ import {
   computeSolarBrightnessIndex,
 } from "@/domain";
 import { logger } from "@/server/logging/logger";
-import type { AstronomyMetrics } from "@/types/contracts";
 import { clamp, clampNonNegative, roundTo } from "@/utils/math";
 import type {
   DailyWeatherSlice,
@@ -17,6 +16,7 @@ import type {
 } from "./types";
 import {
   degreesToCompass,
+  extractAstronomyFromDaily,
   formatDailyLabel,
   googleMoonPhaseToLabel,
   normalizeWindDegrees,
@@ -378,13 +378,11 @@ export async function fetchGoogleWeatherBundle(
   const { airQuality, urls } = getServerConfig();
 
   const currentParams = new URLSearchParams({
-    key: apiKey,
     "location.latitude": String(lat),
     "location.longitude": String(lon),
     unitsSystem: "METRIC",
   });
   const hourlyParams = new URLSearchParams({
-    key: apiKey,
     "location.latitude": String(lat),
     "location.longitude": String(lon),
     hours: String(airQuality.forecastHours),
@@ -392,23 +390,28 @@ export async function fetchGoogleWeatherBundle(
     unitsSystem: "METRIC",
   });
   const dailyParams = new URLSearchParams({
-    key: apiKey,
     "location.latitude": String(lat),
     "location.longitude": String(lon),
     days: String(airQuality.weatherForecastDays),
     pageSize: String(airQuality.weatherForecastDays),
     unitsSystem: "METRIC",
   });
+  const authHeaders = {
+    "X-Goog-Api-Key": apiKey,
+  };
 
   try {
     const [currentRes, hourlyRes, dailyRes] = await Promise.all([
       fetch(`${urls.googleWeatherCurrent}?${currentParams.toString()}`, {
+        headers: authHeaders,
         signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
       }),
       fetch(`${urls.googleWeatherHourly}?${hourlyParams.toString()}`, {
+        headers: authHeaders,
         signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
       }),
       fetch(`${urls.googleWeatherDaily}?${dailyParams.toString()}`, {
+        headers: authHeaders,
         signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
       }),
     ]);
@@ -465,9 +468,15 @@ export async function fetchGoogleWeatherBundle(
       currentSlice.dewPointC ??
       computeDewPointC(currentSlice.temperatureC, currentSlice.humidityPct);
     const indoor = computeIndoorHumidityEstimate(dewPointC);
+    // Google Weather hourly forecast starts at current hour; compare against ~+3h forecast slice
+    const ref3hSlice = hourly[Math.min(3, hourly.length - 1)] ?? currentSlice;
+    const pressureDelta3hHpa = roundTo(
+      ref3hSlice.pressureHpa - currentSlice.pressureHpa,
+      2
+    );
     const pressureTendency = computePressureTendency(
-      currentSlice.pressureHpa,
-      hourly[0]?.pressureHpa ?? currentSlice.pressureHpa
+      ref3hSlice.pressureHpa,
+      currentSlice.pressureHpa
     );
     const cloudCeilingM = computeCloudCeilingM(
       currentSlice.temperatureC,
@@ -484,19 +493,7 @@ export async function fetchGoogleWeatherBundle(
       daily[0]?.uvMax ??
       roundTo(Math.max(...hourly.map((h) => h.uvIndex), currentSlice.uvIndex), 1);
 
-    const day0 = daily[0];
-    const astronomy: AstronomyMetrics | undefined = day0
-      ? {
-          sunriseIso: day0.sunriseIso,
-          sunsetIso: day0.sunsetIso,
-          daylightDurationSec: day0.daylightDurationSec,
-          sunshineDurationSec: day0.sunshineDurationSec,
-          moonriseIso: day0.moonriseIso,
-          moonsetIso: day0.moonsetIso,
-          moonPhaseLabel: day0.moonPhaseLabel,
-          moonIlluminationPct: day0.moonIlluminationPct,
-        }
-      : undefined;
+    const astronomy = extractAstronomyFromDaily(daily);
 
     return {
       current: {
@@ -526,6 +523,7 @@ export async function fetchGoogleWeatherBundle(
       hourly,
       daily: daily.length > 0 ? daily : undefined,
       astronomy,
+      pressureDelta3hHpa,
     };
   } catch (error) {
     logger.warn("google-weather", "Google Weather lookup failed", error);

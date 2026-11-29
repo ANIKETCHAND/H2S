@@ -7,13 +7,27 @@ import {
   computeIndoorHumidityEstimate,
   computePressureTendency,
   computeSolarBrightnessIndex,
+  riskTierForScore,
+  suitabilityTierForScore,
 } from "@/domain";
 
 describe("weather-comfort domain physics", () => {
+  it("maps risk and suitability scores deterministically", () => {
+    expect(riskTierForScore(90)).toBe("Extreme");
+    expect(riskTierForScore(75)).toBe("Very High");
+    expect(riskTierForScore(50)).toBe("High");
+    expect(riskTierForScore(25)).toBe("Moderate");
+    expect(riskTierForScore(10)).toBe("Low");
+
+    expect(suitabilityTierForScore(75)).toBe("Good");
+    expect(suitabilityTierForScore(50)).toBe("Fair");
+    expect(suitabilityTierForScore(30)).toBe("Moderate");
+    expect(suitabilityTierForScore(20)).toBe("Poor");
+  });
+
   it("computes dew point and indoor humidity estimate via Magnus vapor pressure transfer", () => {
     const td = computeDewPointC(20, 50);
-    expect(td).toBeGreaterThan(8.5);
-    expect(td).toBeLessThan(10.0);
+    expect(td).toBe(9.3);
 
     // Cold dry winter day heated to 21C indoor -> Dry (<30%)
     const freezing = computeIndoorHumidityEstimate(-10, 21);

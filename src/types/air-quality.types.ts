@@ -239,8 +239,8 @@ export const AirQualityDataSourceSchema = z.enum([
 export type AirQualityDataSource = z.infer<typeof AirQualityDataSourceSchema>;
 
 export const AirQualityReportSchema = z.object({
-  city: z.string().min(1),
-  country: z.string().min(1),
+  city: z.string().trim().min(1).max(120),
+  country: z.string().trim().min(1).max(120),
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
   observedAtIso: z.string().min(1),

@@ -118,7 +118,7 @@ export function ExtendedForecastPanel({
     <div
       id="extended-forecast-section"
       aria-labelledby="extended-forecast-heading"
-      className="atmos-card space-y-5 p-5 sm:p-7"
+      className="atmos-card scroll-mt-16 space-y-5 p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

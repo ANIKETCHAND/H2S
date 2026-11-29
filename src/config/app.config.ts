@@ -5,15 +5,19 @@ import type { AqiStandard, MaskType } from "@/types/contracts";
  * Kept strictly separated from business logic components and server secrets.
  */
 export const APP_CONFIG = {
-  name: "VayuGuard",
-  subtitle: "Urban Air Quality & Winter Smog Assistant",
   defaultCity: "New Delhi",
   defaultCountry: "India",
   defaultLat: 28.6139,
   defaultLon: 77.209,
   defaultStandard: "US_EPA" as AqiStandard,
-  defaultAmbientPm25: 65,
-  quickCities: ["New Delhi", "Bengaluru", "London", "Salt Lake City"] as readonly string[],
+  quickCities: [
+    "New Delhi",
+    "Bengaluru",
+    "London",
+    "Los Angeles",
+    "Salt Lake City",
+    "Beijing",
+  ] as readonly string[],
   starterChatQuestions: [
     "When is it safest to open windows today?",
     "How can I build a low-cost Corsi-Rosenthal filter?",

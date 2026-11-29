@@ -15,7 +15,11 @@ import type {
   SessionStatusResponse,
   UserSession,
 } from "@/types/contracts";
-import { getErrorMessage, resolveAtmosphereToneFromReport } from "@/utils";
+import {
+  getErrorMessage,
+  resolveAtmosphereToneFromReport,
+  scrollToElementById,
+} from "@/utils";
 import {
   ApiClientError,
   createProfile,
@@ -24,6 +28,7 @@ import {
   fetchAirQuality,
   fetchAuthSession,
   fetchCommunityLogs,
+  fetchHealthStatus,
   fetchProfiles,
   fetchRoutineState,
   generateSmogPlan,
@@ -49,6 +54,7 @@ import { useAccessibilityPreferences } from "@/components/useAccessibilityPrefer
 
 export function VayuGuardDashboard() {
   const [session, setSession] = useState<SessionStatusResponse | null>(null);
+  const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
   const [chatDrawerOpen, setChatDrawerOpen] = useState<boolean>(false);
@@ -65,6 +71,7 @@ export function VayuGuardDashboard() {
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState<boolean>(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
 
   const [plan, setPlan] = useState<GeneratedSmogPlan | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState<boolean>(false);
@@ -72,6 +79,7 @@ export function VayuGuardDashboard() {
 
   const [communitySummary, setCommunitySummary] =
     useState<CommunitySummary | null>(null);
+  const [communityLoadError, setCommunityLoadError] = useState<string | null>(null);
   const [isLoggingAction, setIsLoggingAction] = useState<boolean>(false);
   const [logError, setLogError] = useState<string | null>(null);
 
@@ -86,9 +94,32 @@ export function VayuGuardDashboard() {
   const [chatError, setChatError] = useState<string | null>(null);
 
   const airQualityReqIdRef = useRef<number>(0);
+  const skipNextRoutineFetchForIdRef = useRef<string | null>(null);
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
+
+  const persistActiveProfileId = useCallback((id: string | null) => {
+    setActiveProfileId(id);
+    try {
+      if (id) {
+        window.localStorage.setItem(APP_CONFIG.storageKeys.activeProfileId, id);
+      } else {
+        window.localStorage.removeItem(APP_CONFIG.storageKeys.activeProfileId);
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers
+    }
+  }, []);
+
+  const resetActiveProfileDerivedState = useCallback(() => {
+    setPlan(null);
+    setChatMessages([]);
+    setChatFollowUps([]);
+    setChatTelemetry(null);
+    setPlanError(null);
+    setChatError(null);
+  }, []);
 
   const loadAirQualityForCity = useCallback(
     async (cityName: string, targetStandard: AqiStandard) => {
@@ -149,79 +180,155 @@ export function VayuGuardDashboard() {
     [],
   );
 
-  // Initial bootstrap: auth session, profiles, community logs, and initial city AQ
+  const loadCommunityLogs = useCallback(async () => {
+    setCommunityLoadError(null);
+    try {
+      const summary = await fetchCommunityLogs();
+      setCommunitySummary(summary);
+    } catch (err) {
+      setCommunityLoadError(
+        getErrorMessage(err, "Unable to load community impact tracker."),
+      );
+    }
+  }, []);
+
+  const applyResolvedProfiles = useCallback(
+    (list: HouseholdProfile[]) => {
+      setProfiles(list);
+      setProfileLoadError(null);
+      let savedId: string | null = null;
+      try {
+        savedId = window.localStorage.getItem(APP_CONFIG.storageKeys.activeProfileId);
+      } catch {
+        savedId = null;
+      }
+      const preferred =
+        (savedId ? list.find((item) => item.id === savedId) : undefined) ?? list[0];
+      if (preferred) {
+        setActiveProfileId(preferred.id);
+      }
+      return preferred ?? null;
+    },
+    [],
+  );
+
+  const loadProfilesWithRetry = useCallback(async () => {
+    setProfileLoadError(null);
+    try {
+      const list = await fetchProfiles();
+      const preferred = applyResolvedProfiles(list);
+      if (preferred) {
+        const nextStandard = preferred.aqiStandard ?? standard;
+        if (preferred.aqiStandard) {
+          setStandard(preferred.aqiStandard);
+        }
+        void loadAirQualityForCity(preferred.city, nextStandard);
+      }
+    } catch (err) {
+      setProfileLoadError(
+        getErrorMessage(err, "Unable to load household profiles."),
+      );
+    }
+  }, [applyResolvedProfiles, loadAirQualityForCity, standard]);
+
+  // Parallel bootstrap: auth, profiles, logs, health, and immediate URL-city AQ when specified
   useEffect(() => {
     let active = true;
-    async function bootstrap() {
-      const [sessionResult, profilesResult, logsResult] =
-        await Promise.allSettled([
-          fetchAuthSession(),
-          fetchProfiles(),
-          fetchCommunityLogs(),
-        ]);
 
-      if (!active) return;
-
-      if (sessionResult.status === "fulfilled") {
-        setSession(sessionResult.value);
+    let queryCity: string | undefined;
+    let queryStandard: AqiStandard | undefined;
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawCity = urlParams.get("city")?.trim();
+      const rawStandard = urlParams.get("standard");
+      if (rawCity) queryCity = rawCity;
+      if (rawStandard === "US_EPA" || rawStandard === "INDIA_CPCB") {
+        queryStandard = rawStandard;
       }
-
-      let initialCity: string = APP_CONFIG.defaultCity;
-      let initialStandard: AqiStandard = APP_CONFIG.defaultStandard;
-
-      if (profilesResult.status === "fulfilled") {
-        const list = profilesResult.value;
-        setProfiles(list);
-        let savedId: string | null = null;
-        try {
-          savedId = window.localStorage.getItem(APP_CONFIG.storageKeys.activeProfileId);
-        } catch {
-          savedId = null;
-        }
-        const preferred =
-          (savedId ? list.find((item) => item.id === savedId) : undefined) ??
-          list[0];
-        if (preferred) {
-          setActiveProfileId(preferred.id);
-          initialCity = preferred.city;
-          if (preferred.aqiStandard) {
-            initialStandard = preferred.aqiStandard;
-            setStandard(preferred.aqiStandard);
-          }
-        }
-      }
-
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const queryCity = urlParams.get("city")?.trim();
-        const queryStandard = urlParams.get("standard");
-        if (queryCity) {
-          initialCity = queryCity;
-        }
-        if (queryStandard === "US_EPA" || queryStandard === "INDIA_CPCB") {
-          initialStandard = queryStandard;
-          setStandard(queryStandard);
-        }
-      } catch {
-        // Ignore query parsing issues
-      }
-
-      if (logsResult.status === "fulfilled") {
-        setCommunitySummary(logsResult.value);
-      }
-
-      await loadAirQualityForCity(initialCity, initialStandard);
+    } catch {
+      // Ignore query parsing issues
     }
 
-    void bootstrap();
+    const urlHasFullAqTarget = Boolean(queryCity && queryStandard);
+    if (urlHasFullAqTarget && queryCity && queryStandard) {
+      const targetStd = queryStandard;
+      void Promise.resolve().then(() => {
+        if (!active) return;
+        setStandard(targetStd);
+        void loadAirQualityForCity(queryCity, targetStd);
+      });
+    }
+
+    fetchAuthSession()
+      .then((res) => {
+        if (active) setSession(res);
+      })
+      .catch(() => {
+        if (active) {
+          setSession({ authenticated: false, user: null });
+        }
+      });
+
+    fetchHealthStatus()
+      .then((res) => {
+        if (active) setAiConfigured(res.aiConfigured);
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+
+    fetchCommunityLogs()
+      .then((summary) => {
+        if (active) {
+          setCommunitySummary(summary);
+          setCommunityLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setCommunityLoadError(
+            getErrorMessage(err, "Unable to load community impact tracker."),
+          );
+        }
+      });
+
+    fetchProfiles()
+      .then((list) => {
+        if (!active) return;
+        const preferred = applyResolvedProfiles(list);
+        if (!urlHasFullAqTarget) {
+          const initialCity = queryCity ?? preferred?.city ?? APP_CONFIG.defaultCity;
+          const initialStandard =
+            queryStandard ?? preferred?.aqiStandard ?? APP_CONFIG.defaultStandard;
+          setStandard(initialStandard);
+          void loadAirQualityForCity(initialCity, initialStandard);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProfileLoadError(
+          getErrorMessage(err, "Unable to load household profiles."),
+        );
+        if (!urlHasFullAqTarget) {
+          const initialCity = queryCity ?? APP_CONFIG.defaultCity;
+          const initialStandard = queryStandard ?? APP_CONFIG.defaultStandard;
+          setStandard(initialStandard);
+          void loadAirQualityForCity(initialCity, initialStandard);
+        }
+      });
+
     return () => {
       active = false;
     };
-  }, [loadAirQualityForCity]);
+  }, [applyResolvedProfiles, loadAirQualityForCity]);
 
   // Load saved routine + chat history when activeProfileId changes
   useEffect(() => {
     if (!activeProfileId) return;
+    if (skipNextRoutineFetchForIdRef.current === activeProfileId) {
+      skipNextRoutineFetchForIdRef.current = null;
+      return;
+    }
     let active = true;
     async function loadProfileState(id: string) {
       try {
@@ -230,10 +337,18 @@ export function VayuGuardDashboard() {
         setPlan(state.plan);
         setChatMessages(state.history);
         setChatFollowUps([]);
+        setChatTelemetry(null);
         setPlanError(null);
         setChatError(null);
-      } catch {
-        // Non-blocking if profile has no stored routine yet
+      } catch (err) {
+        if (!active) return;
+        setPlan(null);
+        setChatMessages([]);
+        setChatFollowUps([]);
+        setChatTelemetry(null);
+        setPlanError(
+          getErrorMessage(err, "Unable to load saved routine for this household."),
+        );
       }
     }
     void loadProfileState(activeProfileId);
@@ -284,26 +399,26 @@ export function VayuGuardDashboard() {
     [currentCity, loadAirQualityForCity, loadAirQualityForCoords, report, standard],
   );
 
-  const persistActiveProfileId = useCallback((id: string | null) => {
-    setActiveProfileId(id);
-    try {
-      if (id) {
-        window.localStorage.setItem(APP_CONFIG.storageKeys.activeProfileId, id);
-      } else {
-        window.localStorage.removeItem(APP_CONFIG.storageKeys.activeProfileId);
+  const handleSelectProfile = useCallback(
+    (profileId: string) => {
+      if (profileId === activeProfile?.id) return;
+      resetActiveProfileDerivedState();
+      persistActiveProfileId(profileId);
+      const chosen = profiles.find((p) => p.id === profileId);
+      if (chosen && chosen.city.toLowerCase() !== currentCity.toLowerCase()) {
+        void loadAirQualityForCity(chosen.city, standard);
       }
-    } catch {
-      // Ignore storage access errors in restricted browsers
-    }
-  }, []);
-
-  const handleSelectProfile = (profileId: string) => {
-    persistActiveProfileId(profileId);
-    const chosen = profiles.find((p) => p.id === profileId);
-    if (chosen) {
-      void loadAirQualityForCity(chosen.city, standard);
-    }
-  };
+    },
+    [
+      activeProfile?.id,
+      currentCity,
+      loadAirQualityForCity,
+      persistActiveProfileId,
+      profiles,
+      resetActiveProfileDerivedState,
+      standard,
+    ],
+  );
 
   const handleCreateProfile = async (
     input: HouseholdProfileInput,
@@ -313,9 +428,12 @@ export function VayuGuardDashboard() {
     try {
       const created = await createProfile(input);
       setProfiles((prev) => [created, ...prev]);
+      skipNextRoutineFetchForIdRef.current = created.id;
+      resetActiveProfileDerivedState();
       persistActiveProfileId(created.id);
-      setPlan(null);
-      setChatMessages([]);
+      if (created.city.toLowerCase() !== currentCity.toLowerCase()) {
+        void loadAirQualityForCity(created.city, standard);
+      }
       return true;
     } catch (err) {
       setProfileError(getErrorMessage(err, "Failed to save new profile."));
@@ -347,13 +465,19 @@ export function VayuGuardDashboard() {
     setProfileError(null);
     try {
       await deleteProfile(id);
-      setProfiles((prev) => {
-        const remaining = prev.filter((p) => p.id !== id);
-        if (activeProfileId === id) {
-          persistActiveProfileId(remaining[0]?.id ?? null);
+      const remaining = profiles.filter((p) => p.id !== id);
+      setProfiles(remaining);
+      if (activeProfile?.id === id || activeProfileId === id) {
+        resetActiveProfileDerivedState();
+        const nextProfile = remaining[0] ?? null;
+        persistActiveProfileId(nextProfile?.id ?? null);
+        if (
+          nextProfile &&
+          nextProfile.city.toLowerCase() !== currentCity.toLowerCase()
+        ) {
+          void loadAirQualityForCity(nextProfile.city, standard);
         }
-        return remaining;
-      });
+      }
     } catch (err) {
       setProfileError(getErrorMessage(err, "Failed to delete profile."));
     }
@@ -380,12 +504,21 @@ export function VayuGuardDashboard() {
     }
   }, [activeProfile, report, standard]);
 
+  const handleCommandGeneratePlan = useCallback(() => {
+    void handleGeneratePlan();
+  }, [handleGeneratePlan]);
+
+  const handleOpenChat = useCallback(() => {
+    setChatDrawerOpen(true);
+  }, []);
+
   const handleLogAction = async (input: ActionLogInput): Promise<boolean> => {
     setIsLoggingAction(true);
     setLogError(null);
     try {
       const res = await logCommunityAction(input);
       setCommunitySummary(res.summary);
+      setCommunityLoadError(null);
       return true;
     } catch (err) {
       setLogError(getErrorMessage(err, "Failed to log action."));
@@ -415,29 +548,41 @@ export function VayuGuardDashboard() {
       label,
       patch,
     });
-    const el = document.getElementById("impact-simulator-section");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToElementById("impact-simulator-section");
   };
 
-  const handleSendChat = async (message: string) => {
-    if (!activeProfile) return;
-    setIsSendingChat(true);
-    setChatError(null);
-    try {
-      const res = await sendChatMessage({
-        profileId: activeProfile.id,
-        message,
-        aqiStandard: standard,
-      });
-      setChatMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
-      setChatFollowUps(res.suggestedFollowUps);
-      setChatTelemetry(res.telemetry);
-    } catch (err) {
-      setChatError(getErrorMessage(err, "Unable to reach VayuGuard assistant."));
-    } finally {
-      setIsSendingChat(false);
-    }
-  };
+  const handleSendChat = useCallback(
+    async (message: string): Promise<boolean> => {
+      if (!activeProfile) return false;
+      setIsSendingChat(true);
+      setChatError(null);
+      try {
+        const res = await sendChatMessage({
+          profileId: activeProfile.id,
+          message,
+          standard,
+          aqiStandard: standard,
+          ...(report
+            ? {
+                city: report.city,
+                lat: report.lat,
+                lon: report.lon,
+              }
+            : {}),
+        });
+        setChatMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+        setChatFollowUps(res.suggestedFollowUps);
+        setChatTelemetry(res.telemetry);
+        return true;
+      } catch (err) {
+        setChatError(getErrorMessage(err, "Unable to reach VayuGuard assistant."));
+        return false;
+      } finally {
+        setIsSendingChat(false);
+      }
+    },
+    [activeProfile, report, standard],
+  );
 
   const handleSignedIn = (user: UserSession) => {
     setSession({
@@ -467,7 +612,12 @@ export function VayuGuardDashboard() {
       data-senior={seniorMode ? "true" : "false"}
       className="vg-root atmos-surface relative min-h-screen"
     >
-      <AtmosphereBackdrop tone={tone} fixed highContrast={highContrast} />
+      <AtmosphereBackdrop
+        tone={tone}
+        fixed
+        highContrast={highContrast}
+        showPhotography={Boolean(report) || !isLoadingCity}
+      />
 
       <div className="relative z-10 flex min-h-screen flex-col">
         <a href="#main-content" className="skip-link">
@@ -496,6 +646,8 @@ export function VayuGuardDashboard() {
           <AirQualityBanner
             report={report}
             isLoading={isLoadingCity}
+            errorMessage={cityError}
+            onRetry={() => void loadAirQualityForCity(currentCity, standard)}
             seniorMode={seniorMode}
             highContrast={highContrast}
           />
@@ -507,6 +659,8 @@ export function VayuGuardDashboard() {
             standard={standard}
             isSaving={isSavingProfile}
             errorMessage={profileError}
+            loadError={profileLoadError}
+            onRetryLoad={() => void loadProfilesWithRetry()}
             onSelectProfile={handleSelectProfile}
             onCreateProfile={handleCreateProfile}
             onUpdateProfile={handleUpdateProfile}
@@ -520,7 +674,6 @@ export function VayuGuardDashboard() {
             isGenerating={isGeneratingPlan}
             isLoggingAction={isLoggingAction}
             errorMessage={planError}
-            seniorMode={seniorMode}
             onGeneratePlan={() => void handleGeneratePlan()}
             onLogAction={handleLogAction}
             onTestInSimulator={handleTestInSimulator}
@@ -529,12 +682,15 @@ export function VayuGuardDashboard() {
           <ImpactSimulatorPanel
             profile={activeProfile}
             ambientPm25={report ? report.pollutants.pm25 : null}
+            isLoadingCity={isLoadingCity}
             communitySummary={communitySummary}
+            communityLoadError={communityLoadError}
             isLogging={isLoggingAction}
             logError={logError}
             externalPresetRequest={externalPresetRequest}
             onLogAction={handleLogAction}
             onDeleteLog={handleDeleteLog}
+            onRetryCommunityLogs={() => void loadCommunityLogs()}
           />
         </main>
 
@@ -549,8 +705,8 @@ export function VayuGuardDashboard() {
           onSelectCity={handleSearchCity}
           onUseCurrentLocation={handleUseCurrentLocation}
           onChangeStandard={handleChangeStandard}
-          onGeneratePlan={() => void handleGeneratePlan()}
-          onOpenChat={() => setChatDrawerOpen(true)}
+          onGeneratePlan={handleCommandGeneratePlan}
+          onOpenChat={handleOpenChat}
           onToggleHighContrast={toggleHighContrast}
           onToggleSeniorMode={toggleSeniorMode}
         />
@@ -575,6 +731,7 @@ export function VayuGuardDashboard() {
           messages={chatMessages}
           followUps={chatFollowUps}
           lastTelemetry={chatTelemetry}
+          aiConfigured={aiConfigured}
           isSending={isSendingChat}
           errorMessage={chatError}
           userName={session?.user?.name ?? null}

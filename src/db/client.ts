@@ -15,6 +15,9 @@ interface DbSingletonState {
   activeUrl: string | null;
   overrideUrl: string | null;
   initPromise: Promise<void> | null;
+  lastRawUrl: string | null;
+  lastAuthToken: string | undefined;
+  lastVercelFlag: string | undefined;
 }
 
 const globalForDb = globalThis as typeof globalThis & {
@@ -29,6 +32,9 @@ function getState(): DbSingletonState {
       activeUrl: null,
       overrideUrl: null,
       initPromise: null,
+      lastRawUrl: null,
+      lastAuthToken: undefined,
+      lastVercelFlag: undefined,
     };
   }
   return globalForDb.__vayuGuardDbState;
@@ -68,10 +74,29 @@ export function resolveDatabaseUrl(rawUrl: string): string {
  */
 export function getDbClient(): Client {
   const state = getState();
+  const rawEnvUrl =
+    process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:./data/vayuguard.db";
+  const desiredRawUrl = state.overrideUrl ?? rawEnvUrl;
+  const rawAuthToken =
+    process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN;
+  const vercelFlag = process.env.VERCEL;
+
+  if (
+    state.client &&
+    state.lastRawUrl === desiredRawUrl &&
+    state.lastAuthToken === rawAuthToken &&
+    state.lastVercelFlag === vercelFlag
+  ) {
+    return state.client;
+  }
+
   const { database } = getServerConfig();
   const desiredUrl = resolveDatabaseUrl(state.overrideUrl ?? database.url);
 
   if (state.client && state.activeUrl === desiredUrl) {
+    state.lastRawUrl = desiredRawUrl;
+    state.lastAuthToken = rawAuthToken;
+    state.lastVercelFlag = vercelFlag;
     return state.client;
   }
 
@@ -97,6 +122,9 @@ export function getDbClient(): Client {
   state.client = client;
   state.db = drizzle(client, { schema });
   state.activeUrl = desiredUrl;
+  state.lastRawUrl = desiredRawUrl;
+  state.lastAuthToken = rawAuthToken;
+  state.lastVercelFlag = vercelFlag;
   return client;
 }
 
@@ -133,6 +161,9 @@ export function resetDbClientForTests(url = ":memory:"): void {
   state.activeUrl = null;
   state.overrideUrl = url;
   state.initPromise = null;
+  state.lastRawUrl = null;
+  state.lastAuthToken = undefined;
+  state.lastVercelFlag = undefined;
 }
 
 /**

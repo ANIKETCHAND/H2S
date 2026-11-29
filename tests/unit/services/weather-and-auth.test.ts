@@ -490,6 +490,9 @@ describe("Auth HMAC session and safe redirect validation", () => {
     expect(sanitizeRedirectPath("https://evil.example/phish")).toBe("/dashboard");
     expect(sanitizeRedirectPath("//evil.example")).toBe("/dashboard");
     expect(sanitizeRedirectPath("/\\evil.example")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/\t/evil.example")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/dashboard\n/evil")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/dashboard with spaces")).toBe("/dashboard");
     expect(sanitizeRedirectPath("javascript:alert(1)")).toBe("/dashboard");
     expect(sanitizeRedirectPath("")).toBe("/dashboard");
 

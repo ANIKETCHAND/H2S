@@ -2,7 +2,7 @@ import { KNOWN_OFFLINE_CITIES, getServerConfig } from "@/config/server.config";
 import { CityNotFoundError } from "@/errors";
 import { logger } from "@/server/logging/logger";
 import { sanitizeCityQuery } from "@/server/security/input-sanitizer";
-import { getGeocodeCache } from "./telemetry-cache";
+import { getGeocodeCache, getInFlightGeocodeMap } from "./telemetry-cache";
 import type { GeocodedLocation } from "./types";
 
 async function geocodeWithGoogle(
@@ -137,55 +137,70 @@ export async function resolveCityLocation(rawCity: string): Promise<GeocodedLoca
     return cached.value;
   }
 
-  const { airQuality, urls } = getServerConfig();
-  let resolved: GeocodedLocation | null = null;
-
-  if (airQuality.googleMapsApiKey) {
-    try {
-      resolved = await geocodeWithGoogle(
-        cleanCity,
-        airQuality.googleMapsApiKey,
-        urls.googleGeocoding,
-        airQuality.fetchTimeoutMs
-      );
-    } catch (error) {
-      if (error instanceof CityNotFoundError) {
-        throw error;
-      }
-      logger.warn("geocode-google", "Falling back to Open-Meteo geocoding", error);
-    }
+  const inFlightMap = getInFlightGeocodeMap();
+  const existing = inFlightMap.get(cacheKey);
+  if (existing) {
+    return existing;
   }
 
-  if (!resolved) {
-    try {
-      resolved = await geocodeWithOpenMeteo(
-        cleanCity,
-        urls.openMeteoGeocoding,
-        airQuality.fetchTimeoutMs
-      );
-    } catch (error) {
-      if (error instanceof CityNotFoundError) {
-        throw error;
-      }
-      const searchBase = (cleanCity.split(",")[0] ?? "").trim().toLowerCase();
-      const offlineKnown =
-        KNOWN_OFFLINE_CITIES[cacheKey] ?? KNOWN_OFFLINE_CITIES[searchBase];
-      if (!offlineKnown) {
-        throw new CityNotFoundError(
-          `City "${cleanCity}" could not be geocoded right now.`
+  const promise = (async (): Promise<GeocodedLocation> => {
+    const { airQuality, urls } = getServerConfig();
+    let resolved: GeocodedLocation | null = null;
+
+    if (airQuality.googleMapsApiKey) {
+      try {
+        resolved = await geocodeWithGoogle(
+          cleanCity,
+          airQuality.googleMapsApiKey,
+          urls.googleGeocoding,
+          airQuality.fetchTimeoutMs
         );
+      } catch (error) {
+        if (error instanceof CityNotFoundError) {
+          throw error;
+        }
+        logger.warn("geocode-google", "Falling back to Open-Meteo geocoding", error);
       }
-      logger.warn("geocode-open-meteo", `Using offline coordinates for "${cleanCity}"`, error);
-      resolved = offlineKnown;
     }
-  }
 
-  cache.set(cacheKey, {
-    value: resolved,
-    expiresAt: Date.now() + airQuality.cacheTtlMs,
+    if (!resolved) {
+      try {
+        resolved = await geocodeWithOpenMeteo(
+          cleanCity,
+          urls.openMeteoGeocoding,
+          airQuality.fetchTimeoutMs
+        );
+      } catch (error) {
+        if (error instanceof CityNotFoundError) {
+          throw error;
+        }
+        const searchBase = (cleanCity.split(",")[0] ?? "").trim().toLowerCase();
+        const offlineKnown =
+          KNOWN_OFFLINE_CITIES[cacheKey] ?? KNOWN_OFFLINE_CITIES[searchBase];
+        if (!offlineKnown) {
+          throw new CityNotFoundError(
+            `City "${cleanCity}" could not be geocoded right now.`
+          );
+        }
+        logger.warn("geocode-open-meteo", `Using offline coordinates for "${cleanCity}"`, error);
+        resolved = offlineKnown;
+      }
+    }
+
+    cache.set(cacheKey, {
+      value: resolved,
+      expiresAt: Date.now() + airQuality.cacheTtlMs,
+    });
+
+    return resolved;
+  })().finally(() => {
+    if (inFlightMap.get(cacheKey) === promise) {
+      inFlightMap.delete(cacheKey);
+    }
   });
 
-  return resolved;
+  inFlightMap.set(cacheKey, promise);
+  return promise;
 }
 
 /**

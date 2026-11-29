@@ -79,7 +79,16 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     // Full WCAG 2.1 AA AxeBuilder audit on / Landing Page
     await runWcagAudit(page, "landing-page-default");
 
-    // Demo Family Sign-In Modal & Form Flow -> navigates to /dashboard, persists across reload, Sign Out works
+    // Removed Google OAuth endpoints return 404 and no Google sign-in button exists
+    const googleAuthRes = await request.get("/api/auth/google");
+    expect(googleAuthRes.status()).toBe(404);
+    const googleCallbackRes = await request.get("/api/auth/google/callback");
+    expect(googleCallbackRes.status()).toBe(404);
+    await expect(
+      page.getByRole("button", { name: /Google/i }),
+    ).toHaveCount(0);
+
+    // Demo Family Sign-In Modal validation & Form Flow -> navigates to /dashboard, persists across reload, Sign Out works
     const sessionRes = await request.get("/api/auth/session");
     expect(sessionRes.ok()).toBe(true);
     const sessionJson = (await sessionRes.json()) as {
@@ -92,10 +101,22 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       .click();
     const authDialog = page.getByRole("dialog", { name: /Sign in to VayuGuard/i });
     await expect(authDialog).toBeVisible();
+    await expect(
+      authDialog.getByRole("button", { name: /Google/i }),
+    ).toHaveCount(0);
+
+    // Invalid email triggers accessible validation alert and aria-invalid
+    const emailInput = authDialog.getByLabel("Email (optional)");
+    await emailInput.fill("not-an-email");
+    await authDialog
+      .getByRole("button", { name: /Sign in as Demo Family/i })
+      .click();
+    await expect(authDialog.getByRole("alert")).toContainText(/valid email/i);
+    await expect(emailInput).toHaveAttribute("aria-invalid", "true");
 
     const demoFamilyName = `Verma Family ${Date.now().toString().slice(-4)}`;
     await authDialog.getByLabel("Family or Name").fill(demoFamilyName);
-    await authDialog.getByLabel("Email (optional)").fill("verma@vayuguard.local");
+    await emailInput.fill("verma@vayuguard.local");
 
     const demoAuthPromise = page.waitForResponse(
       (res) =>
@@ -193,8 +214,22 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       ),
     ).toBeVisible();
 
-    // AccuWeather 6-Pollutant Cards + Air Quality Scale Tab Toggle
+    // AccuWeather 6-Pollutant Cards + Air Quality Scale Tab Toggle (click & ArrowRight/ArrowLeft) + <details> disclosures
     const aqBanner = page.locator("#aq-banner-section");
+    const healthAdvisoryDetails = aqBanner
+      .locator("details")
+      .filter({ hasText: "Health Advisory" });
+    await healthAdvisoryDetails.locator("summary").click();
+    await expect(healthAdvisoryDetails).toHaveJSProperty("open", true);
+    await expect(healthAdvisoryDetails.locator("p")).toBeVisible();
+
+    const inversionDetails = aqBanner
+      .locator("details")
+      .filter({ hasText: "Details" });
+    await inversionDetails.locator("summary").click();
+    await expect(inversionDetails).toHaveJSProperty("open", true);
+    await expect(inversionDetails.locator("p")).toBeVisible();
+
     const pollutantsPanel = aqBanner.locator("#aq-panel-pollutants");
     await expect(pollutantsPanel).toBeVisible();
     for (const pollutantName of ["PM2.5", "PM10", "NO₂", "SO₂", "CO", "O₃"]) {
@@ -202,23 +237,28 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     }
     const pollutantGuides = pollutantsPanel.getByRole("button", { name: /Guide/i });
     await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "false");
+    await expect(pollutantGuides.first()).toHaveAttribute("aria-controls", "pollutant-guide-pm25");
     await pollutantGuides.first().click();
     await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "true");
+    await expect(pollutantsPanel.locator("#pollutant-guide-pm25")).toBeVisible();
     await pollutantGuides.nth(1).click();
     await expect(pollutantGuides.nth(1)).toHaveAttribute("aria-expanded", "true");
     await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "false");
 
+    const pollutantsTab = aqBanner.getByRole("tab", { name: "Current Pollutants" });
     const scaleTab = aqBanner.getByRole("tab", { name: "Air Quality Scale" });
-    await scaleTab.click();
+    await pollutantsTab.focus();
+    await page.keyboard.press("ArrowRight");
     await expect(scaleTab).toHaveAttribute("aria-selected", "true");
+    await expect(scaleTab).toBeFocused();
     const scalePanel = aqBanner.locator("#aq-panel-scale");
     await expect(scalePanel).toBeVisible();
     await expect(scalePanel.getByText("Current", { exact: true })).toBeVisible();
     await expect(scalePanel.getByText("0 – 50")).toBeVisible();
 
-    const pollutantsTab = aqBanner.getByRole("tab", { name: "Current Pollutants" });
-    await pollutantsTab.click();
+    await page.keyboard.press("ArrowLeft");
     await expect(pollutantsTab).toHaveAttribute("aria-selected", "true");
+    await expect(pollutantsTab).toBeFocused();
 
     // 24h Scrubber + Activity Safety Matrix + Accessible Hourly Data Table
     const scrubber = page.getByLabel(/Scrub 24h Window/i);
@@ -275,6 +315,8 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(usEpaBtn).toBeVisible();
     await expect(indiaCpcbBtn).toBeVisible();
 
+    // True round-trip standard toggle asserting rendered standard label changes
+    const aqBanner = page.locator("#aq-banner-section");
     const currentIsIndia =
       (await indiaCpcbBtn.getAttribute("aria-pressed")) === "true";
     if (currentIsIndia) {
@@ -286,6 +328,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await usEpaBtn.click();
       expect((await toUsReq).ok()).toBe(true);
       await expect(usEpaBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(aqBanner.getByText(/US EPA 2024 \(India CPCB NAQI:/i)).toBeVisible();
 
       const toIndiaReq = page.waitForResponse(
         (res) =>
@@ -295,6 +338,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await indiaCpcbBtn.click();
       expect((await toIndiaReq).ok()).toBe(true);
       await expect(indiaCpcbBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(aqBanner.getByText(/India CPCB NAQI \(US EPA 2024:/i)).toBeVisible();
     } else {
       const toIndiaReq = page.waitForResponse(
         (res) =>
@@ -304,11 +348,26 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await indiaCpcbBtn.click();
       expect((await toIndiaReq).ok()).toBe(true);
       await expect(indiaCpcbBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(aqBanner.getByText(/India CPCB NAQI \(US EPA 2024:/i)).toBeVisible();
+
+      const toUsReq = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/air-quality") &&
+          res.url().includes("standard=US_EPA"),
+      );
+      await usEpaBtn.click();
+      expect((await toUsReq).ok()).toBe(true);
+      await expect(usEpaBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(aqBanner.getByText(/US EPA 2024 \(India CPCB NAQI:/i)).toBeVisible();
     }
 
-    // Search a valid city
+    // Empty city search triggers client validation alert and aria-invalid
     const cityInput = page.getByLabel("Search city for live air quality");
     const checkCityBtn = header.getByRole("button", { name: /Check City/i });
+    await cityInput.fill("   ");
+    await checkCityBtn.click();
+    await expect(header.getByRole("alert")).toContainText(/enter a city name/i);
+    await expect(cityInput).toHaveAttribute("aria-invalid", "true");
 
     await cityInput.fill("London");
     const validSearchPromise = page.waitForResponse((res) =>
@@ -352,10 +411,24 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       });
       await expect(createForm).toBeVisible();
 
+      // Invalid latitude triggers accessible alert + aria-invalid
+      const latInput = createForm.getByLabel("Latitude");
+      const lonInput = createForm.getByLabel("Longitude");
+      await latInput.fill("999");
+      await createForm
+        .getByRole("button", { name: /Create Household Profile/i })
+        .click();
+      await expect(createForm.getByRole("alert")).toContainText(/\[-90, 90\]/i);
+      await expect(latInput).toHaveAttribute("aria-invalid", "true");
+
+      // Typing negative longitude character-by-character preserves input without snapping to 0
+      await lonInput.fill("");
+      await lonInput.type("-111.891");
+      await expect(lonInput).toHaveValue("-111.891");
+
       await createForm.getByLabel("City").fill("Salt Lake City");
       await createForm.getByLabel("Country").fill("United States");
-      await createForm.getByLabel("Latitude").fill("40.7608");
-      await createForm.getByLabel("Longitude").fill("-111.891");
+      await latInput.fill("40.7608");
       await createForm.getByLabel("Member Name").first().fill(uniqueMemberName);
       await createForm
         .getByLabel("Sensitivity Group")
@@ -402,6 +475,23 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await expect(page.getByText(uniqueMemberName).first()).toBeVisible();
       await expect(page.getByText(/\(1 member\)/i)).toBeVisible();
       await expect(page.getByText(/14 km\/day/i)).toBeVisible();
+
+      // Delete created profile using UI trash button and verify removal persists across reload
+      const deleteProfilePromise = page.waitForResponse(
+        (res) =>
+          res.url().includes(`/api/profiles/${createdId}`) &&
+          res.request().method() === "DELETE",
+      );
+      await page
+        .getByRole("button", { name: /Delete household profile for Salt Lake City/i })
+        .first()
+        .click();
+      expect((await deleteProfilePromise).status()).toBe(200);
+      await expect(page.getByText(uniqueMemberName)).toHaveCount(0);
+      createdId = null;
+
+      await page.reload();
+      await expect(page.getByText(uniqueMemberName)).toHaveCount(0);
     } finally {
       if (createdId) {
         const deleteRes = await request.delete(
@@ -438,11 +528,19 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     });
     await expect(tablist).toBeVisible();
 
-    // Routine tab + "Mark Done & Log Impact" persisting directly to /api/logs
+    // Routine tab: expand "Why this helps" disclosure, test "Test in Simulator", and log to /api/logs
     await page.getByRole("tab", { name: "Low-Emission Daily Routine" }).click();
     await expect(
       page.getByText(/-%?\d+% PM2\.5|%\s*PM2\.5/i).first(),
     ).toBeVisible();
+
+    const whyDetails = page
+      .locator("#plan-panel-routine details")
+      .filter({ hasText: "Why this helps" })
+      .first();
+    await whyDetails.locator("summary").click();
+    await expect(whyDetails).toHaveJSProperty("open", true);
+    await expect(whyDetails.locator("p")).toBeVisible();
 
     let createdLogId: string | null = null;
     try {
@@ -465,9 +563,16 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
         page.getByRole("button", { name: /Logged to Tracker/i }).first(),
       ).toBeVisible();
 
-      // Verify remaining tabs
+      // Verify remaining tabs & all disclosures
       await page.getByRole("tab", { name: "Indoor Air Quality Hacks" }).click();
-      await expect(page.getByText(/Safety note:/i).first()).toBeVisible();
+      const safetyDetails = page
+        .locator("#plan-panel-hacks details")
+        .filter({ hasText: /Safety note:/i })
+        .first();
+      await expect(safetyDetails).toBeVisible();
+      await safetyDetails.locator("summary").click();
+      await expect(safetyDetails).toHaveJSProperty("open", true);
+      await expect(safetyDetails.locator("p")).toBeVisible();
 
       await page.getByRole("tab", { name: "Sustainable Alternatives" }).click();
       await expect(page.getByText(/kg CO2e\/wk/i).first()).toBeVisible();
@@ -476,6 +581,16 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await expect(
         page.getByText(/100-Home Neighborhood Carbon Reduction/i),
       ).toBeVisible();
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByRole("button", { name: /Copy Bulletin/i }).click();
+      await expect(
+        page.getByRole("button", { name: /Copied Bulletin/i }),
+      ).toBeVisible();
+
+      // Test in Simulator button from Routine tab updates simulator badge
+      await page.getByRole("tab", { name: "Low-Emission Daily Routine" }).click();
+      await page.getByRole("button", { name: /Test in Simulator/i }).first().click();
+      await expect(page.getByText(/Testing:/i).first()).toBeVisible();
 
       // Expand GenAI Prompt & Grounding Telemetry drawer
       const telemetryToggle = page.getByRole("button", {
@@ -545,7 +660,14 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await hepaSwitch.click();
     expect((await manualSimPromise).ok()).toBe(true);
     await expect(hepaSwitch).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByText(/Berkeley Earth/i).first()).toBeVisible();
+    const caveatDetails = page
+      .locator("#impact-simulator-section details")
+      .filter({ hasText: /Berkeley Earth heuristic caveat/i });
+    await expect(caveatDetails).toBeVisible();
+    await caveatDetails.locator("summary").click();
+    await expect(caveatDetails).toHaveJSProperty("open", true);
+    await expect(caveatDetails.locator("p")).toContainText(/22 (?:ug\/m3|µg\/m³)/i);
+    await expect(page.getByText(/resting adult-days equiv\./i)).toBeVisible();
 
     await expect
       .poll(async () =>
@@ -578,6 +700,21 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await expect(
         page.getByText(new RegExp(`${logJson.summary.totalActionsLogged} actions?`, "i")),
       ).toBeVisible();
+
+      // Delete action entry via UI trash button and confirm persistence
+      const deleteLogPromise = page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/logs") && res.request().method() === "DELETE",
+      );
+      await page
+        .getByRole("button", { name: `Delete action ${logJson.log.title}` })
+        .first()
+        .click();
+      expect((await deleteLogPromise).ok()).toBe(true);
+      createdLogId = null;
+
+      await page.reload();
+      await expect(page.getByText(logJson.log.title)).toHaveCount(0);
     } finally {
       if (createdLogId) {
         const deleteRes = await request.delete(
@@ -614,23 +751,47 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     const askButton = page.getByRole("button", { name: /Ask VayuGuard/i });
     await expect(askButton).toBeEnabled();
 
-    // Empty/whitespace input triggers accessible validation alert without calling API
+    // Empty/whitespace input triggers accessible validation alert + aria-invalid without calling API
     await chatInput.fill("   ");
     await askButton.click();
     await expect(
       page.getByRole("alert").filter({ hasText: /Please type a question/i }),
     ).toBeVisible();
+    await expect(chatInput).toHaveAttribute("aria-invalid", "true");
 
-    // Valid grounded chat turn
-    const q1 = "When is the safest 2-hour window to open windows today?";
-    await chatInput.fill(q1);
-    const chatPromise1 = page.waitForResponse(
-      (res) => res.url().includes("/api/chat") && res.request().method() === "POST",
-    );
+    // Failed chat response preserves typed input in composer
+    const errorDraft = "Preserve my typed prompt on error";
+    await page.route("**/api/chat", async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Simulated assistant outage" }),
+      });
+    });
+    await chatInput.fill(errorDraft);
     await askButton.click();
-    expect((await chatPromise1).ok()).toBe(true);
+    await expect(
+      page.getByRole("alert").filter({ hasText: /Simulated assistant outage/i }),
+    ).toBeVisible();
+    await expect(chatInput).toHaveValue(errorDraft);
+    await page.unroute("**/api/chat");
 
-    await expect(page.getByText(q1).first()).toBeVisible();
+    // Multi-turn grounded chat fills thread and auto-scrolls strictly > 0
+    const questions = [
+      "When is the safest 2-hour window to open windows today?",
+      "Should our elderly asthmatic member wear an N95 outdoors?",
+      "How effective is a Corsi-Rosenthal box during thermal inversion?",
+    ];
+    for (const q of questions) {
+      await chatInput.fill(q);
+      const chatPromise = page.waitForResponse(
+        (res) => res.url().includes("/api/chat") && res.request().method() === "POST",
+      );
+      await askButton.click();
+      expect((await chatPromise).ok()).toBe(true);
+      await expect(page.getByText(q).first()).toBeVisible();
+      await expect(chatInput).toHaveValue("");
+    }
     await expect(page.getByText(/Grounded metrics:/i).first()).toBeVisible();
 
     const telemetryBtn = page.getByRole("button", { name: /Telemetry/i });
@@ -643,21 +804,35 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       name: /Conversation history with VayuGuard Assistant/i,
     });
     await expect(threadRegion).toBeVisible();
+    await expect
+      .poll(async () =>
+        threadRegion.evaluate((el) => ({
+          overflows: el.scrollHeight > el.clientHeight,
+          scrollTop: el.scrollTop,
+        })),
+      )
+      .toEqual({ overflows: true, scrollTop: expect.any(Number) });
     const scrollCheck = await threadRegion.evaluate((el) => ({
       scrollHeight: el.scrollHeight,
       clientHeight: el.clientHeight,
       scrollTop: el.scrollTop,
     }));
-    expect(scrollCheck.scrollTop).toBeGreaterThanOrEqual(0);
-    if (scrollCheck.scrollHeight > scrollCheck.clientHeight) {
-      expect(scrollCheck.scrollTop).toBeGreaterThan(0);
-    }
+    expect(scrollCheck.scrollHeight).toBeGreaterThan(scrollCheck.clientHeight);
+    expect(scrollCheck.scrollTop).toBeGreaterThan(0);
 
-    // Minimizes cleanly back to the corner launcher
+    // Minimizing restores focus cleanly back to the corner launcher button
     await page
       .getByRole("button", { name: /Minimize VayuGuard AI Assistant/i })
       .click();
     await expect(openAssistantBtn).toBeVisible();
+    await expect(openAssistantBtn).toBeFocused();
+
+    // Opening and pressing Escape also restores focus to launcher
+    await openAssistantBtn.click();
+    await expect(chatInput).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(openAssistantBtn).toBeVisible();
+    await expect(openAssistantBtn).toBeFocused();
   });
 
   test("7. /dashboard accessibility toggles (High-Contrast & Simple Senior Mode) and full WCAG 2.1 AA AxeBuilder audits across all 3 themes", async ({
@@ -699,24 +874,37 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       name: "Quick command palette",
     });
 
-    // Audit 2: High-Contrast Mode via Quick Jump palette
+    // Audit 2: High-Contrast Mode via Quick Jump palette (and verify Safety Note text is black on white)
     await openPaletteBtn.click();
     await paletteDialog
-      .getByRole("button", { name: /Enable High-Contrast Mode/i })
+      .getByRole("option", { name: /Enable High-Contrast Mode/i })
       .click();
     await expect(page.locator("[data-contrast='high']")).toBeVisible();
+    await page.getByRole("tab", { name: "Indoor Air Quality Hacks" }).click();
+    const hcSafety = page
+      .locator("#plan-panel-hacks details")
+      .filter({ hasText: /Safety note:/i })
+      .first();
+    await hcSafety.locator("summary").click();
+    const safetyParagraphColors = await hcSafety.locator("p").evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      const box = window.getComputedStyle(el.parentElement as Element);
+      return { color: style.color, bg: box.backgroundColor };
+    });
+    expect(safetyParagraphColors.color).toBe("rgb(0, 0, 0)");
+    expect(safetyParagraphColors.bg).toBe("rgb(255, 255, 255)");
     await runWcagAudit(page, "dashboard-high-contrast-mode");
 
     // Turn off High-Contrast and test Simple Senior Mode
     await openPaletteBtn.click();
     await paletteDialog
-      .getByRole("button", { name: /Disable High-Contrast Mode/i })
+      .getByRole("option", { name: /Disable High-Contrast Mode/i })
       .click();
     await expect(page.locator("[data-contrast='standard']")).toBeVisible();
 
     await openPaletteBtn.click();
     await paletteDialog
-      .getByRole("button", { name: /Enable Simple Senior Mode/i })
+      .getByRole("option", { name: /Enable Simple Senior Mode/i })
       .click();
     await expect(page.locator("[data-senior='true']")).toBeVisible();
     await expect(
@@ -827,6 +1015,11 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(detailDrawer).toContainText(/Pollen & Allergens — Factor Breakdown/i);
     await expect(detailDrawer).toContainText(/Europe|grains\/m³/i);
 
+    // Re-clicking active card collapses detail drawer cleanly
+    await pollenBtn.click();
+    await expect(pollenBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(detailDrawer).toHaveCount(0);
+
     // Ventilation Section (PM2.5 vs Temp/Wind/Humidity toggle + Hourly Cards View)
     const ventilationSection = page.locator("#ventilation-section");
     await expect(ventilationSection).toBeVisible();
@@ -867,7 +1060,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(hourCardButtons.nth(3)).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("9. /dashboard Cmd+K Command Palette opens, navigates sections, switches benchmark city, and closes on Escape", async ({
+  test("9. /dashboard Ctrl+K Command Palette opens, traps Tab focus, navigates via Arrow keys, jumps sections without header scroll-yank, switches city, and closes on Escape", async ({
     page,
   }) => {
     await page.goto("/dashboard");
@@ -877,30 +1070,53 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       name: /Open command palette/i,
     });
     await expect(openPaletteBtn).toBeVisible();
-    await openPaletteBtn.click();
 
+    // Open with Ctrl+K keyboard shortcut and verify combobox + arrow-key navigation + Tab focus trap
+    await page.keyboard.press("Control+k");
     const paletteDialog = page.getByRole("dialog", {
       name: "Quick command palette",
     });
     await expect(paletteDialog).toBeVisible();
 
-    // Closes on Escape
+    const filterInput = paletteDialog.getByRole("combobox");
+    await expect(filterInput).toBeFocused();
+    const initialDescendant = await filterInput.getAttribute("aria-activedescendant");
+    await page.keyboard.press("ArrowDown");
+    const nextDescendant = await filterInput.getAttribute("aria-activedescendant");
+    expect(nextDescendant).toBeTruthy();
+    expect(nextDescendant).not.toBe(initialDescendant);
+
+    // Tab focus trap cycles strictly inside paletteDialog
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      const insideDialog = await paletteDialog.evaluate((dialog) =>
+        dialog.contains(document.activeElement),
+      );
+      expect(insideDialog).toBe(true);
+    }
+    await page.keyboard.press("Shift+Tab");
+    const stillInsideAfterShiftTab = await paletteDialog.evaluate((dialog) =>
+      dialog.contains(document.activeElement),
+    );
+    expect(stillInsideAfterShiftTab).toBe(true);
+
+    // Closes on Escape and restores focus to trigger
     await page.keyboard.press("Escape");
     await expect(paletteDialog).not.toBeVisible();
 
-    // Navigates to section
+    // Navigates to section without yanking scroll back to header
     await openPaletteBtn.click();
     await expect(paletteDialog).toBeVisible();
-    const filterInput = paletteDialog.getByLabel(
-      "Filter workspace sections, cities, and commands",
-    );
     await filterInput.fill("washout");
     await paletteDialog
-      .getByRole("button", {
+      .getByRole("option", {
         name: /2h Washout, Day\/Night & 5-Day Forecast/i,
       })
       .click();
     await expect(paletteDialog).not.toBeVisible();
+    await expect
+      .poll(async () => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(200);
 
     // Switches benchmark city via Command Palette
     await openPaletteBtn.click();
@@ -910,7 +1126,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       airQualityCityMatches(res.url(), "london"),
     );
     await paletteDialog
-      .getByRole("button", { name: /Switch city to London/i })
+      .getByRole("option", { name: /Switch city to London/i })
       .click();
     expect((await londonSwitchReq).ok()).toBe(true);
     await expect(paletteDialog).not.toBeVisible();
@@ -966,7 +1182,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
       await openPaletteBtn.click();
       await paletteDialog
-        .getByRole("button", { name: /Enable High-Contrast Mode/i })
+        .getByRole("option", { name: /Enable High-Contrast Mode/i })
         .click();
       await expect(page.locator("[data-contrast='high']")).toBeVisible();
       await assertZeroOverflow(`${vp.name}-dashboard-high-contrast`);
@@ -974,13 +1190,13 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
       await openPaletteBtn.click();
       await paletteDialog
-        .getByRole("button", { name: /Disable High-Contrast Mode/i })
+        .getByRole("option", { name: /Disable High-Contrast Mode/i })
         .click();
       await expect(page.locator("[data-contrast='standard']")).toBeVisible();
 
       await openPaletteBtn.click();
       await paletteDialog
-        .getByRole("button", { name: /Enable Simple Senior Mode/i })
+        .getByRole("option", { name: /Enable Simple Senior Mode/i })
         .click();
       await expect(page.locator("[data-senior='true']")).toBeVisible();
       await assertZeroOverflow(`${vp.name}-dashboard-simple-senior`);
@@ -989,10 +1205,19 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       // Reset Simple Senior Mode so next viewport iteration starts cleanly
       await openPaletteBtn.click();
       await paletteDialog
-        .getByRole("button", { name: /Disable Simple Senior Mode/i })
+        .getByRole("option", { name: /Disable Simple Senior Mode/i })
         .click();
       await expect(page.locator("[data-senior='false']")).toBeVisible();
     }
+
+    // Verify mobile 390px AI Assistant heading is never crushed
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /Open VayuGuard AI Assistant/i }).click();
+    const assistantHeadingWidth = await page
+      .locator("#copilot-chat-heading")
+      .evaluate((el) => el.clientWidth);
+    expect(assistantHeadingWidth).toBeGreaterThan(120);
+    await page.keyboard.press("Escape");
 
     // Also audit open CommandPalette modal on desktop Default theme
     await page.setViewportSize({ width: 1440, height: 900 });

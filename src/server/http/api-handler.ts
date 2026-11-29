@@ -21,9 +21,57 @@ export interface ApiRequestContext<TParams = Record<string, never>> {
   params: TParams;
 }
 
+const MUTATING_HTTP_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+
+function isCrossSiteMutatingRequest(request: Request): boolean {
+  if (!MUTATING_HTTP_METHODS.has(request.method.toUpperCase())) {
+    return false;
+  }
+
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return true;
+  }
+
+  const originHeader = request.headers.get("origin")?.trim();
+  if (!originHeader) {
+    return false;
+  }
+  if (originHeader === "null") {
+    return true;
+  }
+
+  try {
+    const originUrl = new URL(originHeader);
+    const requestUrl = new URL(request.url);
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim();
+    const hostHeader = request.headers.get("host")?.trim();
+    const expectedHost = (forwardedHost || hostHeader || requestUrl.host).toLowerCase();
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    const expectedProtocol = forwardedProto
+      ? `${forwardedProto}:`
+      : requestUrl.protocol.toLowerCase();
+
+    return (
+      originUrl.host.toLowerCase() !== expectedHost ||
+      originUrl.protocol.toLowerCase() !== expectedProtocol
+    );
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Wraps a Next.js App Router endpoint handler with unified:
  * - Request correlation ID (`X-Request-Id`)
+ * - Same-origin validation on mutating requests when `Origin` / `Sec-Fetch-Site` headers are sent
  * - Optional per-IP sliding-window rate limiting (`429` + `Retry-After` + `X-RateLimit-Remaining`)
  * - Structured error logging and non-leaky HTTP error payload conversion (`toSafeErrorPayload`)
  */
@@ -44,6 +92,23 @@ export function createApiHandler<
     const requestId = crypto.randomUUID().slice(0, 8);
     const clientIp = request ? getClientIp(request) : "127.0.0.1";
     let rateLimitRemaining: number | null = null;
+
+    if (request && isCrossSiteMutatingRequest(request)) {
+      logger.warn(
+        options.routeName,
+        `Rejected cross-site mutating request (requestId=${requestId})`
+      );
+      return jsonError(
+        {
+          status: 403,
+          body: {
+            error: "Cross-origin mutating requests are not allowed.",
+            code: "FORBIDDEN",
+          },
+        },
+        { "X-Request-Id": requestId }
+      );
+    }
 
     if (options.rateLimiter && request) {
       const limitResult = options.rateLimiter.check(clientIp);

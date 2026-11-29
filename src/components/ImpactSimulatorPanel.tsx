@@ -5,8 +5,10 @@ import {
   Activity,
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   Info,
   PlusCircle,
+  RefreshCw,
   Sliders,
   Sparkles,
   Trash2,
@@ -108,12 +110,15 @@ const SCENARIO_PRESETS: ReadonlyArray<{
 interface ImpactSimulatorPanelProps {
   profile: HouseholdProfile | null;
   ambientPm25: number | null;
+  isLoadingCity?: boolean;
   communitySummary: CommunitySummary | null;
+  communityLoadError?: string | null;
   isLogging: boolean;
   logError: string | null;
   externalPresetRequest?: SimulatorPresetRequest | null;
   onLogAction: (input: ActionLogInput) => Promise<boolean>;
   onDeleteLog: (id: string) => Promise<void>;
+  onRetryCommunityLogs?: () => void;
 }
 
 function buildControlsForProfile(profile: HouseholdProfile | null): SimulatorControls {
@@ -127,15 +132,29 @@ function buildControlsForProfile(profile: HouseholdProfile | null): SimulatorCon
   };
 }
 
+function isIncludedInProfile(
+  profile: HouseholdProfile | null,
+  key: keyof Omit<SimulatorControls, "maskType" | "commuteDaysPerWeek">,
+): boolean {
+  if (!profile) return false;
+  if (key === "enableHepaPurifier") return profile.hasHepaPurifier;
+  if (key === "enableCorsiRosenthal") return profile.hasCorsiRosenthal;
+  if (key === "useExhaustHoodWhenCooking") return profile.hasExhaustHood;
+  return false;
+}
+
 export function ImpactSimulatorPanel({
   profile,
   ambientPm25,
+  isLoadingCity = false,
   communitySummary,
+  communityLoadError = null,
   isLogging,
   logError,
   externalPresetRequest = null,
   onLogAction,
   onDeleteLog,
+  onRetryCommunityLogs,
 }: ImpactSimulatorPanelProps) {
   const [controlsByProfile, setControlsByProfile] = useState<
     Record<string, SimulatorControls>
@@ -187,9 +206,9 @@ export function ImpactSimulatorPanel({
     };
   }, []);
 
-  // Run live simulation against /api/impact/simulate once both profile and live report PM2.5 are ready
+  // Run live simulation against /api/impact/simulate once both profile and live report PM2.5 are settled
   useEffect(() => {
-    if (!profile || ambientPm25 === null) return;
+    if (!profile || ambientPm25 === null || isLoadingCity) return;
     const targetPm25 = ambientPm25;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -217,11 +236,12 @@ export function ImpactSimulatorPanel({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [profile, ambientPm25, controls]);
+  }, [profile, ambientPm25, isLoadingCity, controls]);
 
   const toggleControl = (
     key: keyof Omit<SimulatorControls, "maskType" | "commuteDaysPerWeek">,
   ) => {
+    if (isIncludedInProfile(profile, key)) return;
     setActivePresetId(null);
     updateControls((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -406,36 +426,47 @@ export function ImpactSimulatorPanel({
             </span>
             <div className="mt-2.5 space-y-2">
               {switches.map((item) => {
-                const checked = controls[item.key];
+                const included = isIncludedInProfile(profile, item.key);
+                const checked = included || controls[item.key];
                 return (
                   <button
                     key={item.key}
                     type="button"
                     role="switch"
                     aria-checked={checked}
+                    aria-disabled={included || undefined}
                     onClick={() => toggleControl(item.key)}
                     className={`atmos-hc-solid flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-white transition ${
+                      included ? "cursor-default" : ""
+                    } ${
                       checked
                         ? "border-emerald-300/65 bg-emerald-950/60 hover:bg-emerald-950/75"
                         : "border-white/20 bg-slate-950/35 hover:border-white/40 hover:bg-white/12"
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="atmos-ink text-sm font-bold">{item.label}</div>
+                      <div className="atmos-ink flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                        <span>{item.label}</span>
+                        {included && (
+                          <span className="vg-badge rounded-full border border-white/30 bg-white/15 px-2 py-0.5 text-[10px] font-extrabold">
+                            Included in profile
+                          </span>
+                        )}
+                      </div>
                       <div className="atmos-muted text-xs">
                         {item.detail}
                       </div>
                     </div>
                     <span
                       aria-hidden="true"
-                      className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition ${
+                      className={`vg-switch-track inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition ${
                         checked
                           ? "border-emerald-200/70 bg-emerald-500"
                           : "border-white/30 bg-slate-600/80"
                       }`}
                     >
                       <span
-                        className={`h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                        className={`vg-switch-thumb h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
                           checked ? "translate-x-5" : "translate-x-0"
                         }`}
                       />
@@ -519,7 +550,7 @@ export function ImpactSimulatorPanel({
                     </div>
                     <div className="atmos-hc-solid mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/50">
                       <div
-                        className="h-full rounded-full bg-amber-500"
+                        className="vg-bar-fill h-full rounded-full bg-amber-500"
                         style={{
                           width: `${Math.min(
                             100,
@@ -543,7 +574,7 @@ export function ImpactSimulatorPanel({
                     </div>
                     <div className="atmos-hc-solid mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/50">
                       <div
-                        className="h-full rounded-full bg-emerald-500 transition-all"
+                        className="vg-bar-fill h-full rounded-full bg-emerald-500 transition-all"
                         style={{
                           width: `${Math.min(
                             100,
@@ -581,7 +612,7 @@ export function ImpactSimulatorPanel({
                     <div className="atmos-display-num atmos-ink mt-1 font-mono text-lg font-bold">
                       {formatNumber(simulation.impact.cigaretteEquivalentReduced, 1)}
                     </div>
-                    <div className="atmos-muted text-[11px]">cigs / day avoided</div>
+                    <div className="atmos-muted text-[11px]">per-person / day avoided</div>
                   </div>
 
                   <div className="atmos-card-soft p-3">
@@ -608,10 +639,14 @@ export function ImpactSimulatorPanel({
                 </div>
 
                 {/* Berkeley Earth Explicit Scientific Caveat */}
-                <details className="mt-3 text-xs">
+                <details className="group mt-3 text-xs">
                   <summary className="atmos-muted inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline">
                     <Info className="atmos-ink h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Berkeley Earth heuristic caveat</span>
+                    <ChevronDown
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
                   </summary>
                   <p className="atmos-muted mt-1.5 pl-5 leading-relaxed">
                     {CIGARETTE_EQUIVALENT_CAVEAT}
@@ -790,6 +825,9 @@ export function ImpactSimulatorPanel({
                     <span className="atmos-ink font-mono text-sm font-extrabold">
                       {formatNumber(communitySummary.cigaretteEquivalentsAvoided, 1)}
                     </span>
+                    <span className="atmos-muted block text-[10px]">
+                      resting adult-days equiv.
+                    </span>
                   </div>
                   <div className="atmos-card-soft p-2.5">
                     <span className="atmos-muted block">100-Home Projection</span>
@@ -838,8 +876,28 @@ export function ImpactSimulatorPanel({
                   </p>
                 )}
               </>
+            ) : communityLoadError ? (
+              <div
+                role="alert"
+                className="atmos-hc-alert mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300/60 bg-rose-950/85 px-3 py-2.5 text-xs font-semibold text-white"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{communityLoadError}</span>
+                </div>
+                {onRetryCommunityLogs && (
+                  <button
+                    type="button"
+                    onClick={onRetryCommunityLogs}
+                    className="atmos-secondary-btn px-2.5 py-1 text-xs"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Retry
+                  </button>
+                )}
+              </div>
             ) : (
-              <p className="atmos-muted mt-2 text-xs">
+              <p className="atmos-muted mt-2 text-xs" aria-live="polite">
                 Loading community impact tracker...
               </p>
             )}

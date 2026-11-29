@@ -154,11 +154,19 @@ export function sanitizeRedirectPath(
   fallback = "/dashboard"
 ): string {
   if (!raw) return fallback;
-  const trimmed = stripControlChars(raw).trim();
-  if (!trimmed.startsWith("/")) {
+  if (/[\r\n\t\v\f]/.test(raw)) {
     return fallback;
   }
-  if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.includes("://")) {
+  const trimmed = stripControlChars(raw).trim();
+  if (!trimmed.startsWith("/") || /\s/.test(trimmed)) {
+    return fallback;
+  }
+  if (
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("://")
+  ) {
     return fallback;
   }
   return trimmed;

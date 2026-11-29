@@ -33,7 +33,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
 | Domain | Standard / Reference | Implementation Details |
 | :--- | :--- | :--- |
 | **Health Benchmarks** | **WHO 2021 Global Air Quality Guidelines** | PM2.5: `15 µg/m³` (24h) / `5 µg/m³` (annual); PM10: `45 / 15`; NO2: `25 / 10`; SO2: `40`; CO: `4 mg/m³`; O3: `100 µg/m³` (8h). |
-| **US AQI** | **US EPA May 2024 Revised PM2.5 Breakpoints** | Piecewise linear interpolation (`0.0–9.0` Good `0–50`, `9.1–35.4` Moderate `51–100`, `35.5–55.4` USG `101–150`, `55.5–125.4` Unhealthy `151–200`, `125.5–225.4` Very Unhealthy `201–300`, `225.5–500.4` Hazardous `301–500`), plus criteria pollutant breakpoints for PM10, NO2, O3, SO2, and CO. |
+| **US AQI** | **US EPA May 2024 Revised PM2.5 Breakpoints** | Piecewise linear interpolation (`0.0–9.0` Good `0–50`, `9.1–35.4` Moderate `51–100`, `35.5–55.4` USG `101–150`, `55.5–125.4` Unhealthy `151–200`, `125.5–225.4` Very Unhealthy `201–300`, `225.5–325.4` Hazardous `301–500`), plus criteria pollutant breakpoints for PM10, NO2, O3, SO2, and CO. |
 | **India NAQI** | **India CPCB National Air Quality Index** | Sub-index breakpoints across 6 categories (*Good*, *Satisfactory*, *Moderately Polluted*, *Poor*, *Very Poor*, *Severe*). |
 | **Meteorological Comfort** | **Alduchov–Eskridge Magnus, Espy LCL & Solar Irradiance** | Outdoor Dew Point (`Td`), RealFeel Shade, Indoor Humidity @ `21°C` (`Dry` / `Ideal` / `Humid`), Cloud Ceiling (`125 × (T − Td)` m when low+mid cloud ≥ `20%`), 3h pressure tendency (`rising` / `steady` / `falling`), and `0–10` Solar Brightness Index. |
 | **8 Health & Activity Indices** | **Deterministic Multi-Factor Risk Scoring (`0–100`)** | Live outlook scores (`Asthma & Airway`, `Sinus Pressure`, `Dust & Dander`, `Outdoor Running`, `Cycling`, `Driving Visibility`, `Window Airing`, and EU CAMS `Pollen & Allergens`). |
@@ -65,8 +65,8 @@ Large language models **personalize, explain, and synthesize**—they never inve
                                         │ Zod-validated JSON APIs (`src/app/api/*`)
 ┌───────────────────────────────────────▼───────────────────────────────────────┐
 │ Application, Bounded-Cache, Auth & Security Layer (`src/lib/**`, `src/server/`)│
-│  • Bounded TTL Caches (`BoundedTtlMap` max 250 entries, 15m TTL) + snapshot   │
-│    writes strictly on cache miss to keep latency low & Turso storage lean     │
+│  • Bounded TTL Caches (`BoundedTtlMap` max 250 entries, 15m TTL) + bounded  │
+│    per-key snapshot upserts/pruning on miss to keep Turso storage lean        │
 │  • Weather & AQ (`src/server/providers/`): Optional Google Air Quality /      │
 │    Google Weather API OR zero-key single-request Open-Meteo APIs              │
 │  • Auth (`src/server/auth/`): Demo Family sign-in backed by HMAC-SHA256       │
@@ -104,10 +104,10 @@ Large language models **personalize, explain, and synthesize**—they never inve
 
 ## 4. Security, Efficiency & Accessibility
 
-- **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `X-DNS-Prefetch-Control: off`, and production `Strict-Transport-Security`.
+- **HTTP Security Headers (`next.config.ts`):** `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `X-DNS-Prefetch-Control: off`, and production `Strict-Transport-Security`.
 - **Signed Sessions (`src/server/auth/`):** `vayuguard_session` uses HMAC-SHA256 `HttpOnly; SameSite=Lax; Path=/` cookies verified via `crypto.timingSafeEqual` with local-path redirect validation (`sanitizeRedirectPath`).
-- **Validation, Rate Limiting, Sanitization & Efficiency (`src/server/`):** All request payloads enforce a 256 KB max body size and strict Zod contracts; sliding-window per-IP rate limiters guard AI (`chat`, `routines/generate`), mutation (`profiles`, `logs`, `auth/demo`), and lookup (`air-quality`, `impact/simulate`) routes; prompt-injection sanitization normalizes NFKC Unicode and wraps user prompts in `<untrusted_user_input>` delimiters; secrets are redacted from logs/telemetry; bounded `BoundedTtlMap` caches (250 entries, 15m TTL) and cache-hit DB write skipping keep memory & DB I/O minimal.
-- **WCAG 2.1 AA Accessibility:** Skip-to-main link, single `<h1>` per route, semantic landmarks, dialog focus trapping & trigger focus restoration on both `AuthModal` and `CommandPalette`, `:focus-visible` outlines, color + icon + text status pairing, keyboard-focusable charts paired with HTML tables, persisted **High-Contrast Mode** (WCAG AAA monochrome) & **Simple Senior Mode** (`1.125rem` font + `48px+` touch targets), `@media (prefers-reduced-motion: reduce)`, and automated `@axe-core/playwright` (`AxeBuilder`) verification with **0 serious/critical violations**.
+- **Validation, Rate Limiting, Sanitization & Efficiency (`src/server/`):** All request payloads enforce a 256 KB max body size, same-origin mutation checks, and strict Zod contracts; sliding-window per-IP rate limiters guard AI (`chat`, `routines/generate`), mutation (`profiles`, `logs`, `auth/demo`), and lookup (`air-quality`, `impact/simulate`, `profiles`, `logs`) routes; prompt-injection sanitization normalizes NFKC Unicode and wraps user prompts in `<untrusted_user_input>` delimiters; secrets are redacted from logs/telemetry; bounded `BoundedTtlMap` caches (250 entries, 15m TTL) and bounded snapshot upserts keep memory & DB I/O minimal.
+- **WCAG 2.1 AA Accessibility:** Skip-to-main link, single `<h1>` per route, semantic landmarks, `Tab`/`Shift+Tab` dialog focus trapping & trigger focus restoration on `AuthModal`, `CommandPalette` (with `role="combobox"`/`listbox`/`option` & `aria-activedescendant`), and `SmogCopilotChat`, roving tablists with arrow-key navigation, `aria-invalid`/`aria-describedby` form error links, `:focus-visible` outlines, color + icon + text status pairing, keyboard-focusable charts paired with HTML tables, persisted **High-Contrast Mode** (WCAG AAA monochrome) & **Simple Senior Mode** (`1.125rem` font + `48px+` touch targets including disclosures & checkboxes), `@media (prefers-reduced-motion: reduce)`, and automated `@axe-core/playwright` (`AxeBuilder`) verification with **0 serious/critical violations**.
 
 ---
 

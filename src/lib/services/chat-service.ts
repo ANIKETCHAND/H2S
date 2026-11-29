@@ -6,12 +6,12 @@ import {
 } from "@/db/repositories";
 import { answerQuestionDeterministically } from "@/domain";
 import { NotFoundError } from "@/errors";
-import { sanitizeUserPromptInput } from "@/server/security";
-import { getAirQualityReport } from "@/lib/services/air-quality";
+import { resolveProfileOrViewedAirQuality } from "@/lib/services/air-quality";
 import {
   generateChatReplyWithGemini,
   type GenAiGenerateContentClient,
 } from "@/lib/services/gemini";
+import { sanitizeUserPromptInput } from "@/server/security";
 import {
   ChatResponseSchema,
   type AqiStandard,
@@ -22,6 +22,10 @@ export interface HandleChatParams {
   profileId: string;
   message: string;
   aqiStandard?: AqiStandard;
+  standard?: AqiStandard;
+  city?: string;
+  lat?: number;
+  lon?: number;
   genAiClient?: GenAiGenerateContentClient;
 }
 
@@ -33,15 +37,12 @@ export async function handleChatTurn(
     throw new NotFoundError(`Household profile "${params.profileId}" was not found.`);
   }
 
-  const effectiveStandard: AqiStandard =
-    params.aqiStandard ?? profile.aqiStandard ?? "US_EPA";
-
-  const airQuality = await getAirQualityReport({
-    lat: profile.lat,
-    lon: profile.lon,
-    cityLabel: profile.city,
-    countryLabel: profile.country,
-    standard: effectiveStandard,
+  const airQuality = await resolveProfileOrViewedAirQuality({
+    profile,
+    standard: params.standard ?? params.aqiStandard,
+    city: params.city,
+    lat: params.lat,
+    lon: params.lon,
   });
 
   const history = await listChatMessages(

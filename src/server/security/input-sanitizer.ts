@@ -1,7 +1,7 @@
+import { stripControlChars } from "@/domain/text-sanitize";
 import { ValidationError } from "@/errors";
 
-const CONTROL_CHARS_REGEX =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
+export { stripControlChars };
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /ignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)/i,
@@ -20,10 +20,10 @@ export interface SanitizedPromptResult {
 }
 
 /**
- * Strips ASCII control characters and zero-width / bidirectional override characters.
+ * Escapes `<` and `>` characters so untrusted text cannot close XML prompt delimiters.
  */
-export function stripControlChars(value: string): string {
-  return value.replace(CONTROL_CHARS_REGEX, "");
+export function escapeXmlDelimiters(value: string): string {
+  return value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /**
@@ -32,6 +32,7 @@ export function stripControlChars(value: string): string {
  */
 export function sanitizeCityQuery(raw: string): string {
   const cleaned = stripControlChars(raw)
+    .normalize("NFKC")
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -80,7 +81,7 @@ export function wrapDelimitedUserInput(
   maxLength = 2000
 ): { wrapped: string; cleaned: string; flaggedInjectionAttempt: boolean } {
   const { cleaned, flaggedInjectionAttempt } = sanitizeUserPromptInput(raw, maxLength);
-  const escaped = cleaned.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escaped = escapeXmlDelimiters(cleaned);
 
   const wrapped = [
     "<untrusted_user_input>",

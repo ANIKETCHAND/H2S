@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { getProfileById, saveRoutinePlan } from "@/db/repositories";
-import { buildDeterministicBaselinePlan } from "@/domain";
+import {
+  anchorPlanNumericsToDomain,
+  buildDeterministicBaselinePlan,
+} from "@/domain";
 import { NotFoundError } from "@/errors";
-import { getAirQualityReport } from "@/lib/services/air-quality";
+import { resolveProfileOrViewedAirQuality } from "@/lib/services/air-quality";
 import {
   generatePlanWithGemini,
   type GenAiGenerateContentClient,
@@ -31,40 +34,13 @@ export async function generateAndSaveSmogPlan(
     throw new NotFoundError(`Household profile "${params.profileId}" was not found.`);
   }
 
-  const effectiveStandard: AqiStandard =
-    params.standard ?? profile.aqiStandard ?? "US_EPA";
-
-  const requestedCity = params.city?.trim();
-  const matchesProfileCoords =
-    params.lat !== undefined &&
-    params.lon !== undefined &&
-    params.lat.toFixed(2) === profile.lat.toFixed(2) &&
-    params.lon.toFixed(2) === profile.lon.toFixed(2);
-  const matchesProfileCity =
-    requestedCity !== undefined &&
-    requestedCity.toLowerCase() === profile.city.trim().toLowerCase();
-
-  const airQuality =
-    requestedCity || (params.lat !== undefined && params.lon !== undefined)
-      ? await getAirQualityReport({
-          city: requestedCity,
-          lat: params.lat,
-          lon: params.lon,
-          cityLabel:
-            requestedCity || (matchesProfileCoords ? profile.city : undefined),
-          countryLabel:
-            matchesProfileCity || (!requestedCity && matchesProfileCoords)
-              ? profile.country
-              : undefined,
-          standard: effectiveStandard,
-        })
-      : await getAirQualityReport({
-          lat: profile.lat,
-          lon: profile.lon,
-          cityLabel: profile.city,
-          countryLabel: profile.country,
-          standard: effectiveStandard,
-        });
+  const airQuality = await resolveProfileOrViewedAirQuality({
+    profile,
+    standard: params.standard,
+    city: params.city,
+    lat: params.lat,
+    lon: params.lon,
+  });
 
   const baselinePlan = buildDeterministicBaselinePlan({
     profile,
@@ -78,6 +54,8 @@ export async function generateAndSaveSmogPlan(
     genAiClient: params.genAiClient,
   });
 
+  const anchoredPayload = anchorPlanNumericsToDomain(payload, baselinePlan, profile);
+
   const plan = GeneratedSmogPlanSchema.parse({
     id: `plan-${crypto.randomUUID()}`,
     profileId: profile.id,
@@ -85,11 +63,11 @@ export async function generateAndSaveSmogPlan(
     city: airQuality.city,
     aqi: airQuality.aqi,
     aqiStandard: airQuality.standard,
-    summary: payload.summary,
-    alertLevel: payload.alertLevel,
-    routineSteps: payload.routineSteps,
-    iaqHacks: payload.iaqHacks,
-    sustainableAlternatives: payload.sustainableAlternatives,
+    summary: anchoredPayload.summary,
+    alertLevel: anchoredPayload.alertLevel,
+    routineSteps: anchoredPayload.routineSteps,
+    iaqHacks: anchoredPayload.iaqHacks,
+    sustainableAlternatives: anchoredPayload.sustainableAlternatives,
     directImpact: baselinePlan.directImpact,
     telemetry,
   });

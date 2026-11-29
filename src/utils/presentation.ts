@@ -3,6 +3,10 @@ import {
   CIGARETTE_EQUIVALENT_CAVEAT,
   WHO_2021_AQG,
 } from "@/domain/constants";
+import {
+  riskTierForScore,
+  suitabilityTierForScore,
+} from "@/domain/weather-comfort";
 import type {
   ActionCategory,
   AiMode,
@@ -228,204 +232,12 @@ export function getAiModeBadge(mode: AiMode | undefined): {
   };
 }
 
-export function getAqiVisualMeta(
-  aqi: number,
-  standard: AqiStandard,
-  category: string
-): AqiVisualMeta {
-  const standardLabel = getStandardLabel(standard);
-
-  if (standard === "INDIA_CPCB") {
-    if (aqi <= 50) {
-      return {
-        label: category,
-        standardLabel,
-        badgeClasses: "bg-emerald-50 text-emerald-900 border-emerald-700",
-        borderClasses: "border-l-emerald-700",
-        accentHex: "#047857",
-        severityLevel: "good",
-      };
-    }
-    if (aqi <= 100) {
-      return {
-        label: category,
-        standardLabel,
-        badgeClasses: "bg-lime-50 text-lime-900 border-lime-700",
-        borderClasses: "border-l-lime-700",
-        accentHex: "#4D7C0F",
-        severityLevel: "moderate",
-      };
-    }
-    if (aqi <= 200) {
-      return {
-        label: category,
-        standardLabel,
-        badgeClasses: "bg-amber-50 text-amber-900 border-amber-700",
-        borderClasses: "border-l-amber-700",
-        accentHex: "#B45309",
-        severityLevel: "usg",
-      };
-    }
-    if (aqi <= 300) {
-      return {
-        label: category,
-        standardLabel,
-        badgeClasses: "bg-orange-50 text-orange-900 border-orange-700",
-        borderClasses: "border-l-orange-700",
-        accentHex: "#C2410C",
-        severityLevel: "unhealthy",
-      };
-    }
-    if (aqi <= 400) {
-      return {
-        label: category,
-        standardLabel,
-        badgeClasses: "bg-red-50 text-red-900 border-red-700",
-        borderClasses: "border-l-red-700",
-        accentHex: "#B91C1C",
-        severityLevel: "very_unhealthy",
-      };
-    }
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-rose-50 text-rose-950 border-rose-800",
-      borderClasses: "border-l-rose-800",
-      accentHex: "#881337",
-      severityLevel: "hazardous",
-    };
-  }
-
-  if (aqi <= 50) {
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-emerald-50 text-emerald-900 border-emerald-700",
-      borderClasses: "border-l-emerald-700",
-      accentHex: "#047857",
-      severityLevel: "good",
-    };
-  }
-  if (aqi <= 100) {
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-amber-50 text-amber-900 border-amber-700",
-      borderClasses: "border-l-amber-700",
-      accentHex: "#B45309",
-      severityLevel: "moderate",
-    };
-  }
-  if (aqi <= 150) {
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-orange-50 text-orange-900 border-orange-700",
-      borderClasses: "border-l-orange-700",
-      accentHex: "#C2410C",
-      severityLevel: "usg",
-    };
-  }
-  if (aqi <= 200) {
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-red-50 text-red-900 border-red-700",
-      borderClasses: "border-l-red-700",
-      accentHex: "#B91C1C",
-      severityLevel: "unhealthy",
-    };
-  }
-  if (aqi <= 300) {
-    return {
-      label: category,
-      standardLabel,
-      badgeClasses: "bg-purple-50 text-purple-950 border-purple-800",
-      borderClasses: "border-l-purple-800",
-      accentHex: "#6B21A8",
-      severityLevel: "very_unhealthy",
-    };
-  }
-  return {
-    label: category,
-    standardLabel,
-    badgeClasses: "bg-rose-50 text-rose-950 border-rose-800",
-    borderClasses: "border-l-rose-800",
-    accentHex: "#881337",
-    severityLevel: "hazardous",
-  };
+interface AqiScaleDefinition extends AqiScaleBand {
+  borderClasses: string;
 }
 
-/**
- * Returns the 6 official AQI severity scale bands for US EPA May 2024 or India CPCB NAQI.
- */
-export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
-  if (standard === "INDIA_CPCB") {
-    return [
-      {
-        rangeLabel: "0 – 50",
-        minAqi: 0,
-        maxAqi: 50,
-        category: "Good",
-        accentHex: "#047857",
-        badgeClasses: "bg-emerald-50 text-emerald-900 border-emerald-700",
-        healthGuidance: "Minimal respiratory impact; safe for normal outdoor activity and window airing.",
-        severityLevel: "good",
-      },
-      {
-        rangeLabel: "51 – 100",
-        minAqi: 51,
-        maxAqi: 100,
-        category: "Satisfactory",
-        accentHex: "#4D7C0F",
-        badgeClasses: "bg-lime-50 text-lime-900 border-lime-700",
-        healthGuidance: "Minor breathing discomfort to highly sensitive individuals.",
-        severityLevel: "moderate",
-      },
-      {
-        rangeLabel: "101 – 200",
-        minAqi: 101,
-        maxAqi: 200,
-        category: "Moderately Polluted",
-        accentHex: "#B45309",
-        badgeClasses: "bg-amber-50 text-amber-900 border-amber-700",
-        healthGuidance: "Breathing discomfort for people with asthma, lung, or heart conditions; limit heavy exertion.",
-        severityLevel: "usg",
-      },
-      {
-        rangeLabel: "201 – 300",
-        minAqi: 201,
-        maxAqi: 300,
-        category: "Poor",
-        accentHex: "#C2410C",
-        badgeClasses: "bg-orange-50 text-orange-900 border-orange-700",
-        healthGuidance: "Discomfort on prolonged exposure; wear N95/KN95 masks outdoors and run indoor HEPA.",
-        severityLevel: "unhealthy",
-      },
-      {
-        rangeLabel: "301 – 400",
-        minAqi: 301,
-        maxAqi: 400,
-        category: "Very Poor",
-        accentHex: "#B91C1C",
-        badgeClasses: "bg-red-50 text-red-900 border-red-700",
-        healthGuidance: "Respiratory illness risk on prolonged exposure; seal windows and shift workouts indoors.",
-        severityLevel: "very_unhealthy",
-      },
-      {
-        rangeLabel: "401 – 500",
-        minAqi: 401,
-        maxAqi: 999,
-        category: "Severe",
-        accentHex: "#881337",
-        badgeClasses: "bg-rose-50 text-rose-950 border-rose-800",
-        healthGuidance: "Affects healthy people too; avoid outdoor exertion and run continuous indoor air cleaning.",
-        severityLevel: "hazardous",
-      },
-    ];
-  }
-
-  return [
+const AQI_SCALE_DEFINITIONS: Record<AqiStandard, readonly AqiScaleDefinition[]> = {
+  INDIA_CPCB: [
     {
       rangeLabel: "0 – 50",
       minAqi: 0,
@@ -433,7 +245,82 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Good",
       accentHex: "#047857",
       badgeClasses: "bg-emerald-50 text-emerald-900 border-emerald-700",
-      healthGuidance: "Clean atmospheric dispersion; ideal for outdoor exercise and natural ventilation.",
+      borderClasses: "border-l-emerald-700",
+      healthGuidance:
+        "Minimal respiratory impact; safe for normal outdoor activity and window airing.",
+      severityLevel: "good",
+    },
+    {
+      rangeLabel: "51 – 100",
+      minAqi: 51,
+      maxAqi: 100,
+      category: "Satisfactory",
+      accentHex: "#4D7C0F",
+      badgeClasses: "bg-lime-50 text-lime-900 border-lime-700",
+      borderClasses: "border-l-lime-700",
+      healthGuidance: "Minor breathing discomfort to highly sensitive individuals.",
+      severityLevel: "moderate",
+    },
+    {
+      rangeLabel: "101 – 200",
+      minAqi: 101,
+      maxAqi: 200,
+      category: "Moderately Polluted",
+      accentHex: "#B45309",
+      badgeClasses: "bg-amber-50 text-amber-900 border-amber-700",
+      borderClasses: "border-l-amber-700",
+      healthGuidance:
+        "Breathing discomfort for people with asthma, lung, or heart conditions; limit heavy exertion.",
+      severityLevel: "usg",
+    },
+    {
+      rangeLabel: "201 – 300",
+      minAqi: 201,
+      maxAqi: 300,
+      category: "Poor",
+      accentHex: "#C2410C",
+      badgeClasses: "bg-orange-50 text-orange-900 border-orange-700",
+      borderClasses: "border-l-orange-700",
+      healthGuidance:
+        "Discomfort on prolonged exposure; wear N95/KN95 masks outdoors and run indoor HEPA.",
+      severityLevel: "unhealthy",
+    },
+    {
+      rangeLabel: "301 – 400",
+      minAqi: 301,
+      maxAqi: 400,
+      category: "Very Poor",
+      accentHex: "#B91C1C",
+      badgeClasses: "bg-red-50 text-red-900 border-red-700",
+      borderClasses: "border-l-red-700",
+      healthGuidance:
+        "Respiratory illness risk on prolonged exposure; seal windows and shift workouts indoors.",
+      severityLevel: "very_unhealthy",
+    },
+    {
+      rangeLabel: "401 – 500",
+      minAqi: 401,
+      maxAqi: 999,
+      category: "Severe",
+      accentHex: "#881337",
+      badgeClasses: "bg-rose-50 text-rose-950 border-rose-800",
+      borderClasses: "border-l-rose-800",
+      healthGuidance:
+        "Affects healthy people too; avoid outdoor exertion and run continuous indoor air cleaning.",
+      severityLevel: "hazardous",
+    },
+  ],
+  US_EPA: [
+    {
+      rangeLabel: "0 – 50",
+      minAqi: 0,
+      maxAqi: 50,
+      category: "Good",
+      accentHex: "#047857",
+      badgeClasses: "bg-emerald-50 text-emerald-900 border-emerald-700",
+      borderClasses: "border-l-emerald-700",
+      healthGuidance:
+        "Clean atmospheric dispersion; ideal for outdoor exercise and natural ventilation.",
       severityLevel: "good",
     },
     {
@@ -443,7 +330,9 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Moderate",
       accentHex: "#B45309",
       badgeClasses: "bg-amber-50 text-amber-900 border-amber-700",
-      healthGuidance: "Acceptable overall; unusually sensitive individuals should monitor symptoms.",
+      borderClasses: "border-l-amber-700",
+      healthGuidance:
+        "Acceptable overall; unusually sensitive individuals should monitor symptoms.",
       severityLevel: "moderate",
     },
     {
@@ -453,7 +342,9 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Unhealthy for Sensitive Groups",
       accentHex: "#C2410C",
       badgeClasses: "bg-orange-50 text-orange-900 border-orange-700",
-      healthGuidance: "Children, elderly adults, and asthma/COPD groups should reduce intense outdoor exertion.",
+      borderClasses: "border-l-orange-700",
+      healthGuidance:
+        "Children, elderly adults, and asthma/COPD groups should reduce intense outdoor exertion.",
       severityLevel: "usg",
     },
     {
@@ -463,7 +354,9 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Unhealthy",
       accentHex: "#B91C1C",
       badgeClasses: "bg-red-50 text-red-900 border-red-700",
-      healthGuidance: "Everyone may experience airway irritation; wear N95/KN95 masks and close windows.",
+      borderClasses: "border-l-red-700",
+      healthGuidance:
+        "Everyone may experience airway irritation; wear N95/KN95 masks and close windows.",
       severityLevel: "unhealthy",
     },
     {
@@ -473,7 +366,9 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Very Unhealthy",
       accentHex: "#6B21A8",
       badgeClasses: "bg-purple-50 text-purple-950 border-purple-800",
-      healthGuidance: "Health alert: keep vulnerable groups indoors with HEPA/Corsi-Rosenthal filtration.",
+      borderClasses: "border-l-purple-800",
+      healthGuidance:
+        "Health alert: keep vulnerable groups indoors with HEPA/Corsi-Rosenthal filtration.",
       severityLevel: "very_unhealthy",
     },
     {
@@ -483,16 +378,67 @@ export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
       category: "Hazardous",
       accentHex: "#881337",
       badgeClasses: "bg-rose-50 text-rose-950 border-rose-800",
-      healthGuidance: "Emergency air conditions: eliminate indoor combustion and avoid all unmasked outdoor exposure.",
+      borderClasses: "border-l-rose-800",
+      healthGuidance:
+        "Emergency air conditions: eliminate indoor combustion and avoid all unmasked outdoor exposure.",
       severityLevel: "hazardous",
     },
-  ];
+  ],
+};
+
+function findScaleBandForAqi(aqi: number, standard: AqiStandard): AqiScaleDefinition {
+  const definitions = AQI_SCALE_DEFINITIONS[standard];
+  return (
+    definitions.find((band) => aqi <= band.maxAqi) ??
+    definitions[definitions.length - 1]!
+  );
+}
+
+export function getAqiVisualMeta(
+  aqi: number,
+  standard: AqiStandard,
+  category: string
+): AqiVisualMeta {
+  const band = findScaleBandForAqi(aqi, standard);
+  return {
+    label: category,
+    standardLabel: getStandardLabel(standard),
+    badgeClasses: band.badgeClasses,
+    borderClasses: band.borderClasses,
+    accentHex: band.accentHex,
+    severityLevel: band.severityLevel,
+  };
+}
+
+/**
+ * Returns the 6 official AQI severity scale bands for US EPA May 2024 or India CPCB NAQI.
+ */
+export function getAqiScaleBands(standard: AqiStandard): AqiScaleBand[] {
+  return AQI_SCALE_DEFINITIONS[standard].map(
+    ({
+      rangeLabel,
+      minAqi,
+      maxAqi,
+      category,
+      accentHex,
+      badgeClasses,
+      healthGuidance,
+      severityLevel,
+    }) => ({
+      rangeLabel,
+      minAqi,
+      maxAqi,
+      category,
+      accentHex,
+      badgeClasses,
+      healthGuidance,
+      severityLevel,
+    }),
+  );
 }
 
 function getBandCategoryForSubIndex(subIndex: number, standard: AqiStandard): string {
-  const bands = getAqiScaleBands(standard);
-  const found = bands.find((b) => subIndex >= b.minAqi && subIndex <= b.maxAqi);
-  return found?.category ?? bands[bands.length - 1]?.category ?? "Moderate";
+  return findScaleBandForAqi(subIndex, standard).category;
 }
 
 /**
@@ -862,21 +808,6 @@ export function getHealthCardVisualMeta(card: HealthOutlookCard): HealthCardVisu
   };
 }
 
-function riskTierForScore(score: number): HealthOutlookTier {
-  if (score >= 90) return "Extreme";
-  if (score >= 75) return "Very High";
-  if (score >= 50) return "High";
-  if (score >= 25) return "Moderate";
-  return "Low";
-}
-
-function suitabilityTierForScore(score: number): HealthOutlookTier {
-  if (score >= 75) return "Good";
-  if (score >= 50) return "Fair";
-  if (score >= 30) return "Moderate";
-  return "Poor";
-}
-
 /**
  * Derives a multi-day outlook series from `dailyForecast` for a selected Health & Activity card,
  * keeping Days 1–5 grounded in real AQ peaks and never fabricating unavailable pollen metrics.
@@ -1074,9 +1005,6 @@ export type AtmosphereTone = "sunny" | "haze" | "smog" | "cloudy" | "night" | "r
 
 export interface ResolveAtmosphereToneInput {
   conditionText?: string;
-  aqi?: number;
-  standard?: AqiStandard;
-  inversionRisk?: InversionRisk;
   precipProbPct?: number;
   isDay?: boolean;
 }
@@ -1128,18 +1056,28 @@ export function resolveAtmosphereTone(
  * Convenience adapter deriving the atmospheric backdrop tone directly from an AirQualityReport.
  */
 export function resolveAtmosphereToneFromReport(
-  report: Pick<
-    AirQualityReport,
-    "aqi" | "standard" | "inversionRisk" | "weather" | "hourlyForecast"
-  > | null | undefined,
+  report: Pick<AirQualityReport, "weather" | "hourlyForecast"> | null | undefined,
 ): AtmosphereTone {
   if (!report) return "sunny";
   return resolveAtmosphereTone({
     conditionText: report.weather.conditionText,
-    aqi: report.aqi,
-    standard: report.standard,
-    inversionRisk: report.inversionRisk,
     precipProbPct: report.weather.precipitationProbPct,
     isDay: report.hourlyForecast[0]?.isDay,
+  });
+}
+
+/**
+ * Smoothly scrolls to a section by ID while honoring `prefers-reduced-motion`.
+ */
+export function scrollToElementById(elementId: string): void {
+  if (typeof document === "undefined") return;
+  const target = document.getElementById(elementId);
+  if (!target) return;
+  const prefersReduced =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({
+    behavior: prefersReduced ? "auto" : "smooth",
+    block: "start",
   });
 }

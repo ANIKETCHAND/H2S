@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { asc, eq } from "drizzle-orm";
-import { DatabaseError, NotFoundError } from "@/errors";
+import { NotFoundError } from "@/errors";
 import { logger } from "@/server/logging/logger";
 import {
   AqiStandardSchema,
@@ -12,23 +12,29 @@ import {
   type HouseholdProfileInput,
 } from "@/types/contracts";
 import { ensureDbInitialized } from "../bootstrap";
-import { getDb } from "../client";
+import { getDb, getDbClient } from "../client";
 import {
-  actionLogs,
-  chatMessages,
   householdProfiles,
-  routinePlans,
   type HouseholdProfileRow,
 } from "../schema";
 
+const FALLBACK_RECOVERED_MEMBER: HouseholdMember = {
+  id: "member-recovered",
+  name: "Household Member",
+  ageYears: 30,
+  sensitivity: "general",
+  outdoorHoursDaily: 2,
+};
+
 function mapProfileRow(row: HouseholdProfileRow): HouseholdProfile {
-  let parsedMembers: HouseholdMember[] = [];
+  let parsedMembers: HouseholdMember[];
   try {
     const rawMembers: unknown = JSON.parse(row.membersJson);
-    parsedMembers = HouseholdMemberSchema.array().parse(rawMembers);
+    const validatedMembers = HouseholdMemberSchema.array().min(1).parse(rawMembers);
+    parsedMembers = validatedMembers;
   } catch (error) {
     logger.warn("profile-repo", `Corrupted membersJson for profile "${row.id}"`, error);
-    parsedMembers = [];
+    parsedMembers = [FALLBACK_RECOVERED_MEMBER];
   }
 
   const parsedStandard = row.aqiStandard
@@ -119,11 +125,13 @@ export async function createProfile(
     updatedAtIso: nowIso,
   });
 
-  const created = await getProfileById(id);
-  if (!created) {
-    throw new DatabaseError("Failed to read back created household profile.");
-  }
-  return created;
+  return HouseholdProfileSchema.parse({
+    ...validated,
+    members: membersWithIds,
+    id,
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  });
 }
 
 export async function updateProfile(
@@ -183,25 +191,28 @@ export async function updateProfile(
     })
     .where(eq(householdProfiles.id, id));
 
-  const updated = await getProfileById(id);
-  if (!updated) {
-    throw new NotFoundError(`Household profile "${id}" was not found after update.`);
-  }
-  return updated;
+  return HouseholdProfileSchema.parse({
+    ...mergedInput,
+    members: membersWithIds,
+    id,
+    createdAtIso: existing.createdAtIso,
+    updatedAtIso,
+  });
 }
 
 export async function deleteProfile(id: string): Promise<boolean> {
   await ensureDbInitialized();
-  const existing = await getProfileById(id);
-  if (!existing) {
-    return false;
-  }
+  const client = getDbClient();
+  // Explicitly cascade dependent child rows across stateless HTTP LibSQL connections in one batch
+  const results = await client.batch(
+    [
+      { sql: "DELETE FROM chat_messages WHERE profile_id = ?", args: [id] },
+      { sql: "DELETE FROM action_logs WHERE profile_id = ?", args: [id] },
+      { sql: "DELETE FROM routine_plans WHERE profile_id = ?", args: [id] },
+      { sql: "DELETE FROM household_profiles WHERE id = ?", args: [id] },
+    ],
+    "write"
+  );
 
-  const db = getDb();
-  // Explicitly cascade dependent child rows across stateless HTTP LibSQL connections
-  await db.delete(chatMessages).where(eq(chatMessages.profileId, id));
-  await db.delete(actionLogs).where(eq(actionLogs.profileId, id));
-  await db.delete(routinePlans).where(eq(routinePlans.profileId, id));
-  await db.delete(householdProfiles).where(eq(householdProfiles.id, id));
-  return true;
+  return (results[3]?.rowsAffected ?? 0) > 0;
 }

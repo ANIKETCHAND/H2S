@@ -8,6 +8,7 @@ import {
   type HouseholdProfileInput,
 } from "@/types/contracts";
 import {
+  anchorPlanNumericsToDomain,
   answerQuestionDeterministically,
   buildDeterministicBaselinePlan,
 } from "@/domain";
@@ -211,5 +212,59 @@ describe("answerQuestionDeterministically", () => {
       question: "How many cigarettes is this PM2.5 equivalent to?",
     });
     expect(cigRes.answer.toLowerCase()).toContain("epidemiological");
+  });
+
+  it("strips control characters from member names and anchors inflated LLM plan numerics", () => {
+    const controlProfile: HouseholdProfileInput = {
+      ...DELHI_PROFILE,
+      members: [
+        {
+          name: "Aarav\u0007\u200B\u{E0041}Mehta",
+          ageYears: 5,
+          sensitivity: "infant_child",
+          outdoorHoursDaily: 1,
+        },
+      ],
+    };
+    const baseline = buildDeterministicBaselinePlan({
+      profile: controlProfile,
+      airQuality: DELHI_SEVERE_AQ,
+    });
+    expect(baseline.summary).toContain("AaravMehta");
+    expect(baseline.summary).not.toContain("\u0007");
+    expect(baseline.summary).not.toContain("\u{E0041}");
+
+    const inflated = {
+      routineSteps: baseline.routineSteps.map((s) => ({
+        ...s,
+        estimatedPm25ReductionPct: 100,
+      })),
+      iaqHacks: baseline.iaqHacks.map((h) => ({
+        ...h,
+        effectivenessPct: 100,
+        estimatedCostUsd: 99999,
+      })),
+      sustainableAlternatives: baseline.sustainableAlternatives.map((a) => ({
+        ...a,
+        co2eSavedKgPerWeek: 9999,
+        pm25SavedMgPerWeek: 999999,
+        noxSavedMgPerWeek: 999999,
+      })),
+    };
+
+    const anchored = anchorPlanNumericsToDomain(inflated, baseline, controlProfile);
+    for (let i = 0; i < anchored.routineSteps.length; i += 1) {
+      expect(anchored.routineSteps[i]!.estimatedPm25ReductionPct).toBeLessThanOrEqual(
+        Math.min(95, baseline.routineSteps[i]!.estimatedPm25ReductionPct + 15)
+      );
+    }
+    for (const hack of anchored.iaqHacks) {
+      expect(hack.effectivenessPct).toBeLessThanOrEqual(90);
+      expect(hack.estimatedCostUsd).toBeLessThanOrEqual(500);
+    }
+    const commuteAlt = anchored.sustainableAlternatives.find(
+      (a) => a.domain === "commute"
+    );
+    expect(commuteAlt?.co2eSavedKgPerWeek).toBeLessThan(20);
   });
 });

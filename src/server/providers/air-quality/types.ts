@@ -61,4 +61,5 @@ export interface CachedTelemetry {
   minuteCast?: MinuteCastStep[];
   astronomy?: AstronomyMetrics;
   pollen?: PollenSummary;
+  pressureDelta3hHpa?: number;
 }

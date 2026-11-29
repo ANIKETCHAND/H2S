@@ -53,6 +53,11 @@ jobs:
       - name: Build production Next.js bundle
         run: npm run build
 
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E & WCAG accessibility tests (Playwright)
+        run: npm run test:e2e
+
       - name: Audit repository constraints (< 10 MB, single main branch, zero secrets)
-        if: github.event_name != 'pull_request'
         run: npm run check:repo

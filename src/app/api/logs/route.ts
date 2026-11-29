@@ -6,13 +6,14 @@ import {
 } from "@/db/repositories";
 import { ValidationError } from "@/errors";
 import { createApiHandler, jsonCreated, jsonOk, parseJsonBody } from "@/server/http";
-import { mutationRateLimiter } from "@/server/security";
+import { lookupRateLimiter, mutationRateLimiter } from "@/server/security";
 import { ActionLogInputSchema } from "@/types/contracts";
 
 export const GET = createApiHandler<Request | undefined>(
   {
     routeName: "api-logs-list",
     fallbackErrorMessage: "Failed to load community action logs.",
+    rateLimiter: lookupRateLimiter,
   },
   async () => {
     const summary = await getCommunitySummary();
@@ -41,8 +42,8 @@ export const DELETE = createApiHandler<NextRequest>(
   },
   async (request) => {
     const id = request.nextUrl.searchParams.get("id")?.trim() ?? "";
-    if (!id) {
-      throw new ValidationError("Query parameter 'id' is required.");
+    if (!id || id.length > 128) {
+      throw new ValidationError("Query parameter 'id' must be 1–128 characters.");
     }
 
     const result = await deleteActionLog(id);

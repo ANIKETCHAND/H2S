@@ -5,7 +5,7 @@ import {
 } from "@/db/repositories";
 import { NotFoundError, ValidationError } from "@/errors";
 import { createApiHandler, jsonOk, parseJsonBody } from "@/server/http";
-import { mutationRateLimiter } from "@/server/security";
+import { lookupRateLimiter, mutationRateLimiter } from "@/server/security";
 import { HouseholdProfileInputSchema } from "@/types/contracts";
 
 const PartialProfileSchema = HouseholdProfileInputSchema.partial();
@@ -14,6 +14,7 @@ export const GET = createApiHandler<Request, { id: string }>(
   {
     routeName: "api-profile-get",
     fallbackErrorMessage: "Failed to load household profile.",
+    rateLimiter: lookupRateLimiter,
   },
   async (_request, { params }) => {
     const profile = await getProfileById(params.id);

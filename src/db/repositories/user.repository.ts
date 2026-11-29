@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { DatabaseError } from "@/errors";
 import { UserSessionSchema, type UserSession } from "@/types/contracts";
 import { ensureDbInitialized } from "../bootstrap";
 import { getDb } from "../client";
@@ -49,20 +48,25 @@ export async function upsertDemoUser(input: {
       .where(and(eq(users.provider, "demo"), eq(users.email, normalizedEmail)))
       .limit(1);
 
-    if (existing[0]) {
+    const existingRow = existing[0];
+    if (existingRow) {
       await db
         .update(users)
         .set({
           name: cleanName,
           lastLoginIso: nowIso,
         })
-        .where(eq(users.id, existing[0].id));
+        .where(eq(users.id, existingRow.id));
 
-      const updated = await getUserById(existing[0].id);
-      if (!updated) {
-        throw new DatabaseError("Failed to read back updated demo user.");
-      }
-      return updated;
+      return UserSessionSchema.parse({
+        id: existingRow.id,
+        email: existingRow.email ?? undefined,
+        name: cleanName,
+        avatarUrl: existingRow.avatarUrl ?? undefined,
+        provider: existingRow.provider,
+        createdAtIso: existingRow.createdAtIso,
+        lastLoginIso: nowIso,
+      });
     }
   }
 
@@ -77,9 +81,13 @@ export async function upsertDemoUser(input: {
     lastLoginIso: nowIso,
   });
 
-  const created = await getUserById(id);
-  if (!created) {
-    throw new DatabaseError("Failed to read back created demo user.");
-  }
-  return created;
+  return UserSessionSchema.parse({
+    id,
+    email: normalizedEmail ?? undefined,
+    name: cleanName,
+    avatarUrl: undefined,
+    provider: "demo",
+    createdAtIso: nowIso,
+    lastLoginIso: nowIso,
+  });
 }

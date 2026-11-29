@@ -16,11 +16,24 @@ export const ChatMessageRecordSchema = z.object({
 });
 export type ChatMessageRecord = z.infer<typeof ChatMessageRecordSchema>;
 
-export const ChatRequestSchema = z.object({
-  profileId: z.string().min(1),
-  message: z.string().trim().min(1).max(2000),
-  aqiStandard: AqiStandardSchema.optional(),
-});
+export const ChatRequestSchema = z
+  .object({
+    profileId: z.string().trim().min(1).max(128),
+    message: z.string().trim().min(1).max(2000),
+    aqiStandard: AqiStandardSchema.optional(),
+    standard: AqiStandardSchema.optional(),
+    city: z.string().trim().min(1).max(120).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
+  })
+  .refine(
+    (val) =>
+      (val.lat === undefined && val.lon === undefined) ||
+      (val.lat !== undefined && val.lon !== undefined),
+    {
+      message: "Both lat and lon must be provided together.",
+    }
+  );
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
 export const ChatResponseSchema = z.object({

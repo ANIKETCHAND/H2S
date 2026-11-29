@@ -37,6 +37,7 @@ export class SlidingWindowRateLimiter {
     if (active.length >= maxRequests) {
       const oldest = active[0] ?? nowMs;
       const retryAfterMs = Math.max(1000, oldest + windowMs - nowMs);
+      this.buckets.delete(key);
       this.buckets.set(key, active);
       return {
         allowed: false,
@@ -46,16 +47,19 @@ export class SlidingWindowRateLimiter {
     }
 
     active.push(nowMs);
+    this.buckets.delete(key);
     this.buckets.set(key, active);
 
     if (this.buckets.size > maxBuckets) {
       for (const [bucketKey, timestamps] of this.buckets.entries()) {
-        const fresh = timestamps.filter((ts) => ts > cutoff);
-        if (fresh.length === 0) {
+        if (!timestamps.some((ts) => ts > cutoff)) {
           this.buckets.delete(bucketKey);
-        } else {
-          this.buckets.set(bucketKey, fresh);
         }
+      }
+      while (this.buckets.size > maxBuckets) {
+        const oldestKey = this.buckets.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.buckets.delete(oldestKey);
       }
     }
 
@@ -116,9 +120,9 @@ export const lookupRateLimiter = new SlidingWindowRateLimiter(() => {
 });
 
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0]?.trim();
     if (first && first.length > 0) {
       return first;
     }
@@ -127,6 +131,14 @@ export function getClientIp(request: Request): string {
   const realIp = request.headers.get("x-real-ip")?.trim();
   if (realIp && realIp.length > 0) {
     return realIp;
+  }
+
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first && first.length > 0) {
+      return first;
+    }
   }
 
   return "127.0.0.1";

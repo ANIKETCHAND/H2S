@@ -1,6 +1,7 @@
 import {
   assessInversionRisk,
   buildHealthAdvisory,
+  categoryForStandardAqi,
   computeFeelsLikeShade,
   computeHealthAndActivityOutlook,
   computeIndiaCpcbAqi,
@@ -23,23 +24,6 @@ import {
 } from "@/types/contracts";
 import { roundTo } from "@/utils/math";
 import type { CachedTelemetry, DailyAqPeakSlice, HourlyTelemetrySlice } from "./types";
-
-function categoryForStandardAqi(aqi: number, standard: AqiStandard): string {
-  if (standard === "INDIA_CPCB") {
-    if (aqi <= 50) return "Good";
-    if (aqi <= 100) return "Satisfactory";
-    if (aqi <= 200) return "Moderately Polluted";
-    if (aqi <= 300) return "Poor";
-    if (aqi <= 400) return "Very Poor";
-    return "Severe";
-  }
-  if (aqi <= 50) return "Good";
-  if (aqi <= 100) return "Moderate";
-  if (aqi <= 150) return "Unhealthy for Sensitive Groups";
-  if (aqi <= 200) return "Unhealthy";
-  if (aqi <= 300) return "Very Unhealthy";
-  return "Hazardous";
-}
 
 function avgNumber(values: Array<number | undefined>, fallback: number): number {
   const valid = values.filter(
@@ -67,7 +51,9 @@ function minNumber(values: Array<number | undefined>, fallback: number): number 
 
 function buildSubDayPeriods(
   telemetry: CachedTelemetry,
-  hourlyForecast: HourlyForecastPoint[]
+  hourlyForecast: HourlyForecastPoint[],
+  fallbackSlice: HourlyTelemetrySlice,
+  fallbackPoint: HourlyForecastPoint
 ): SubDayPeriod[] {
   const specs: Array<{
     period: SubDayPeriodKey;
@@ -100,9 +86,6 @@ function buildSubDayPeriods(
       matches: (h) => h >= 23 || h <= 5,
     },
   ];
-
-  const fallbackSlice = telemetry.slices[0]!;
-  const fallbackPoint = hourlyForecast[0]!;
 
   return specs.map((spec) => {
     const matchingPairs = telemetry.slices
@@ -440,10 +423,10 @@ function buildDailyForecastPoints(
       windCompass: day.windCompass,
       uvMax: day.uvMax,
       daylightDurationSec: day.daylightDurationSec,
-      ...(aqiPeak !== undefined
+      ...(aq && aqiPeak !== undefined
         ? {
             aqiPeak,
-            pm25Peak: aq!.pm25Peak,
+            pm25Peak: aq.pm25Peak,
             aqiCategory: categoryForStandardAqi(aqiPeak, standard),
             aqAvailable: true,
           }
@@ -462,6 +445,11 @@ export function buildAirQualityReportFromTelemetry(
   telemetry: CachedTelemetry,
   standard: AqiStandard
 ): AirQualityReport {
+  const currentSlice = telemetry.slices[0];
+  if (!currentSlice) {
+    throw new ExternalServiceError("Telemetry contained zero hourly slices.");
+  }
+
   const hourlyRaw: HourlyForecastPoint[] = telemetry.slices.map((slice) => {
     const epa = computeUsEpaAqi(slice.pollutants);
     const cpcb = computeIndiaCpcbAqi(slice.pollutants);
@@ -519,9 +507,9 @@ export function buildAirQualityReportFromTelemetry(
     ventilationWindowOpen: openSet.has(index),
   }));
 
-  const currentSlice = telemetry.slices[0];
-  if (!currentSlice) {
-    throw new ExternalServiceError("Telemetry contained zero hourly slices.");
+  const currentPoint = hourlyForecast[0];
+  if (!currentPoint) {
+    throw new ExternalServiceError("Telemetry contained zero hourly forecast points.");
   }
 
   const currentEpa = computeUsEpaAqi(currentSlice.pollutants);
@@ -547,7 +535,12 @@ export function buildAirQualityReportFromTelemetry(
     pm25: currentSlice.pollutants.pm25,
   });
 
-  const subDayPeriods = buildSubDayPeriods(telemetry, hourlyForecast);
+  const subDayPeriods = buildSubDayPeriods(
+    telemetry,
+    hourlyForecast,
+    currentSlice,
+    currentPoint
+  );
   const dayNight = buildDayNightForecast(telemetry);
   const dailyForecast = buildDailyForecastPoints(telemetry, standard);
   const minuteCast: MinuteCastStep[] | undefined =
@@ -579,6 +572,7 @@ export function buildAirQualityReportFromTelemetry(
     precipMm: currentSlice.precipitationMm,
     thunderstormProbPct: currentSlice.thunderstormProbPct,
     pressureTendency: telemetry.weather.pressureTendency,
+    pressureDelta3hHpa: telemetry.pressureDelta3hHpa,
     pollen: telemetry.pollen,
   });
 

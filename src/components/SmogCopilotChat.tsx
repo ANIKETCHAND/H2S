@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   ChevronDown,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import type {
+  AiMode,
   AirQualityReport,
   ChatMessageRecord,
   HouseholdProfile,
@@ -24,12 +25,13 @@ interface SmogCopilotChatProps {
   messages: ChatMessageRecord[];
   followUps: string[];
   lastTelemetry: PromptTelemetry | null;
+  aiConfigured?: boolean | null;
   isSending: boolean;
   errorMessage: string | null;
   userName?: string | null;
   open?: boolean;
   onOpenChange?: (nextOpen: boolean) => void;
-  onSendMessage: (message: string) => Promise<void>;
+  onSendMessage: (message: string) => Promise<boolean>;
 }
 
 export function SmogCopilotChat({
@@ -38,6 +40,7 @@ export function SmogCopilotChat({
   messages,
   followUps,
   lastTelemetry,
+  aiConfigured = null,
   isSending,
   errorMessage,
   userName = null,
@@ -49,17 +52,22 @@ export function SmogCopilotChat({
   const [input, setInput] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [showChatTelemetry, setShowChatTelemetry] = useState<boolean>(false);
+  const chatErrorId = useId();
   const threadRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef<boolean>(false);
 
   const isOpen = open ?? internalOpen;
-  const setIsOpen = (nextOpen: boolean) => {
-    if (open === undefined) {
-      setInternalOpen(nextOpen);
-    }
-    onOpenChange?.(nextOpen);
-  };
+  const setIsOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (open === undefined) {
+        setInternalOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange, open],
+  );
 
   useEffect(() => {
     const container = threadRef.current;
@@ -68,23 +76,31 @@ export function SmogCopilotChat({
   }, [isOpen, messages.length, isSending]);
 
   useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+      const focusTimer = window.setTimeout(() => {
+        inputRef.current?.focus();
+      }, 40);
+      return () => window.clearTimeout(focusTimer);
+    }
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+    return undefined;
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen) return;
-    const focusTimer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 40);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         setIsOpen(false);
-        launcherRef.current?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, setIsOpen]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -94,8 +110,10 @@ export function SmogCopilotChat({
       return;
     }
     setValidationError(null);
-    setInput("");
-    await onSendMessage(trimmed);
+    const ok = await onSendMessage(trimmed);
+    if (ok) {
+      setInput("");
+    }
   };
 
   const handleQuickPrompt = async (promptText: string) => {
@@ -109,13 +127,28 @@ export function SmogCopilotChat({
   const greetingSubject =
     userName?.trim() ||
     (profile ? `${profile.city} Household` : "there");
-  const liveCitySummary = profile
-    ? `${profile.city}, ${profile.country} (${formatCountLabel(profile.members.length, "member")})`
-    : "Active household";
-  const aqiSuffix =
-    report && profile && report.city.toLowerCase() === profile.city.toLowerCase()
-      ? ` · AQI ${report.aqi}`
-      : "";
+
+  const viewedMatchesProfile = Boolean(
+    report && profile && report.city.toLowerCase() === profile.city.toLowerCase(),
+  );
+  const liveCitySummary = report
+    ? profile
+      ? viewedMatchesProfile
+        ? `${report.city}, ${report.country} (${formatCountLabel(profile.members.length, "member")}) · AQI ${report.aqi}`
+        : `${report.city} · AQI ${report.aqi} · ${profile.city} profile`
+      : `${report.city} · AQI ${report.aqi}`
+    : profile
+      ? `${profile.city}, ${profile.country} (${formatCountLabel(profile.members.length, "member")})`
+      : "Active household";
+
+  const resolvedAiMode: AiMode | undefined =
+    lastTelemetry?.aiMode ??
+    (aiConfigured === false ? "deterministic-fallback" : undefined);
+  const showGreenDot = resolvedAiMode !== "deterministic-fallback";
+  const headerBadgeLabel = resolvedAiMode
+    ? getAiModeBadge(resolvedAiMode).label
+    : "Gemini";
+  const isFallbackMode = resolvedAiMode === "deterministic-fallback";
 
   return (
     <aside
@@ -132,11 +165,11 @@ export function SmogCopilotChat({
           aria-controls="copilot-chat-drawer"
           aria-label="Open VayuGuard AI Assistant"
           title="Open VayuGuard AI Assistant"
-          className="atmos-modal-card group relative flex h-14 w-14 items-center justify-center rounded-full border border-white/30 p-2 shadow-[0_18px_42px_rgba(5,20,40,0.46)] transition-transform duration-200 hover:scale-105 focus-visible:outline-none"
+          className="atmos-modal-card group relative flex h-14 w-14 items-center justify-center rounded-full border border-white/30 p-2 shadow-[0_18px_42px_rgba(5,20,40,0.46)] transition-transform duration-200 hover:scale-105"
         >
           <VayuGuardAssistantIcon
             size={40}
-            showStatusDot={lastTelemetry?.aiMode !== "deterministic-fallback"}
+            showStatusDot={showGreenDot}
             className="shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5"
           />
         </button>
@@ -148,36 +181,51 @@ export function SmogCopilotChat({
           className="atmos-modal-card flex h-[min(560px,calc(100svh-9.25rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[26px] border border-white/25 shadow-[0_24px_64px_rgba(4,16,32,0.58)] sm:w-[400px] md:w-[420px]"
         >
           {/* Floating Popover Header */}
-          <div className="atmos-divider flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <VayuGuardAssistantIcon
-                size={30}
-                showStatusDot
-                className="shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
+          <div className="atmos-divider shrink-0 border-b px-4 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <VayuGuardAssistantIcon
+                  size={30}
+                  showStatusDot={showGreenDot}
+                  className="shrink-0"
+                />
+                <div className="min-w-0 flex-1">
                   <h2
                     id="copilot-chat-heading"
                     className="atmos-ink truncate text-sm font-extrabold tracking-tight sm:text-base"
                   >
                     VayuGuard Assistant
                   </h2>
-                  <span className="vg-badge atmos-hc-solid inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/45 bg-sky-950/75 px-2 py-0.5 text-[10px] font-bold text-white">
-                    <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                    {lastTelemetry
-                      ? getAiModeBadge(lastTelemetry.aiMode).label
-                      : "Gemini"}
-                  </span>
+                  <p className="atmos-muted truncate text-[11px] font-medium">
+                    {liveCitySummary}
+                  </p>
                 </div>
-                <p className="atmos-muted truncate text-[11px] font-medium">
-                  {liveCitySummary}
-                  {aqiSuffix}
-                </p>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-expanded={true}
+                aria-label="Minimize VayuGuard AI Assistant"
+                title="Minimize"
+                className="atmos-pill shrink-0 px-2.5 py-1.5"
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+              <span
+                className={`vg-badge atmos-hc-solid inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold text-white ${
+                  isFallbackMode
+                    ? "border-amber-300/55 bg-amber-950/75"
+                    : "border-sky-300/45 bg-sky-950/75"
+                }`}
+              >
+                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                {headerBadgeLabel}
+              </span>
+
               {lastTelemetry && (
                 <button
                   type="button"
@@ -189,16 +237,6 @@ export function SmogCopilotChat({
                   Telemetry
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-expanded={true}
-                aria-label="Minimize VayuGuard AI Assistant"
-                title="Minimize"
-                className="atmos-pill px-2.5 py-1.5"
-              >
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              </button>
             </div>
           </div>
 
@@ -228,13 +266,19 @@ export function SmogCopilotChat({
             {messages.length === 0 ? (
               <div className="atmos-card-soft space-y-3 rounded-2xl p-4">
                 <div className="flex items-center gap-3">
-                  <VayuGuardAssistantIcon size={34} className="shrink-0" />
+                  <VayuGuardAssistantIcon
+                    size={34}
+                    showStatusDot={showGreenDot}
+                    className="shrink-0"
+                  />
                   <div className="min-w-0">
                     <p className="atmos-ink text-base font-extrabold tracking-tight">
                       Hello, {greetingSubject}!
                     </p>
                     <p className="atmos-muted text-xs font-medium">
-                      Vayu · Gemini AI copilot
+                      {isFallbackMode
+                        ? "Vayu · Deterministic safety fallback"
+                        : "Vayu · Gemini AI copilot"}
                     </p>
                   </div>
                 </div>
@@ -349,6 +393,7 @@ export function SmogCopilotChat({
           <div className="atmos-divider shrink-0 border-t px-3.5 py-3">
             {activeError && (
               <div
+                id={chatErrorId}
                 role="alert"
                 className="atmos-hc-alert mb-2 flex items-center gap-2 rounded-xl border border-rose-300/60 bg-rose-950/85 px-3 py-2 text-xs font-semibold text-white"
               >
@@ -369,12 +414,14 @@ export function SmogCopilotChat({
                 id="copilot-chat-input"
                 type="text"
                 value={input}
+                aria-invalid={Boolean(activeError)}
+                aria-describedby={activeError ? chatErrorId : undefined}
                 onChange={(e) => {
                   setInput(e.target.value);
                   if (validationError) setValidationError(null);
                 }}
-                placeholder={`Ask Vayu about ${profile?.city ?? "air quality"}...`}
-                className="atmos-ink min-w-0 flex-1 bg-transparent py-2 text-xs font-medium placeholder:text-slate-200/75 focus:outline-none sm:text-sm"
+                placeholder={`Ask Vayu about ${report?.city ?? profile?.city ?? "air quality"}...`}
+                className="atmos-palette-input atmos-ink min-w-0 flex-1 rounded-xl border-0 bg-transparent px-2 py-2 text-xs font-medium sm:text-sm"
               />
               <button
                 type="submit"

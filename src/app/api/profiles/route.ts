@@ -1,12 +1,13 @@
 import { createProfile, listProfiles } from "@/db/repositories";
 import { createApiHandler, jsonCreated, jsonOk, parseJsonBody } from "@/server/http";
-import { mutationRateLimiter } from "@/server/security";
+import { lookupRateLimiter, mutationRateLimiter } from "@/server/security";
 import { HouseholdProfileInputSchema } from "@/types/contracts";
 
 export const GET = createApiHandler<Request | undefined>(
   {
     routeName: "api-profiles-list",
     fallbackErrorMessage: "Failed to load household profiles.",
+    rateLimiter: lookupRateLimiter,
   },
   async () => {
     const profiles = await listProfiles();

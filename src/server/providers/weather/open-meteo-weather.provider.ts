@@ -8,7 +8,7 @@ import {
   computeSolarBrightnessIndex,
 } from "@/domain";
 import { logger } from "@/server/logging/logger";
-import type { AstronomyMetrics, MinuteCastStep } from "@/types/contracts";
+import type { MinuteCastStep } from "@/types/contracts";
 import { clamp, clampNonNegative, roundTo } from "@/utils/math";
 import type {
   DailyWeatherSlice,
@@ -18,6 +18,7 @@ import type {
 import {
   computeThunderstormProbPct,
   degreesToCompass,
+  extractAstronomyFromDaily,
   findCurrentHourIndex,
   formatDailyLabel,
   formatMinuteCastSummary,
@@ -300,6 +301,7 @@ export async function fetchOpenMeteoWeatherBundle(
     const prevSlice = hourly[prev3hIdx] ?? currentSlice;
     const currentMsl = currentSlice.pressureMslHpa ?? currentSlice.pressureHpa;
     const prevMsl = prevSlice.pressureMslHpa ?? prevSlice.pressureHpa;
+    const pressureDelta3hHpa = roundTo(currentMsl - prevMsl, 2);
     const pressureTendency = computePressureTendency(currentMsl, prevMsl);
 
     const dewPointC =
@@ -431,22 +433,11 @@ export async function fetchOpenMeteoWeatherBundle(
         1
       );
 
-    const day0 = daily[0];
-    const astronomy: AstronomyMetrics | undefined = day0
-      ? {
-          sunriseIso: day0.sunriseIso,
-          sunsetIso: day0.sunsetIso,
-          daylightDurationSec: day0.daylightDurationSec,
-          sunshineDurationSec: day0.sunshineDurationSec,
-          moonriseIso: day0.moonriseIso,
-          moonsetIso: day0.moonsetIso,
-          moonPhaseLabel: day0.moonPhaseLabel,
-          moonIlluminationPct: day0.moonIlluminationPct,
-        }
-      : undefined;
+    const astronomy = extractAstronomyFromDaily(daily);
 
     return {
       utcOffsetSeconds: data.utc_offset_seconds,
+      pressureDelta3hHpa,
       current: {
         temperatureC: currentSlice.temperatureC,
         feelsLikeC: currentSlice.feelsLikeC,

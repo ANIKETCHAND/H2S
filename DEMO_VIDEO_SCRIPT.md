@@ -28,8 +28,8 @@
 
 ### 0:35 – 1:40 | `/dashboard`: `⌘K` Command Palette, 3-Ring AQI Gauge, Meteorology, 24h Bezier Chart & 5-Day Forecast
 - **Actions:**
-  1. Press **`Ctrl+K` / `⌘K`** to open the **Command Palette** (`Quick Jump`), switch live city to **`London`** (success case) and then **`New Delhi`**, and test an invalid city name in the top search bar (e.g. `AtlantisInvalid999`) to demonstrate the accessible **404 inline error alert**, then dismiss it.
-  2. Inspect **`#aq-banner-section`**: highlight the 3-ring concentric AQI gauge, switch **`US EPA 2024`** <-> **`India CPCB NAQI`**, and inspect **`Current Pollutants`** (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, `AOD`) vs **`Air Quality Scale`**.
+  1. Press **`Ctrl+K` / `⌘K`** to open the **Command Palette** (`Quick Jump`) using arrow keys, switch live city to **`London`** (success case) and then **`New Delhi`**, and test an invalid city name in the top search bar (e.g. `AtlantisInvalid999`) to demonstrate the accessible **404 inline error alert**, then dismiss it.
+  2. Inspect **`#aq-banner-section`**: highlight the 3-ring concentric AQI gauge, switch **`US EPA 2024`** <-> **`India CPCB NAQI`**, expand **`Health Advisory`** / **`Details`**, and inspect **`Current Pollutants`** (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, `AOD`) vs **`Air Quality Scale`**.
   3. Scroll through **Atmospheric & Weather Conditions** (`RealFeel Shade`, `Dew Point`, `Indoor Comfort @ 21°C`, `Cloud Ceiling`, `Boundary Layer`, `Solar Brightness`).
   4. In **`#ventilation-section`**, scrub the smooth yellow-to-orange cubic Bezier hourly curve, toggle **`PM2.5 & Inversion`** <-> **`Temp, Wind & Humidity`**, and open **`Show Hourly Cards View`** / **`Show Hourly Data Table`**.
   5. Scan **Multi-Horizon Forecast** (`2h Washout Cast`, `Today Daytime` vs `Tonight`, `Morning/Afternoon/Evening/Overnight`, 5-day weather + peak AQI accordion) and click a tile in **Health & Activity Risk Matrix** (`Asthma & Airway` / `Pollen & Allergens`).
@@ -47,8 +47,8 @@
 ### 2:35 – 3:35 | Impact Simulator, Turso Persistence, Corner `Vayu AI` Copilot & Accessibility
 - **Actions:**
   1. In **Direct Impact Simulator**, click **`Clean Commute + Induction`**, toggle switches, note **µg Dose Avoided**, **Cigarette Equiv.** (citing the Berkeley Earth caveat), **kg CO2e Saved**, and click **`Log This Choice to Tracker`**, then reload (`F5`) to confirm **Turso Cloud DB persistence**.
-  2. Click the floating bottom-right **VayuGuard coastal cloud mascot** (`Open VayuGuard AI Assistant`) to pop open the corner drawer, type a live question (*"Is it safe to ventilate our bedrooms at 2 PM today?"*), click **`Ask VayuGuard`**, highlight **`Grounded metrics:`**, and expand **`Telemetry`** (`model`, `aiMode`, `Digest`).
-  3. Press **`Ctrl+K` / `⌘K`** and toggle **`High-Contrast`** (WCAG AAA monochrome) and **`Simple Senior Mode`** (`1.125rem` font + `48px` targets), then wrap up.
+  2. Click the floating bottom-right **VayuGuard coastal cloud mascot** (`Open VayuGuard AI Assistant`) to pop open the corner drawer, type a live question grounded in the currently viewed city (*"Is it safe to ventilate our bedrooms at 2 PM today?"*), click **`Ask VayuGuard`**, highlight **`Grounded metrics:`**, and expand **`Telemetry`** (`model`, `aiMode`, `Digest`).
+  3. Press **`Ctrl+K` / `⌘K`** and toggle **`High-Contrast`** (WCAG AAA monochrome) and **`Simple Senior Mode`** (`1.125rem` font + `48px+` targets), then wrap up.
 - **Narration:**
   > "Families simulate indoor filtration and commute switches in real time, persist logged savings to Turso Cloud across reloads, and ask grounded follow-up questions in the corner Vayu AI assistant powered by Gemini. Everything is WCAG 2.1 AA audited with High-Contrast and Senior modes built in. Thanks for watching!"
 

@@ -228,6 +228,28 @@ export function findCurrentHourIndex(times: string[], utcOffsetSeconds: number):
 }
 
 /**
+ * Extracts day-0 `AstronomyMetrics` from mapped daily slices without unsafe non-null assertions.
+ */
+export function extractAstronomyFromDaily(
+  daily: ReadonlyArray<DailyWeatherSlice>
+): AstronomyMetrics | undefined {
+  const day0 = daily[0];
+  if (!day0) {
+    return undefined;
+  }
+  return {
+    sunriseIso: day0.sunriseIso,
+    sunsetIso: day0.sunsetIso,
+    daylightDurationSec: day0.daylightDurationSec,
+    sunshineDurationSec: day0.sunshineDurationSec,
+    moonriseIso: day0.moonriseIso,
+    moonsetIso: day0.moonsetIso,
+    moonPhaseLabel: day0.moonPhaseLabel,
+    moonIlluminationPct: day0.moonIlluminationPct,
+  };
+}
+
+/**
  * Builds a seasonal winter-smog deterministic weather bundle when upstream weather APIs fail.
  */
 export function buildDeterministicWeatherBundle(
@@ -402,7 +424,6 @@ export function buildDeterministicWeatherBundle(
       sunshineDurationSec,
       moonriseIso: `${dateIso}T19:15:00Z`,
       moonsetIso: `${dateIso}T07:40:00Z`,
-      moonPhase: cycleAtDay,
       moonPhaseLabel: moon.moonPhaseLabel,
       moonIlluminationPct: moon.moonIlluminationPct,
       thunderstormProbPct: 0,
@@ -410,17 +431,7 @@ export function buildDeterministicWeatherBundle(
     };
   });
 
-  const day0 = daily[0]!;
-  const astronomy: AstronomyMetrics = {
-    sunriseIso: day0.sunriseIso,
-    sunsetIso: day0.sunsetIso,
-    daylightDurationSec: day0.daylightDurationSec,
-    sunshineDurationSec: day0.sunshineDurationSec,
-    moonriseIso: day0.moonriseIso,
-    moonsetIso: day0.moonsetIso,
-    moonPhaseLabel: day0.moonPhaseLabel,
-    moonIlluminationPct: day0.moonIlluminationPct,
-  };
+  const astronomy = extractAstronomyFromDaily(daily);
 
-  return { current, hourly, daily, minuteCast, astronomy };
+  return { current, hourly, daily, minuteCast, astronomy, pressureDelta3hHpa: 0 };
 }

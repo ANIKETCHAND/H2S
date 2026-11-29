@@ -191,6 +191,8 @@ export async function seedInitialData(client: Client): Promise<void> {
   }
 
   const baseTimeMs = Date.now();
+  const seedStatements: Array<{ sql: string; args: Array<string | number> }> = [];
+
   for (let index = 0; index < SEEDED_PROFILES.length; index += 1) {
     const profile = SEEDED_PROFILES[index];
     if (!profile) continue;
@@ -198,7 +200,7 @@ export async function seedInitialData(client: Client): Promise<void> {
       baseTimeMs - (SEEDED_PROFILES.length - index) * 1000
     ).toISOString();
 
-    await client.execute({
+    seedStatements.push({
       sql: `INSERT OR IGNORE INTO household_profiles (
         id, city, country, lat, lon, home_type, ventilation_type,
         has_hepa_purifier, has_corsi_rosenthal, stove_type, has_exhaust_hood,
@@ -234,7 +236,7 @@ export async function seedInitialData(client: Client): Promise<void> {
   if (logCount === 0) {
     for (const log of SEEDED_LOGS) {
       const completedAtIso = new Date(baseTimeMs - log.offsetMinutes * 60_000).toISOString();
-      await client.execute({
+      seedStatements.push({
         sql: `INSERT OR IGNORE INTO action_logs (
           id, profile_id, action_key, title, category,
           pm25_dose_saved_ug, co2e_saved_kg, pm25_emitted_saved_mg,
@@ -254,5 +256,9 @@ export async function seedInitialData(client: Client): Promise<void> {
         ],
       });
     }
+  }
+
+  if (seedStatements.length > 0) {
+    await client.batch(seedStatements, "write");
   }
 }

@@ -30,11 +30,21 @@ function isForbiddenDbFile(filePath) {
 
 function main() {
   // 1. Verify git repository exists and has strictly 1 branch: main
+  //    (On GitHub Actions pull_request checkouts, HEAD is detached at refs/pull/<n>/merge.)
+  const isCiPullRequest =
+    process.env.GITHUB_ACTIONS === "true" &&
+    process.env.GITHUB_EVENT_NAME === "pull_request";
+
   let headBranch = "";
+  let isDetachedHead = false;
   try {
     headBranch = runGit(["symbolic-ref", "--short", "HEAD"]).trim();
   } catch {
-    fail("Could not determine current git HEAD branch.");
+    if (isCiPullRequest && process.env.GITHUB_BASE_REF === "main") {
+      isDetachedHead = true;
+    } else {
+      fail("Could not determine current git HEAD branch.");
+    }
   }
 
   const branchesRaw = runGit(["for-each-ref", "--format=%(refname:short)", "refs/heads"]);
@@ -43,7 +53,13 @@ function main() {
     .map((line) => line.trim())
     .filter(Boolean);
 
-  if (branches.length !== 1 || branches[0] !== "main" || headBranch !== "main") {
+  if (isDetachedHead) {
+    if (branches.some((b) => b !== "main")) {
+      fail(
+        `Expected only 'main' local branch in CI PR checkout, found branches=${JSON.stringify(branches)}.`
+      );
+    }
+  } else if (branches.length !== 1 || branches[0] !== "main" || headBranch !== "main") {
     fail(
       `Expected strictly 1 branch 'main' (HEAD='main'), found branches=${JSON.stringify(branches)}, HEAD='${headBranch}'.`,
     );

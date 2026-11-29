@@ -55,8 +55,7 @@ export const US_EPA_AQI_BREAKPOINTS: Readonly<Record<PollutantKey, readonly AqiB
     { cLow: 35.5, cHigh: 55.4, iLow: 101, iHigh: 150, category: "Unhealthy for Sensitive Groups" },
     { cLow: 55.5, cHigh: 125.4, iLow: 151, iHigh: 200, category: "Unhealthy" },
     { cLow: 125.5, cHigh: 225.4, iLow: 201, iHigh: 300, category: "Very Unhealthy" },
-    { cLow: 225.5, cHigh: 325.4, iLow: 301, iHigh: 400, category: "Hazardous" },
-    { cLow: 325.5, cHigh: 500.4, iLow: 401, iHigh: 500, category: "Hazardous" },
+    { cLow: 225.5, cHigh: 325.4, iLow: 301, iHigh: 500, category: "Hazardous" },
   ],
   pm10: [
     { cLow: 0, cHigh: 54, iLow: 0, iHigh: 50, category: "Good" },

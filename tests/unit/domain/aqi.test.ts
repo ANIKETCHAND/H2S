@@ -3,6 +3,7 @@ import type { HourlyForecastPoint, PollutantMetrics } from "@/types/contracts";
 import {
   assessInversionRisk,
   buildHealthAdvisory,
+  categoryForStandardAqi,
   computeIndiaCpcbAqi,
   computeUsEpaAqi,
   computeWhoExceedance,
@@ -36,9 +37,10 @@ describe("computeUsEpaAqi (May 2024 breakpoints)", () => {
     [125.5, 201, "Very Unhealthy"],
     [225.4, 300, "Very Unhealthy"],
     [225.5, 301, "Hazardous"],
-    [325.4, 400, "Hazardous"],
-    [325.5, 401, "Hazardous"],
-    [500.4, 500, "Hazardous"],
+    [325.4, 500, "Hazardous"],
+    [325.5, 500, "Hazardous"],
+    [326.0, 501, "Hazardous"],
+    [500.4, 849, "Hazardous"],
   ])("maps PM2.5=%s ug/m3 to AQI=%i (%s)", (pm25, expectedAqi, expectedCategory) => {
     const res = computeUsEpaAqi(withPm25(pm25));
     expect(res.aqi).toBe(expectedAqi);
@@ -47,35 +49,42 @@ describe("computeUsEpaAqi (May 2024 breakpoints)", () => {
   });
 
   it("extends beyond 500 monotonically for extreme wildfire/smog PM2.5", () => {
-    const at500 = computeUsEpaAqi(withPm25(500.4));
+    const at500 = computeUsEpaAqi(withPm25(325.4));
     const at650 = computeUsEpaAqi(withPm25(650));
+    expect(at500.aqi).toBe(500);
     expect(at650.aqi).toBeGreaterThan(at500.aqi);
     expect(at650.category).toBe("Hazardous");
   });
 
   it("identifies non-PM2.5 dominant pollutants (PM10, NO2, O3, SO2, CO)", () => {
-    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, pm10: 254 }).dominantPollutant).toBe("pm10");
-    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, pm10: 254 }).aqi).toBe(150);
+    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, pm10: 254 })).toMatchObject({
+      dominantPollutant: "pm10",
+      aqi: 150,
+    });
 
-    // 150 ppb O3 ~ 294.45 ug/m3 -> Unhealthy / Very Unhealthy
-    const o3Res = computeUsEpaAqi({ ...ZERO_POLLUTANTS, o3: 295 });
-    expect(o3Res.dominantPollutant).toBe("o3");
-    expect(o3Res.aqi).toBeGreaterThanOrEqual(200);
+    // 150 ppb O3 ~ 294.45 ug/m3 -> Very Unhealthy (247)
+    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, o3: 295 })).toMatchObject({
+      dominantPollutant: "o3",
+      aqi: 247,
+    });
 
-    // 400 ppb NO2 ~ 753 ug/m3 -> USG (101-150) / Unhealthy (151-200)
-    const no2Res = computeUsEpaAqi({ ...ZERO_POLLUTANTS, no2: 753 });
-    expect(no2Res.dominantPollutant).toBe("no2");
-    expect(no2Res.aqi).toBeGreaterThanOrEqual(151);
+    // 400 ppb NO2 ~ 753 ug/m3 -> Unhealthy (158)
+    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, no2: 753 })).toMatchObject({
+      dominantPollutant: "no2",
+      aqi: 158,
+    });
 
-    // 200 ppb SO2 ~ 524 ug/m3 -> Unhealthy (151-200)
-    const so2Res = computeUsEpaAqi({ ...ZERO_POLLUTANTS, so2: 524 });
-    expect(so2Res.dominantPollutant).toBe("so2");
-    expect(so2Res.aqi).toBeGreaterThanOrEqual(151);
+    // 200 ppb SO2 ~ 524 ug/m3 -> Unhealthy (157)
+    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, so2: 524 })).toMatchObject({
+      dominantPollutant: "so2",
+      aqi: 157,
+    });
 
-    // 10 ppm CO ~ 11,456 ug/m3 -> USG (101-150)
-    const coRes = computeUsEpaAqi({ ...ZERO_POLLUTANTS, co: 11456 });
-    expect(coRes.dominantPollutant).toBe("co");
-    expect(coRes.aqi).toBeGreaterThanOrEqual(101);
+    // 10 ppm CO ~ 11,456 ug/m3 -> USG (109)
+    expect(computeUsEpaAqi({ ...ZERO_POLLUTANTS, co: 11456 })).toMatchObject({
+      dominantPollutant: "co",
+      aqi: 109,
+    });
   });
 
   it("enforces zero-NaN invariants for negative, NaN, and Infinity inputs", () => {
@@ -260,7 +269,7 @@ describe("assessInversionRisk, selectBestVentilationWindow, and buildHealthAdvis
     expect(empty.openIndices).toEqual([]);
   });
 
-  it("builds non-empty standard-specific health advisories", () => {
+  it("builds non-empty standard-specific health advisories and distinguishes CPCB 151–200 from US EPA Unhealthy", () => {
     const advisory = buildHealthAdvisory({
       standard: "INDIA_CPCB",
       aqi: 412,
@@ -271,5 +280,29 @@ describe("assessInversionRisk, selectBestVentilationWindow, and buildHealthAdvis
     });
     expect(advisory).toContain("India CPCB NAQI 412");
     expect(advisory).toContain("N95/KN95");
+
+    const cpcbModerate = buildHealthAdvisory({
+      standard: "INDIA_CPCB",
+      aqi: 175,
+      category: "Moderately Polluted",
+      dominantPollutant: "pm25",
+      inversionRisk: "moderate",
+      pm25: 82,
+    });
+    expect(cpcbModerate).toContain("Sensitive groups should shorten vigorous outdoor activity");
+    expect(cpcbModerate).not.toContain("stay indoors during peak smog");
+
+    const epaUnhealthy = buildHealthAdvisory({
+      standard: "US_EPA",
+      aqi: 175,
+      category: "Unhealthy",
+      dominantPollutant: "pm25",
+      inversionRisk: "moderate",
+      pm25: 90,
+    });
+    expect(epaUnhealthy).toContain("stay indoors during peak smog");
+
+    expect(categoryForStandardAqi(175, "INDIA_CPCB")).toBe("Moderately Polluted");
+    expect(categoryForStandardAqi(175, "US_EPA")).toBe("Unhealthy");
   });
 });

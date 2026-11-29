@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { ValidationError } from "@/errors";
 import { getAirQualityReport } from "@/lib/services/air-quality";
 import { createApiHandler, jsonOk } from "@/server/http";
-import { lookupRateLimiter } from "@/server/security";
+import { lookupRateLimiter, sanitizeCityQuery } from "@/server/security";
 import { AqiStandardSchema } from "@/types/contracts";
 
 export const GET = createApiHandler<NextRequest>(
@@ -34,10 +34,13 @@ export const GET = createApiHandler<NextRequest>(
         );
       }
 
+      const cleanCityLabel =
+        rawCity && rawCity.length > 0 ? sanitizeCityQuery(rawCity) : undefined;
+
       const report = await getAirQualityReport({
         lat,
         lon,
-        cityLabel: rawCity || undefined,
+        cityLabel: cleanCityLabel,
         standard,
       });
       return jsonOk(report);

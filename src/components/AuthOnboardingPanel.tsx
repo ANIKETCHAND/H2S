@@ -18,11 +18,15 @@ import { signInDemoFamily, signOutSession } from "@/components/api";
 
 interface AuthOnboardingPanelProps {
   session: SessionStatusResponse | null;
-  isLoadingSession?: boolean;
   redirectTo?: string;
   onSignedIn: (user: UserSession) => void;
   onSignedOut: () => void;
   onCloseModal?: () => void;
+}
+
+interface FormErrorState {
+  field: "name" | "email" | "form";
+  message: string;
 }
 
 /**
@@ -30,7 +34,6 @@ interface AuthOnboardingPanelProps {
  */
 export function AuthOnboardingPanel({
   session,
-  isLoadingSession = false,
   redirectTo = "/dashboard",
   onSignedIn,
   onSignedOut,
@@ -40,30 +43,37 @@ export function AuthOnboardingPanel({
   const [email, setEmail] = useState<string>("family@vayuguard.local");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<FormErrorState | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const nameInputId = useId();
   const emailInputId = useId();
+  const authErrorId = useId();
 
   const handleDemoSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     if (trimmedName.length < 2) {
-      setErrorMessage("Please enter a family or user name (at least 2 characters).");
+      setErrorState({
+        field: "name",
+        message: "Please enter a family or user name (at least 2 characters).",
+      });
       return;
     }
     if (
       trimmedEmail.length > 0 &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
     ) {
-      setErrorMessage("Please enter a valid email address or leave email blank.");
+      setErrorState({
+        field: "email",
+        message: "Please enter a valid email address or leave email blank.",
+      });
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMessage(null);
+    setErrorState(null);
     setStatusMessage(null);
     try {
       const res = await signInDemoFamily({
@@ -74,9 +84,10 @@ export function AuthOnboardingPanel({
       setStatusMessage(`Signed in as ${res.user.name}.`);
       onSignedIn(res.user);
     } catch (err) {
-      setErrorMessage(
-        getErrorMessage(err, "Unable to start demo family session."),
-      );
+      setErrorState({
+        field: "form",
+        message: getErrorMessage(err, "Unable to start demo family session."),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -84,24 +95,19 @@ export function AuthOnboardingPanel({
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
-    setErrorMessage(null);
+    setErrorState(null);
     try {
       await signOutSession();
       onSignedOut();
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, "Unable to sign out right now."));
+      setErrorState({
+        field: "form",
+        message: getErrorMessage(err, "Unable to sign out right now."),
+      });
     } finally {
       setIsSigningOut(false);
     }
   };
-
-  if (isLoadingSession && !session) {
-    return (
-      <div className="atmos-modal-card atmos-muted rounded-[20px] p-5 text-sm font-medium">
-        Checking session status...
-      </div>
-    );
-  }
 
   if (session?.authenticated && session.user) {
     const user = session.user;
@@ -155,10 +161,14 @@ export function AuthOnboardingPanel({
     );
   }
 
+  const nameInvalid = errorState?.field === "name" || errorState?.field === "form";
+  const emailInvalid = errorState?.field === "email" || errorState?.field === "form";
+
   return (
     <div className="space-y-4">
       {/* Guided Demo Family Sign-In Form */}
       <form
+        noValidate
         onSubmit={(e) => void handleDemoSubmit(e)}
         aria-label="Sign in as Demo Family"
         className="atmos-modal-card rounded-[20px] p-4 sm:p-5"
@@ -188,7 +198,12 @@ export function AuthOnboardingPanel({
               minLength={2}
               maxLength={80}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              aria-invalid={nameInvalid}
+              aria-describedby={nameInvalid ? authErrorId : undefined}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errorState?.field === "name") setErrorState(null);
+              }}
               placeholder="e.g. Sharma Family"
               className="atmos-input w-full rounded-xl px-3.5 py-2 text-sm font-medium"
             />
@@ -205,20 +220,26 @@ export function AuthOnboardingPanel({
               type="email"
               maxLength={160}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={emailInvalid}
+              aria-describedby={emailInvalid ? authErrorId : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorState?.field === "email") setErrorState(null);
+              }}
               placeholder="family@example.com"
               className="atmos-input w-full rounded-xl px-3.5 py-2 text-sm font-medium"
             />
           </div>
         </div>
 
-        {errorMessage && (
+        {errorState && (
           <div
+            id={authErrorId}
             role="alert"
             className="atmos-hc-alert mt-3 flex items-center gap-2 rounded-xl border border-rose-300/60 bg-rose-950/90 px-3 py-2 text-xs font-bold text-white"
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMessage}</span>
+            <span>{errorState.message}</span>
           </div>
         )}
 
@@ -316,8 +337,9 @@ export function AuthModal({
           ),
         );
         if (focusable.length === 0) return;
-        const first = focusable[0]!;
-        const last = focusable[focusable.length - 1]!;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first || !last) return;
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();

@@ -1,20 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
   Command,
   LocateFixed,
-  LogIn,
-  LogOut,
   Search,
-  ShieldCheck,
   Wind,
   X,
 } from "lucide-react";
 import type { AqiStandard, SessionStatusResponse } from "@/types/contracts";
+import { AuthSessionControls } from "@/components/AuthSessionControls";
 import { BrandMark } from "@/components/BrandMark";
 
 interface TopUtilityBarProps {
@@ -49,6 +47,7 @@ export function TopUtilityBar({
   const [query, setQuery] = useState(currentCity);
   const [prevCity, setPrevCity] = useState(currentCity);
   const [localValidationError, setLocalValidationError] = useState<string | null>(null);
+  const searchErrorId = useId();
 
   if (prevCity !== currentCity) {
     setPrevCity(currentCity);
@@ -70,14 +69,14 @@ export function TopUtilityBar({
 
   return (
     <header className="atmos-glass-bar relative z-30 border-b">
-      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-        {/* Primary Compact Frosted Utility Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8">
+        {/* Primary Single-Row Desktop / Responsive Mobile Frosted Utility Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 xl:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
             <div className="atmos-hc-solid atmos-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
               <BrandMark size={20} />
             </div>
-            <h1 className="atmos-ink text-lg font-extrabold tracking-tight sm:text-xl">
+            <h1 className="atmos-ink text-lg font-extrabold tracking-tight whitespace-nowrap">
               VayuGuard
             </h1>
             <Link
@@ -95,7 +94,7 @@ export function TopUtilityBar({
                 className="atmos-pill"
               >
                 <Command className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Quick Jump</span>
+                <span className="hidden xl:inline">Quick Jump</span>
                 <kbd
                   aria-hidden="true"
                   className="rounded-full border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-bold"
@@ -106,40 +105,42 @@ export function TopUtilityBar({
             )}
           </div>
 
-          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-1.5 sm:justify-end xl:flex-nowrap">
             <form
               role="search"
               aria-label="Search city air quality"
               onSubmit={handleSubmit}
-              className="flex flex-1 flex-wrap items-center gap-1.5 sm:flex-initial"
+              className="flex flex-1 flex-wrap items-center gap-1.5 sm:flex-initial sm:flex-nowrap"
             >
               <label htmlFor="city-search-input" className="sr-only">
                 Search city for live air quality
               </label>
-              <div className="relative min-w-[150px] flex-1 sm:w-52">
+              <div className="relative min-w-[140px] flex-1 sm:w-44 sm:flex-initial">
                 <Search
-                  className="atmos-muted pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2"
+                  className="atmos-muted pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input
                   id="city-search-input"
                   type="search"
                   value={query}
+                  aria-invalid={Boolean(activeError)}
+                  aria-describedby={activeError ? searchErrorId : undefined}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     if (localValidationError) setLocalValidationError(null);
                   }}
                   placeholder="Search city..."
-                  className="atmos-input w-full rounded-full py-1.5 pr-3.5 pl-9 text-sm font-medium"
+                  className="atmos-input w-full rounded-full py-1.5 pr-3 pl-8 text-xs font-medium sm:text-sm"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isLoadingCity}
-                className="atmos-primary-btn px-3.5 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+                className="atmos-primary-btn min-w-[120px] justify-center px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Wind className="h-3.5 w-3.5" aria-hidden="true" />
-                {isLoadingCity ? "Checking..." : "Check City"}
+                <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{isLoadingCity ? "Checking..." : "Check City"}</span>
               </button>
               <button
                 type="button"
@@ -147,10 +148,10 @@ export function TopUtilityBar({
                 disabled={isLoadingCity}
                 title="Locate using browser location coordinates"
                 aria-label="Locate using my current location"
-                className="atmos-pill px-3 py-1.5 disabled:opacity-60"
+                className="atmos-pill px-2.5 py-1.5 disabled:opacity-60"
               >
                 <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden xl:inline">Locate</span>
+                <span className="hidden 2xl:inline">Locate</span>
               </button>
             </form>
 
@@ -158,7 +159,7 @@ export function TopUtilityBar({
             <div
               role="group"
               aria-label="AQI Standard"
-              className="atmos-pill-track max-w-full flex-wrap"
+              className="atmos-pill-track max-w-full flex-wrap rounded-2xl sm:flex-nowrap sm:rounded-full"
             >
               <button
                 type="button"
@@ -179,40 +180,19 @@ export function TopUtilityBar({
             </div>
 
             {/* Auth Session / Sign In */}
-            {session?.authenticated && session.user ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="vg-badge atmos-hc-solid inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-white">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{session.user.name}</span>
-                  <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
-                    Demo Family
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="atmos-pill"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenSignIn}
-                className="atmos-pill"
-              >
-                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign In
-              </button>
-            )}
+            <AuthSessionControls
+              session={session}
+              showDemoTag
+              onOpenSignIn={onOpenSignIn}
+              onSignOut={onSignOut}
+            />
           </div>
         </div>
 
         {/* Accessible error alert when city lookup fails (404/400) or empty input */}
         {activeError && (
           <div
+            id={searchErrorId}
             role="alert"
             className="atmos-hc-alert mt-2.5 flex items-start justify-between gap-3 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
           >

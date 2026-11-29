@@ -11,13 +11,13 @@ export const ActionCategorySchema = z.enum([
 export type ActionCategory = z.infer<typeof ActionCategorySchema>;
 
 export const ActionLogInputSchema = z.object({
-  profileId: z.string().min(1),
+  profileId: z.string().trim().min(1).max(128),
   actionKey: z.string().trim().min(1).max(80),
   title: z.string().trim().min(1).max(160),
   category: ActionCategorySchema,
-  pm25DoseSavedUg: z.number().nonnegative().default(0),
-  co2eSavedKg: z.number().nonnegative().default(0),
-  pm25EmittedSavedMg: z.number().nonnegative().default(0),
+  pm25DoseSavedUg: z.number().nonnegative().max(1_000_000).default(0),
+  co2eSavedKg: z.number().nonnegative().max(1_000_000).default(0),
+  pm25EmittedSavedMg: z.number().nonnegative().max(1_000_000).default(0),
   notes: z.string().trim().max(300).optional(),
 });
 export type ActionLogInput = z.input<typeof ActionLogInputSchema>;

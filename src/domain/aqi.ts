@@ -120,7 +120,7 @@ function interpolateBreakpoints(
   return Math.max(last.iHigh, Math.round(extended));
 }
 
-function categoryForUsEpaAqi(aqi: number): string {
+export function categoryForUsEpaAqi(aqi: number): string {
   if (aqi <= 50) return "Good";
   if (aqi <= 100) return "Moderate";
   if (aqi <= 150) return "Unhealthy for Sensitive Groups";
@@ -129,13 +129,17 @@ function categoryForUsEpaAqi(aqi: number): string {
   return "Hazardous";
 }
 
-function categoryForIndiaCpcbAqi(aqi: number): string {
+export function categoryForIndiaCpcbAqi(aqi: number): string {
   if (aqi <= 50) return "Good";
   if (aqi <= 100) return "Satisfactory";
   if (aqi <= 200) return "Moderately Polluted";
   if (aqi <= 300) return "Poor";
   if (aqi <= 400) return "Very Poor";
   return "Severe";
+}
+
+export function categoryForStandardAqi(aqi: number, standard: AqiStandard): string {
+  return standard === "INDIA_CPCB" ? categoryForIndiaCpcbAqi(aqi) : categoryForUsEpaAqi(aqi);
 }
 
 function aggregateSubIndices(
@@ -511,7 +515,8 @@ export function buildHealthAdvisory(input: HealthAdvisoryInput): string {
     (input.standard === "US_EPA" && aqiRounded >= 201) ||
     input.inversionRisk === "severe";
   const isUnhealthy =
-    aqiRounded >= 151 || (input.standard === "INDIA_CPCB" && aqiRounded >= 201);
+    (input.standard === "US_EPA" && aqiRounded >= 151) ||
+    (input.standard === "INDIA_CPCB" && aqiRounded >= 201);
   const isModerateSensitive = aqiRounded >= 101;
 
   if (isSevere) {

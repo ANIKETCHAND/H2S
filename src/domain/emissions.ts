@@ -10,6 +10,7 @@ import type {
   SustainableAlternative,
 } from "@/types/contracts";
 import { getStandardFormalLabel } from "@/utils/format";
+import { clamp, roundNonNegative } from "@/utils/math";
 import { computeWhoExceedance, selectBestVentilationWindow } from "./aqi";
 import {
   CIGARETTE_EQUIVALENT_CAVEAT,
@@ -23,6 +24,7 @@ import {
   computeStoveWeeklySavings,
   simulateHouseholdImpact,
 } from "./exposure";
+import { stripControlChars } from "./text-sanitize";
 
 export interface DeterministicBaselinePlanInput {
   profile: HouseholdProfileInput;
@@ -82,7 +84,10 @@ function uniqueSensitivities(members: ReadonlyArray<HouseholdMember>): MemberSen
 function sensitiveMemberNames(members: ReadonlyArray<HouseholdMember>): string[] {
   return members
     .filter((m) => m.sensitivity !== "general")
-    .map((m) => `${m.name} (${m.sensitivity.replace("_", "/")})`);
+    .map(
+      (m) =>
+        `${stripControlChars(m.name).normalize("NFKC")} (${m.sensitivity.replace("_", "/")})`
+    );
 }
 
 function determineAlertLevel(
@@ -586,5 +591,131 @@ export function answerQuestionDeterministically(
     answer,
     citedMetricDigest,
     suggestedFollowUps,
+  };
+}
+
+const IAQ_CATEGORY_EFFECTIVENESS_CAPS: Readonly<Record<IaqHack["category"], number>> = {
+  filtration: 90,
+  cooking: 75,
+  combustion_free: 85,
+  sealing: 60,
+  ventilation: 60,
+};
+
+/**
+ * Anchors LLM-generated plan numeric percentages and weekly emission savings to deterministic
+ * `src/domain` scientific bounds so hallucinated LLM numbers cannot skew saved plans or action logs.
+ */
+export function anchorPlanNumericsToDomain<
+  T extends {
+    routineSteps: RoutineStep[];
+    iaqHacks: IaqHack[];
+    sustainableAlternatives: SustainableAlternative[];
+  },
+>(
+  payload: T,
+  baseline: Pick<
+    DeterministicBaselinePlan,
+    "routineSteps" | "iaqHacks" | "sustainableAlternatives"
+  >,
+  profile: HouseholdProfileInput
+): T {
+  const baselineStepsById = new Map(baseline.routineSteps.map((s) => [s.id, s]));
+  const baselineHacksById = new Map(baseline.iaqHacks.map((h) => [h.id, h]));
+  const baselineAltsById = new Map(
+    baseline.sustainableAlternatives.map((a) => [a.id, a])
+  );
+  const baselineAltsByDomain = new Map(
+    baseline.sustainableAlternatives.map((a) => [a.domain, a])
+  );
+
+  const routineSteps = payload.routineSteps.map((step, idx) => {
+    const base = baselineStepsById.get(step.id) ?? baseline.routineSteps[idx];
+    const minPct = base ? Math.max(5, base.estimatedPm25ReductionPct - 15) : 5;
+    const maxPct = base ? Math.min(95, base.estimatedPm25ReductionPct + 15) : 95;
+    return {
+      ...step,
+      estimatedPm25ReductionPct: Math.round(
+        clamp(step.estimatedPm25ReductionPct, minPct, maxPct)
+      ),
+    };
+  });
+
+  const iaqHacks = payload.iaqHacks.map((hack) => {
+    const catCap = IAQ_CATEGORY_EFFECTIVENESS_CAPS[hack.category];
+    const base = baselineHacksById.get(hack.id);
+    const minEff = base ? Math.max(5, base.effectivenessPct - 15) : 5;
+    const maxEff = base ? Math.min(catCap, base.effectivenessPct + 15) : catCap;
+    const maxCost = base ? Math.max(250, base.estimatedCostUsd * 2) : 500;
+    return {
+      ...hack,
+      effectivenessPct: Math.round(clamp(hack.effectivenessPct, minEff, maxEff)),
+      estimatedCostUsd: Math.round(clamp(hack.estimatedCostUsd, 0, maxCost)),
+    };
+  });
+
+  const commuteCap = computeCommuteWeeklySavings(
+    profile.commuteMode,
+    profile.commuteKmDaily,
+    7
+  );
+  const stoveCap = computeStoveWeeklySavings(profile.stoveType);
+  const indoorCap = computeIndoorCombustionWeeklySavings(
+    profile.usesIncense,
+    profile.usesCandles
+  );
+
+  const sustainableAlternatives = payload.sustainableAlternatives.map((alt) => {
+    const base =
+      baselineAltsById.get(alt.id) ?? baselineAltsByDomain.get(alt.domain);
+
+    let maxCo2e = 10;
+    let maxPm25 = 2000;
+    let maxNox = 5000;
+
+    if (alt.domain === "commute") {
+      maxCo2e = Math.max(5, commuteCap.co2eKg, (base?.co2eSavedKgPerWeek ?? 0) * 1.25);
+      maxPm25 = Math.max(500, commuteCap.pm25Mg, (base?.pm25SavedMgPerWeek ?? 0) * 1.25);
+      maxNox = Math.max(5000, commuteCap.noxMg, (base?.noxSavedMgPerWeek ?? 0) * 1.25);
+    } else if (alt.domain === "cooking") {
+      maxCo2e = Math.max(2, stoveCap.co2eKg, (base?.co2eSavedKgPerWeek ?? 0) * 1.25);
+      maxPm25 = Math.max(50, stoveCap.pm25Mg, (base?.pm25SavedMgPerWeek ?? 0) * 1.25);
+      maxNox = Math.max(250, stoveCap.noxMg, (base?.noxSavedMgPerWeek ?? 0) * 1.25);
+    } else if (alt.domain === "indoor_habits") {
+      maxCo2e = Math.max(1, indoorCap.co2eKg, (base?.co2eSavedKgPerWeek ?? 0) * 1.25);
+      maxPm25 = Math.max(250, indoorCap.pm25Mg, (base?.pm25SavedMgPerWeek ?? 0) * 1.25);
+      maxNox = Math.max(150, indoorCap.noxMg, (base?.noxSavedMgPerWeek ?? 0) * 1.25);
+    } else if (alt.domain === "energy") {
+      maxCo2e = Math.max(10, (base?.co2eSavedKgPerWeek ?? 0) * 1.5);
+      maxPm25 = Math.max(500, (base?.pm25SavedMgPerWeek ?? 0) * 1.5);
+      maxNox = Math.max(1500, (base?.noxSavedMgPerWeek ?? 0) * 1.5);
+    } else {
+      maxCo2e = Math.max(10, (base?.co2eSavedKgPerWeek ?? 0) * 1.5);
+      maxPm25 = Math.max(2000, (base?.pm25SavedMgPerWeek ?? 0) * 1.5);
+      maxNox = Math.max(5000, (base?.noxSavedMgPerWeek ?? 0) * 1.5);
+    }
+
+    return {
+      ...alt,
+      co2eSavedKgPerWeek: roundNonNegative(
+        clamp(alt.co2eSavedKgPerWeek, 0, maxCo2e),
+        2
+      ),
+      pm25SavedMgPerWeek: roundNonNegative(
+        clamp(alt.pm25SavedMgPerWeek, 0, maxPm25),
+        1
+      ),
+      noxSavedMgPerWeek: roundNonNegative(
+        clamp(alt.noxSavedMgPerWeek, 0, maxNox),
+        1
+      ),
+    };
+  });
+
+  return {
+    ...payload,
+    routineSteps,
+    iaqHacks,
+    sustainableAlternatives,
   };
 }

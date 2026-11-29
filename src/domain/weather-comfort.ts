@@ -204,7 +204,7 @@ export interface HealthAndActivityOutlookInput {
   pollen?: PollenSummary;
 }
 
-function riskTierFromScore(score: number): HealthOutlookTier {
+export function riskTierForScore(score: number): HealthOutlookTier {
   if (score >= 90) return "Extreme";
   if (score >= 75) return "Very High";
   if (score >= 50) return "High";
@@ -212,7 +212,7 @@ function riskTierFromScore(score: number): HealthOutlookTier {
   return "Low";
 }
 
-function suitabilityTierFromScore(score: number): HealthOutlookTier {
+export function suitabilityTierForScore(score: number): HealthOutlookTier {
   if (score >= 75) return "Good";
   if (score >= 50) return "Fair";
   if (score >= 30) return "Moderate";
@@ -239,9 +239,10 @@ function computePollenOutlookCard(
       typeof s.val === "number" && Number.isFinite(s.val) && s.val >= 0
   );
 
-  if (pollen?.available && finiteSpecies.length > 0) {
+  const firstSpecies = finiteSpecies[0];
+  if (pollen?.available && firstSpecies) {
     let peakVal = 0;
-    let peakName = pollen.dominantType ?? finiteSpecies[0]!.name;
+    let peakName = pollen.dominantType ?? firstSpecies.name;
     let totalGrains = 0;
     for (const item of finiteSpecies) {
       totalGrains += item.val;
@@ -252,7 +253,7 @@ function computePollenOutlookCard(
     }
 
     const score = Math.round(clamp((peakVal / 180) * 85 + (totalGrains / 300) * 15, 0, 100));
-    const tier = riskTierFromScore(score);
+    const tier = riskTierForScore(score);
     const reason =
       peakVal >= 1
         ? `CAMS Europe peak: ${peakName} pollen ${roundTo(peakVal, 1)} grains/m3.`
@@ -343,7 +344,7 @@ export function computeHealthAndActivityOutlook(
     key: "asthma",
     label: "Asthma & Airway",
     category: "respiratory",
-    tier: riskTierFromScore(asthmaScore),
+    tier: riskTierForScore(asthmaScore),
     score: asthmaScore,
     reason: `PM2.5 ${Math.round(pm25)} ug/m3, O3 ${Math.round(o3)} ug/m3, ${input.inversionRisk} inversion trapping.`,
     available: true,
@@ -368,7 +369,7 @@ export function computeHealthAndActivityOutlook(
     key: "sinus_pressure",
     label: "Sinus Pressure",
     category: "respiratory",
-    tier: riskTierFromScore(sinusScore),
+    tier: riskTierForScore(sinusScore),
     score: sinusScore,
     reason: `Barometric trend ${tendencyText}, ${Math.round(humidity)}% RH, PM10 ${Math.round(pm10)} ug/m3.`,
     available: true,
@@ -390,7 +391,7 @@ export function computeHealthAndActivityOutlook(
     key: "dust_dander",
     label: "Dust & Dander",
     category: "allergen",
-    tier: riskTierFromScore(dustScore),
+    tier: riskTierForScore(dustScore),
     score: dustScore,
     reason:
       dust > 0 || aod > 0
@@ -422,7 +423,7 @@ export function computeHealthAndActivityOutlook(
     key: "outdoor_running",
     label: "Outdoor Running",
     category: "activity",
-    tier: suitabilityTierFromScore(runScore),
+    tier: suitabilityTierForScore(runScore),
     score: runScore,
     reason:
       runScore < 50
@@ -455,7 +456,7 @@ export function computeHealthAndActivityOutlook(
     key: "cycling",
     label: "Cycling",
     category: "activity",
-    tier: suitabilityTierFromScore(cycleScore),
+    tier: suitabilityTierForScore(cycleScore),
     score: cycleScore,
     reason: `Wind ${Math.round(wind)} km/h (gusts ${Math.round(gusts)} km/h), EPA AQI ${Math.round(aqi)}, ${precipProb}% rain chance.`,
     available: true,
@@ -485,7 +486,7 @@ export function computeHealthAndActivityOutlook(
     key: "driving_visibility",
     label: "Driving Visibility",
     category: "activity",
-    tier: suitabilityTierFromScore(drivingScore),
+    tier: suitabilityTierForScore(drivingScore),
     score: drivingScore,
     reason:
       visibilityKm !== undefined
@@ -521,7 +522,7 @@ export function computeHealthAndActivityOutlook(
     key: "window_airing",
     label: "Window Airing",
     category: "home",
-    tier: suitabilityTierFromScore(windowScore),
+    tier: suitabilityTierForScore(windowScore),
     score: windowScore,
     reason:
       windowScore < 50

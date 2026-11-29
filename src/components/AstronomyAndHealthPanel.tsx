@@ -122,8 +122,8 @@ export function AstronomyAndHealthPanel({
   );
 
   const activeCard: HealthOutlookCard | null = useMemo(() => {
-    if (!healthCards || healthCards.length === 0) return null;
-    return healthCards.find((c) => c.key === selectedKey) ?? healthCards[0] ?? null;
+    if (!healthCards || healthCards.length === 0 || !selectedKey) return null;
+    return healthCards.find((c) => c.key === selectedKey) ?? null;
   }, [healthCards, selectedKey]);
 
   const multiDayBars = useMemo(() => {
@@ -173,7 +173,7 @@ export function AstronomyAndHealthPanel({
     <div
       id="astronomy-health-section"
       aria-labelledby="astronomy-health-heading"
-      className="atmos-card space-y-5 p-5 sm:p-7"
+      className="atmos-card scroll-mt-16 space-y-5 p-5 sm:p-7"
     >
       <div className="flex items-center gap-2">
         <Sun className={`h-4 w-4 ${warmIconTone}`} aria-hidden="true" />
@@ -366,7 +366,9 @@ export function AstronomyAndHealthPanel({
                   type="button"
                   aria-expanded={isSelected}
                   aria-controls="health-card-detail-drawer"
-                  onClick={() => setSelectedKey(card.key)}
+                  onClick={() =>
+                    setSelectedKey((prev) => (prev === card.key ? null : card.key))
+                  }
                   className={`atmos-card-soft flex w-full flex-col gap-2.5 p-3.5 text-left transition ${
                     isSelected
                       ? highContrast

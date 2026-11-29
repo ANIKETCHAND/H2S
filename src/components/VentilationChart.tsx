@@ -158,7 +158,7 @@ export function VentilationChart({
     return (
       <div
         id="ventilation-section"
-        className="atmos-card atmos-muted p-5 text-sm font-medium"
+        className="atmos-card atmos-muted scroll-mt-16 p-5 text-sm font-medium"
       >
         Hourly forecast data is currently unavailable for this location.
       </div>
@@ -177,7 +177,7 @@ export function VentilationChart({
   const humStroke = highContrast ? "#0F766E" : "#5EEAD4";
 
   return (
-    <div id="ventilation-section" className="atmos-card p-5 sm:p-7">
+    <div id="ventilation-section" className="atmos-card scroll-mt-16 p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h3 className="atmos-ink flex items-center gap-2 text-base font-extrabold sm:text-lg">

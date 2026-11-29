@@ -2,8 +2,8 @@ import { getServerConfig } from "@/config/server.config";
 import { GAS_CONVERSION_25C, isInEuropeanCamsDomain } from "@/domain";
 import { logger } from "@/server/logging/logger";
 import {
-  fetchOpenMeteoWeatherBundle,
   findCurrentHourIndex,
+  getOpenMeteoWeatherTelemetry,
   getWeatherTelemetry,
   type WeatherTelemetryBundle,
 } from "@/server/providers/weather";
@@ -129,37 +129,43 @@ export async function fetchGoogleAirQualityTelemetry(
   try {
     const now = new Date();
     const end = new Date(now.getTime() + airQuality.forecastHours * 3600 * 1000);
+    const googleAqHeaders = {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": apiKey,
+    };
 
-    const [currentRes, forecastRes, weatherBundle] = await Promise.all([
-      fetch(`${urls.googleAirQualityCurrent}?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: { latitude: loc.lat, longitude: loc.lon },
-          universalAqi: true,
-          extraComputations: [
-            "POLLUTANT_CONCENTRATION",
-            "DOMINANT_POLLUTANT_CONCENTRATION",
-          ],
+    const [currentRes, forecastRes, weatherBundle, openMeteoBlhBundle] =
+      await Promise.all([
+        fetch(urls.googleAirQualityCurrent, {
+          method: "POST",
+          headers: googleAqHeaders,
+          body: JSON.stringify({
+            location: { latitude: loc.lat, longitude: loc.lon },
+            universalAqi: true,
+            extraComputations: [
+              "POLLUTANT_CONCENTRATION",
+              "DOMINANT_POLLUTANT_CONCENTRATION",
+            ],
+          }),
+          signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
         }),
-        signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
-      }),
-      fetch(`${urls.googleAirQualityForecast}?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: { latitude: loc.lat, longitude: loc.lon },
-          period: {
-            startTime: now.toISOString(),
-            endTime: end.toISOString(),
-          },
-          pageSize: airQuality.forecastHours,
-          extraComputations: ["POLLUTANT_CONCENTRATION"],
+        fetch(urls.googleAirQualityForecast, {
+          method: "POST",
+          headers: googleAqHeaders,
+          body: JSON.stringify({
+            location: { latitude: loc.lat, longitude: loc.lon },
+            period: {
+              startTime: now.toISOString(),
+              endTime: end.toISOString(),
+            },
+            pageSize: airQuality.forecastHours,
+            extraComputations: ["POLLUTANT_CONCENTRATION"],
+          }),
+          signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
         }),
-        signal: AbortSignal.timeout(airQuality.fetchTimeoutMs),
-      }),
-      getWeatherTelemetry(loc.lat, loc.lon),
-    ]);
+        getWeatherTelemetry(loc.lat, loc.lon),
+        getOpenMeteoWeatherTelemetry(loc.lat, loc.lon),
+      ]);
 
     if (!currentRes.ok) {
       logger.warn(
@@ -169,10 +175,10 @@ export async function fetchGoogleAirQualityTelemetry(
       return null;
     }
 
-    // Google Weather omits mixing height; fetch Open-Meteo BLH non-blockingly when Google Weather succeeded.
+    // Google Weather omits mixing height; attach parallel Open-Meteo BLH bundle when Google Weather won.
     const blhBundle =
       weatherBundle.current.weatherSource === "google-weather"
-        ? await fetchOpenMeteoWeatherBundle(loc.lat, loc.lon)
+        ? openMeteoBlhBundle
         : null;
 
     const currentJson = (await currentRes.json()) as {
@@ -268,6 +274,7 @@ export async function fetchGoogleAirQualityTelemetry(
       dailyWeather,
       minuteCast,
       astronomy,
+      pressureDelta3hHpa: weatherBundle.pressureDelta3hHpa,
       pollen: {
         available: false,
         note: inEurope

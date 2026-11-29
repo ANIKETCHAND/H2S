@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getAirQuality } from "@/app/api/air-quality/route";
@@ -25,10 +27,14 @@ import {
   GET as getRoutine,
   POST as postRoutineGenerate,
 } from "@/app/api/routines/generate/route";
+import * as dbClient from "@/db/client";
 import { resetDbClientForTests } from "@/db/client";
 import { clearAirQualityCachesForTests } from "@/lib/services/air-quality";
 import {
   chatRateLimiter,
+  lookupRateLimiter,
+  mutationRateLimiter,
+  planGenerationRateLimiter,
   resetRateLimitersForTests,
 } from "@/server/security";
 
@@ -994,5 +1000,359 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(report.weather.cloudCeilingM).toBeGreaterThan(0);
     expect(report.pollutants.dust).toBe(44);
     expect(report.pollutants.aerosolOpticalDepth).toBe(0.75);
+  });
+
+  it("grounds chat in viewed city/coords, prevents ?city= cache poisoning, blocks cross-site 403, enforces 400/404/429/503, and verifies Google OAuth removal", async () => {
+    installFetchMock();
+
+    // 1. Chat grounded in viewed London coordinates/city while active profile is New Delhi
+    const viewedChatRes = await postChat(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileId: "profile-delhi-mehta",
+          message: "Should we open windows today?",
+          standard: "US_EPA",
+          city: "London",
+          lat: 51.5074,
+          lon: -0.1278,
+        }),
+      })
+    );
+    expect(viewedChatRes.status).toBe(200);
+    const viewedChat = (await viewedChatRes.json()) as {
+      assistantMessage: { content: string; citedMetricDigest?: string };
+      telemetry: { contextDigest: string };
+    };
+    expect(viewedChat.assistantMessage.content).toContain("London");
+    expect(viewedChat.assistantMessage.citedMetricDigest).toContain("London");
+    expect(viewedChat.telemetry.contextDigest).toContain("London, United Kingdom");
+
+    // 2. ?city= sanitation & shared telemetryCache poisoning protection
+    expect(
+      (
+        await getAirQuality(
+          new NextRequest(
+            "http://localhost/api/air-quality?lat=10.12&lon=20.34&city=%3Cscript%3E"
+          )
+        )
+      ).status
+    ).toBe(400);
+
+    const customLabelRes = await getAirQuality(
+      new NextRequest(
+        "http://localhost/api/air-quality?lat=10.12&lon=20.34&city=TempVillage"
+      )
+    );
+    expect(customLabelRes.status).toBe(200);
+    expect(((await customLabelRes.json()) as { city: string }).city).toBe("TempVillage");
+
+    const plainCoordRes = await getAirQuality(
+      new NextRequest("http://localhost/api/air-quality?lat=10.12&lon=20.34")
+    );
+    expect(plainCoordRes.status).toBe(200);
+    expect(((await plainCoordRes.json()) as { city: string }).city).toBe("10.12, 20.34");
+
+    // 3. Cross-origin simple-request mutating CSRF rejection -> 403
+    const crossOriginRes = await postProfiles(
+      new Request("http://localhost/api/profiles", {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain",
+          Origin: "https://evil.example",
+          "Sec-Fetch-Site": "cross-site",
+        },
+        body: JSON.stringify({ city: "London" }),
+      })
+    );
+    expect(crossOriginRes.status).toBe(403);
+
+    const sameOriginRes = await postAuthLogout(
+      new Request("http://localhost/api/auth/logout", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost",
+          "Sec-Fetch-Site": "same-origin",
+        },
+      })
+    );
+    expect(sameOriginRes.status).toBe(200);
+
+    // 4. Comprehensive 400/404 validation across endpoints
+    expect(
+      (
+        await postImpactSimulate(
+          new Request("http://localhost/api/impact/simulate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ambientPm25: -5 }),
+          })
+        )
+      ).status
+    ).toBe(400);
+
+    expect(
+      (
+        await postRoutineGenerate(
+          new Request("http://localhost/api/routines/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profileId: "missing-profile-999" }),
+          })
+        )
+      ).status
+    ).toBe(404);
+
+    expect(
+      (
+        await postRoutineGenerate(
+          new Request("http://localhost/api/routines/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profileId: "profile-delhi-mehta", lat: 28.6 }),
+          })
+        )
+      ).status
+    ).toBe(400);
+
+    expect(
+      (await getRoutine(new NextRequest("http://localhost/api/routines/generate"))).status
+    ).toBe(400);
+    expect(
+      (
+        await getRoutine(
+          new NextRequest("http://localhost/api/routines/generate?profileId=missing-999")
+        )
+      ).status
+    ).toBe(404);
+
+    expect(
+      (
+        await postChat(
+          new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profileId: "missing-999", message: "Hi" }),
+          })
+        )
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await postChat(
+          new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              profileId: "profile-delhi-mehta",
+              message: "a".repeat(2005),
+            }),
+          })
+        )
+      ).status
+    ).toBe(400);
+
+    expect(
+      (
+        await postLogs(
+          new Request("http://localhost/api/logs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              profileId: "missing-999",
+              actionKey: "k",
+              title: "t",
+              category: "filtration",
+            }),
+          })
+        )
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await postLogs(
+          new Request("http://localhost/api/logs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              profileId: "profile-delhi-mehta",
+              actionKey: "k",
+              title: "t",
+              category: "filtration",
+              co2eSavedKg: 1e300,
+            }),
+          })
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (await deleteLogs(new NextRequest("http://localhost/api/logs"))).status
+    ).toBe(400);
+    expect(
+      (await deleteLogs(new NextRequest("http://localhost/api/logs?id=missing-log"))).status
+    ).toBe(404);
+
+    expect(
+      (
+        await patchProfileById(
+          new Request("http://localhost/api/profiles/profile-delhi-mehta", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          }),
+          { params: Promise.resolve({ id: "profile-delhi-mehta" }) }
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await patchProfileById(
+          new Request("http://localhost/api/profiles/missing-id", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ usesCandles: true }),
+          }),
+          { params: Promise.resolve({ id: "missing-id" }) }
+        )
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await deleteProfileById(
+          new Request("http://localhost/api/profiles/missing-id", { method: "DELETE" }),
+          { params: Promise.resolve({ id: "missing-id" }) }
+        )
+      ).status
+    ).toBe(404);
+
+    expect(
+      (
+        await getAirQuality(
+          new NextRequest("http://localhost/api/air-quality?city=Delhi&standard=INVALID")
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await getAirQuality(
+          new NextRequest("http://localhost/api/air-quality?lat=28.6")
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await getAirQuality(
+          new NextRequest("http://localhost/api/air-quality?lat=999&lon=77")
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await getAirQuality(
+          new NextRequest("http://localhost/api/air-quality?lat=abc&lon=77")
+        )
+      ).status
+    ).toBe(400);
+
+    expect(
+      (
+        await postAuthDemo(
+          new Request("http://localhost/api/auth/demo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "Mehta", email: "not-an-email" }),
+          })
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await postAuthDemo(
+          new Request("http://localhost/api/auth/demo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "A\u0007\u200B" }),
+          })
+        )
+      ).status
+    ).toBe(400);
+
+    // 5. Rate limiter 429 checks on plan, mutation, and lookup limiters
+    for (let i = 0; i < 30; i += 1) {
+      planGenerationRateLimiter.check("198.51.100.8");
+    }
+    expect(
+      (
+        await postRoutineGenerate(
+          new Request("http://localhost/api/routines/generate", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-real-ip": "198.51.100.8",
+            },
+            body: JSON.stringify({ profileId: "profile-delhi-mehta" }),
+          })
+        )
+      ).status
+    ).toBe(429);
+
+    for (let i = 0; i < 65; i += 1) {
+      mutationRateLimiter.check("198.51.100.9");
+    }
+    expect(
+      (
+        await postProfiles(
+          new Request("http://localhost/api/profiles", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-real-ip": "198.51.100.9",
+            },
+            body: JSON.stringify({ city: "x" }),
+          })
+        )
+      ).status
+    ).toBe(429);
+
+    for (let i = 0; i < 125; i += 1) {
+      lookupRateLimiter.check("198.51.100.10");
+    }
+    expect(
+      (
+        await getProfiles(
+          new Request("http://localhost/api/profiles", {
+            headers: { "x-real-ip": "198.51.100.10" },
+          })
+        )
+      ).status
+    ).toBe(429);
+    expect(
+      (
+        await getLogs(
+          new Request("http://localhost/api/logs", {
+            headers: { "x-real-ip": "198.51.100.10" },
+          })
+        )
+      ).status
+    ).toBe(429);
+
+    // 6. /api/health returns 503 when DB is unavailable
+    vi.spyOn(dbClient, "checkDatabaseHealth").mockResolvedValueOnce(false);
+    const degradedHealth = await getHealth();
+    expect(degradedHealth.status).toBe(503);
+    const degradedBody = (await degradedHealth.json()) as { ok: boolean; database: boolean };
+    expect(degradedBody.ok).toBe(false);
+    expect(degradedBody.database).toBe(false);
+
+    // 7. Verify removed Google OAuth endpoints do not exist in App Router
+    expect(
+      fs.existsSync(path.resolve(process.cwd(), "src/app/api/auth/google/route.ts"))
+    ).toBe(false);
+    expect(
+      fs.existsSync(
+        path.resolve(process.cwd(), "src/app/api/auth/google/callback/route.ts")
+      )
+    ).toBe(false);
   });
 });

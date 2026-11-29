@@ -6,96 +6,72 @@
 }
 
 :root {
-  --vg-bg: #f6f8fb;
-  --vg-surface: #ffffff;
-  --vg-surface-muted: #f8fafc;
-  --vg-border: #e2e8f0;
-  --vg-ink: #0f172a;
-  --vg-muted: #475569;
-  --vg-primary: #0b4f9c;
-  --vg-primary-hover: #083d7a;
-  --vg-focus: #0b4f9c;
-
   /* One UI Concept C Atmospheric Frosted-Glass Tokens (Sunny default) */
-  --atmos-bg-top: #3a8ee6;
-  --atmos-bg-mid: #88d0e4;
   --atmos-bg-bottom: #1e5b75;
-  --atmos-card-bg: rgba(12, 46, 78, 0.48);
-  --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
+  --atmos-card-bg: rgba(10, 38, 66, 0.68);
+  --atmos-card-soft-bg: rgba(10, 38, 66, 0.56);
   --atmos-modal-bg: rgba(8, 24, 48, 0.96);
-  --atmos-bar-bg: rgba(16, 56, 94, 0.88);
-  --atmos-border: rgba(255, 255, 255, 0.24);
-  --atmos-border-strong: rgba(255, 255, 255, 0.36);
+  --atmos-bar-bg: rgba(12, 46, 82, 0.9);
+  --atmos-border: rgba(255, 255, 255, 0.26);
+  --atmos-border-strong: rgba(255, 255, 255, 0.4);
   --atmos-ink: #ffffff;
-  --atmos-muted: rgba(241, 245, 249, 0.88);
-  --atmos-pill-bg: rgba(12, 46, 78, 0.44);
+  --atmos-muted: rgba(248, 250, 252, 0.94);
+  --atmos-pill-bg: rgba(10, 38, 66, 0.6);
   --atmos-pill-hover-bg: rgba(255, 255, 255, 0.22);
   --atmos-pill-active-bg: #ffffff;
   --atmos-pill-active-ink: #0f172a;
-  --atmos-divider: rgba(255, 255, 255, 0.20);
-  --atmos-input-bg: rgba(8, 20, 38, 0.68);
+  --atmos-divider: rgba(255, 255, 255, 0.22);
+  --atmos-input-bg: rgba(8, 20, 38, 0.72);
   --atmos-focus: #fde047;
 }
 
 /* Tone-reactive palette tokens for One UI Weather frosted surfaces */
 [data-atmos-tone="sunny"] {
-  --atmos-bg-top: #3a8ee6;
-  --atmos-bg-mid: #88d0e4;
   --atmos-bg-bottom: #1e5b75;
-  --atmos-card-bg: rgba(12, 46, 78, 0.48);
-  --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
+  --atmos-card-bg: rgba(10, 38, 66, 0.68);
+  --atmos-card-soft-bg: rgba(10, 38, 66, 0.56);
   --atmos-modal-bg: rgba(8, 24, 48, 0.96);
-  --atmos-bar-bg: rgba(16, 56, 94, 0.88);
+  --atmos-bar-bg: rgba(12, 46, 82, 0.9);
 }
 
 [data-atmos-tone="haze"] {
-  --atmos-bg-top: #b88b44;
-  --atmos-bg-mid: #d0a964;
   --atmos-bg-bottom: #5a4622;
-  --atmos-card-bg: rgba(46, 33, 12, 0.62);
-  --atmos-card-soft-bg: rgba(46, 33, 12, 0.48);
-  --atmos-modal-bg: rgba(38, 27, 10, 0.96);
-  --atmos-bar-bg: rgba(42, 30, 11, 0.90);
+  --atmos-card-bg: rgba(42, 29, 10, 0.68);
+  --atmos-card-soft-bg: rgba(42, 29, 10, 0.56);
+  --atmos-modal-bg: rgba(34, 24, 9, 0.96);
+  --atmos-bar-bg: rgba(38, 27, 10, 0.92);
 }
 
 [data-atmos-tone="smog"] {
-  --atmos-bg-top: #9a7236;
-  --atmos-bg-mid: #b88b44;
   --atmos-bg-bottom: #4a391c;
-  --atmos-card-bg: rgba(42, 29, 11, 0.66);
-  --atmos-card-soft-bg: rgba(42, 29, 11, 0.52);
-  --atmos-modal-bg: rgba(34, 24, 9, 0.96);
-  --atmos-bar-bg: rgba(38, 27, 10, 0.91);
+  --atmos-card-bg: rgba(38, 26, 9, 0.7);
+  --atmos-card-soft-bg: rgba(38, 26, 9, 0.58);
+  --atmos-modal-bg: rgba(30, 21, 8, 0.96);
+  --atmos-bar-bg: rgba(34, 24, 9, 0.92);
 }
 
 [data-atmos-tone="cloudy"] {
-  --atmos-bg-top: #5a6e7f;
-  --atmos-bg-mid: #7e93a6;
   --atmos-bg-bottom: #2c3f4d;
-  --atmos-card-bg: rgba(25, 39, 50, 0.60);
-  --atmos-card-soft-bg: rgba(25, 39, 50, 0.48);
-  --atmos-modal-bg: rgba(20, 32, 42, 0.96);
-  --atmos-bar-bg: rgba(24, 38, 49, 0.90);
+  --atmos-card-bg: rgba(22, 35, 46, 0.68);
+  --atmos-card-soft-bg: rgba(22, 35, 46, 0.56);
+  --atmos-modal-bg: rgba(18, 29, 38, 0.96);
+  --atmos-bar-bg: rgba(20, 33, 44, 0.92);
 }
 
 [data-atmos-tone="night"] {
-  --atmos-bg-top: #070d1d;
-  --atmos-bg-mid: #112142;
   --atmos-bg-bottom: #050c1b;
-  --atmos-card-bg: rgba(8, 19, 41, 0.62);
-  --atmos-card-soft-bg: rgba(8, 19, 41, 0.48);
+  --atmos-card-bg: rgba(8, 19, 41, 0.66);
+  --atmos-card-soft-bg: rgba(8, 19, 41, 0.54);
   --atmos-modal-bg: rgba(6, 14, 32, 0.97);
   --atmos-bar-bg: rgba(6, 15, 33, 0.92);
 }
 
 [data-atmos-tone="rain"] {
-  --atmos-bg-top: #2e474c;
-  --atmos-bg-mid: #49666a;
   --atmos-bg-bottom: #1d3c42;
-  --atmos-card-bg: rgba(18, 42, 47, 0.62);
-  --atmos-card-soft-bg: rgba(18, 42, 47, 0.48);
-  --atmos-modal-bg: rgba(14, 34, 38, 0.96);
-  --atmos-bar-bg: rgba(16, 38, 43, 0.90);
+  --atmos-card-bg: rgba(16, 38, 43, 0.68);
+  --atmos-card-soft-bg: rgba(16, 38, 43, 0.56);
+  --atmos-modal-bg: rgba(12, 30, 34, 0.96);
+  --atmos-bar-bg: rgba(14, 34, 39, 0.92);
 }
 
 /* Skip to main content link for keyboard and screen-reader users */
@@ -119,24 +95,8 @@
   outline-offset: 2px;
 }
 
-/* Offset anchor scrolling beneath sticky quick-jump pill bar */
-#aq-banner-section,
-#extended-forecast-section,
-#astronomy-health-section,
-#ventilation-section,
-#family-profile-section,
-#smog-plan-section,
-#impact-simulator-section,
-#copilot-chat-section {
-  scroll-margin-top: 4.5rem;
-}
-
 /* High-visibility focus indicator across all interactive controls */
-.vg-root :focus-visible {
-  outline: 3px solid var(--vg-focus);
-  outline-offset: 2px;
-}
-
+.vg-root :focus-visible,
 .atmos-surface :focus-visible,
 [data-atmos-tone] :focus-visible {
   outline: 3px solid var(--atmos-focus);
@@ -171,7 +131,7 @@
   .atmos-card-soft {
     border-radius: 18px;
     background-color: var(--atmos-card-soft-bg);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.20);
     color: var(--atmos-ink);
     backdrop-filter: blur(16px) saturate(135%);
     -webkit-backdrop-filter: blur(16px) saturate(135%);
@@ -205,7 +165,7 @@
     gap: 0.25rem;
     border-radius: 9999px;
     border: 1px solid var(--atmos-border);
-    background-color: rgba(8, 20, 38, 0.36);
+    background-color: rgba(8, 20, 38, 0.54);
     padding: 0.2rem;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -219,7 +179,7 @@
     border-radius: 9999px;
     border: 1px solid var(--atmos-border);
     background-color: var(--atmos-pill-bg);
-    padding: 0.375rem 0.85rem;
+    padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 700;
     color: var(--atmos-ink);
@@ -258,7 +218,7 @@
     border-radius: 9999px;
     border: 1px solid #ffffff;
     background-color: var(--atmos-pill-active-bg);
-    padding: 0.375rem 0.85rem;
+    padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 800;
     color: var(--atmos-pill-active-ink);
@@ -286,6 +246,7 @@
     background-color: #ffffff;
     color: #0f172a;
     font-weight: 800;
+    white-space: nowrap;
     box-shadow: 0 8px 20px -8px rgba(4, 10, 24, 0.45);
     transition:
       background-color 150ms ease,
@@ -308,6 +269,7 @@
     background-color: var(--atmos-pill-bg);
     color: var(--atmos-ink);
     font-weight: 700;
+    white-space: nowrap;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     transition:
@@ -327,6 +289,11 @@
     color: var(--atmos-ink);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+  }
+
+  .atmos-input option {
+    background-color: #0f172a;
+    color: #ffffff;
   }
 
   .atmos-input::placeholder,
@@ -381,11 +348,6 @@
   .atmos-muted {
     color: var(--atmos-muted);
   }
-
-  .atmos-bento-grid {
-    display: grid;
-    gap: 0.75rem;
-  }
 }
 
 /* ============================================================================
@@ -394,18 +356,6 @@
    ============================================================================ */
 :is(html, .vg-root)[data-contrast="high"],
 :is(html, .vg-root)[data-contrast="high"] .vg-root {
-  --vg-bg: #ffffff;
-  --vg-surface: #ffffff;
-  --vg-surface-muted: #f1f5f9;
-  --vg-border: #000000;
-  --vg-ink: #000000;
-  --vg-muted: #0f172a;
-  --vg-primary: #000000;
-  --vg-primary-hover: #1e293b;
-  --vg-focus: #000000;
-
-  --atmos-bg-top: #ffffff;
-  --atmos-bg-mid: #ffffff;
   --atmos-bg-bottom: #ffffff;
   --atmos-card-bg: #ffffff;
   --atmos-card-soft-bg: #ffffff;
@@ -544,6 +494,28 @@
   border: 2px solid #000000 !important;
 }
 
+:is(html, .vg-root)[data-contrast="high"] [role="switch"][aria-checked="true"] .vg-switch-track {
+  background-color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] [role="switch"][aria-checked="true"] .vg-switch-thumb {
+  background-color: #ffffff !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] [role="switch"][aria-checked="false"] .vg-switch-track {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] [role="switch"][aria-checked="false"] .vg-switch-thumb {
+  background-color: #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-bar-fill {
+  background-color: #000000 !important;
+}
+
 :is(html, .vg-root)[data-contrast="high"] .vg-profile-card-active {
   background-color: #ffffff !important;
   border: 3px solid #000000 !important;
@@ -564,9 +536,15 @@
   backdrop-filter: none !important;
 }
 
+:is(html, .vg-root)[data-contrast="high"] select option {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
 :is(html, .vg-root)[data-contrast="high"] .atmos-input::placeholder,
 :is(html, .vg-root)[data-contrast="high"] .atmos-palette-input::placeholder {
   color: #0f172a !important;
+  opacity: 1 !important;
 }
 
 :is(html, .vg-root)[data-contrast="high"] .atmos-palette-item {
@@ -594,24 +572,62 @@
   border: 2px solid #000000 !important;
 }
 
+:is(html, .vg-root)[data-contrast="high"] .atmos-hc-solid,
+:is(html, .vg-root)[data-contrast="high"] .atmos-hc-solid * {
+  color: #000000 !important;
+}
+
 :is(html, .vg-root)[data-contrast="high"] .atmos-hc-alert {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 2px solid #000000 !important;
 }
 
+/* ============================================================================
+   Simple Senior Mode overrides (1.125rem readable scale + >=48px touch targets)
+   ============================================================================ */
+:is(html, .vg-root)[data-senior="true"] {
+  font-size: 1.125rem;
+}
+
 :is(html, .vg-root)[data-senior="true"] .atmos-card {
   padding: 1.75rem;
 }
 
+:is(html, .vg-root)[data-senior="true"] main :is(p, li, label, summary, input, select, textarea) {
+  font-size: max(1rem, 1em);
+  line-height: 1.55;
+}
+
 :is(html, .vg-root)[data-senior="true"] button,
-:is(html, .vg-root)[data-senior="true"] input,
+:is(html, .vg-root)[data-senior="true"] input:not([type="checkbox"]):not([type="radio"]),
 :is(html, .vg-root)[data-senior="true"] select,
+:is(html, .vg-root)[data-senior="true"] summary,
+:is(html, .vg-root)[data-senior="true"] .vg-checkbox-label,
+:is(html, .vg-root)[data-senior="true"] label:has(> input[type="checkbox"]),
 :is(html, .vg-root)[data-senior="true"] .atmos-pill,
 :is(html, .vg-root)[data-senior="true"] .atmos-pill-active,
 :is(html, .vg-root)[data-senior="true"] a.atmos-primary-btn,
 :is(html, .vg-root)[data-senior="true"] a.atmos-secondary-btn {
   min-height: 48px;
+}
+
+:is(html, .vg-root)[data-senior="true"] button,
+:is(html, .vg-root)[data-senior="true"] .atmos-pill,
+:is(html, .vg-root)[data-senior="true"] .atmos-pill-active {
+  min-width: 48px;
+}
+
+:is(html, .vg-root)[data-senior="true"] summary {
+  display: inline-flex;
+  align-items: center;
+}
+
+:is(html, .vg-root)[data-senior="true"] input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 
 :is(html, .vg-root)[data-senior="true"] .vg-senior-hide {

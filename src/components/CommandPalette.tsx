@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -17,7 +17,9 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import { APP_CONFIG } from "@/config/app.config";
 import type { AqiStandard } from "@/types/contracts";
+import { scrollToElementById } from "@/utils";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -48,26 +50,8 @@ interface PaletteCommandItem {
   onSelect: () => void;
 }
 
-const PALETTE_CITIES: readonly string[] = [
-  "New Delhi",
-  "Bengaluru",
-  "London",
-  "Los Angeles",
-  "Salt Lake City",
-  "Beijing",
-];
-
-function scrollToDashboardSection(sectionId: string): void {
-  if (typeof document === "undefined") return;
-  const target = document.getElementById(sectionId);
-  if (!target) return;
-  const prefersReduced =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({
-    behavior: prefersReduced ? "auto" : "smooth",
-    block: "start",
-  });
+interface CloseOptions {
+  restoreFocus?: boolean;
 }
 
 function CommandIcon({ kind }: { kind: PaletteCommandItem["icon"] }) {
@@ -99,7 +83,7 @@ function CommandIcon({ kind }: { kind: PaletteCommandItem["icon"] }) {
 }
 
 interface PaletteDialogBodyProps extends Omit<CommandPaletteProps, "open" | "onOpenChange"> {
-  onClose: () => void;
+  onClose: (options?: CloseOptions) => void;
 }
 
 function PaletteDialogBody({
@@ -120,7 +104,11 @@ function PaletteDialogBody({
   const [query, setQuery] = useState<string>("");
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const searchInputId = useId();
+  const listboxId = useId();
+  const optionIdPrefix = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -137,8 +125,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "air",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("aq-banner-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("aq-banner-section");
         },
       },
       {
@@ -150,8 +138,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "forecast",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("extended-forecast-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("extended-forecast-section");
         },
       },
       {
@@ -163,8 +151,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "sun",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("astronomy-health-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("astronomy-health-section");
         },
       },
       {
@@ -176,8 +164,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "users",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("family-profile-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("family-profile-section");
         },
       },
       {
@@ -189,8 +177,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "sparkles",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("smog-plan-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("smog-plan-section");
         },
       },
       {
@@ -202,8 +190,8 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "sliders",
         onSelect: () => {
-          onClose();
-          scrollToDashboardSection("impact-simulator-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("impact-simulator-section");
         },
       },
       {
@@ -215,17 +203,17 @@ function PaletteDialogBody({
         badge: "Section",
         icon: "chat",
         onSelect: () => {
-          onClose();
+          onClose({ restoreFocus: false });
           if (onOpenChat) {
             onOpenChat();
           } else {
-            scrollToDashboardSection("copilot-chat-section");
+            scrollToElementById("copilot-chat-section");
           }
         },
       },
     ];
 
-    const cities: PaletteCommandItem[] = PALETTE_CITIES.map((city) => {
+    const cities: PaletteCommandItem[] = APP_CONFIG.quickCities.map((city) => {
       const isActive = currentCity.trim().toLowerCase() === city.toLowerCase();
       return {
         id: `city-${city.toLowerCase().replace(/\s+/g, "-")}`,
@@ -276,8 +264,8 @@ function PaletteDialogBody({
         icon: "sparkles",
         onSelect: () => {
           if (!canGeneratePlan) return;
-          onClose();
-          scrollToDashboardSection("smog-plan-section");
+          onClose({ restoreFocus: false });
+          scrollToElementById("smog-plan-section");
           onGeneratePlan();
         },
       },
@@ -355,8 +343,35 @@ function PaletteDialogBody({
     filteredItems.length > 0
       ? Math.min(activeIndex, filteredItems.length - 1)
       : 0;
+  const activeItem = filteredItems[safeActiveIndex];
+  const activeOptionId = activeItem ? `${optionIdPrefix}-${activeItem.id}` : undefined;
+
+  useEffect(() => {
+    if (!activeItem) return;
+    optionRefs.current[activeItem.id]?.scrollIntoView({ block: "nearest" });
+  }, [activeItem]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab" && dialogRef.current) {
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+
     if (filteredItems.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -372,7 +387,7 @@ function PaletteDialogBody({
     } else if (event.key === "End") {
       event.preventDefault();
       setActiveIndex(filteredItems.length - 1);
-    } else if (event.key === "Enter") {
+    } else if (event.key === "Enter" && document.activeElement === inputRef.current) {
       const target = filteredItems[safeActiveIndex];
       if (target && !target.disabled) {
         event.preventDefault();
@@ -396,6 +411,7 @@ function PaletteDialogBody({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Quick command palette"
@@ -412,17 +428,23 @@ function PaletteDialogBody({
             ref={inputRef}
             id={searchInputId}
             type="search"
+            role="combobox"
+            aria-expanded={true}
+            aria-haspopup="listbox"
+            aria-controls={listboxId}
+            aria-autocomplete="list"
+            aria-activedescendant={activeOptionId}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
             placeholder="Jump to section, switch city, or toggle mode..."
-            className="atmos-palette-input atmos-ink w-full rounded-xl border-0 bg-transparent px-2 py-1 text-sm font-medium focus:outline-none"
+            className="atmos-palette-input atmos-ink w-full rounded-xl border-0 bg-transparent px-2 py-1 text-sm font-medium"
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onClose()}
             aria-label="Esc — Close command palette"
             className="atmos-pill px-2.5 py-1 text-xs"
           >
@@ -435,8 +457,8 @@ function PaletteDialogBody({
 
         {/* Filtered Command List */}
         <div
-          role="region"
-          tabIndex={0}
+          id={listboxId}
+          role="listbox"
           aria-label="Available quick commands"
           className="max-h-[60vh] overflow-y-auto p-3"
         >
@@ -451,9 +473,13 @@ function PaletteDialogBody({
                   (item) => item.group === groupName,
                 );
                 if (groupItems.length === 0) return null;
+                const groupLabelId = `${optionIdPrefix}-group-${groupName.toLowerCase()}`;
                 return (
-                  <div key={groupName}>
-                    <div className="atmos-muted px-2.5 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider">
+                  <div key={groupName} role="group" aria-labelledby={groupLabelId}>
+                    <div
+                      id={groupLabelId}
+                      className="atmos-muted px-2.5 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                    >
                       {groupName}
                     </div>
                     <div className="space-y-1.5">
@@ -462,10 +488,17 @@ function PaletteDialogBody({
                           (entry) => entry.id === item.id,
                         );
                         const isHighlighted = globalIndex === safeActiveIndex;
+                        const optionId = `${optionIdPrefix}-${item.id}`;
                         return (
                           <button
                             key={item.id}
+                            id={optionId}
+                            ref={(el) => {
+                              optionRefs.current[item.id] = el;
+                            }}
                             type="button"
+                            role="option"
+                            aria-selected={isHighlighted}
                             disabled={item.disabled}
                             data-highlighted={isHighlighted ? "true" : "false"}
                             onMouseEnter={() => setActiveIndex(globalIndex)}
@@ -509,7 +542,7 @@ function PaletteDialogBody({
 
         {/* Keyboard Navigation Legend */}
         <div className="atmos-divider atmos-muted flex flex-wrap items-center justify-between gap-2 border-t bg-white/[0.04] px-4 py-2 text-[11px] font-semibold">
-          <span>↑↓ navigate · Enter select · Esc close</span>
+          <span>↑↓ navigate · Enter select · Tab cycle · Esc close</span>
           <span className="font-mono">⌘K / Ctrl+K</span>
         </div>
       </div>
@@ -527,16 +560,31 @@ export function CommandPalette({
   ...rest
 }: CommandPaletteProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const suppressFocusRestoreRef = useRef<boolean>(false);
   const wasOpenRef = useRef<boolean>(false);
+
+  const handleClose = useCallback(
+    (options?: CloseOptions) => {
+      if (options?.restoreFocus === false) {
+        suppressFocusRestoreRef.current = true;
+      }
+      onOpenChange(false);
+    },
+    [onOpenChange],
+  );
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
+      suppressFocusRestoreRef.current = false;
       previousFocusRef.current =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
     } else if (!open && wasOpenRef.current) {
-      previousFocusRef.current?.focus();
+      if (!suppressFocusRestoreRef.current) {
+        previousFocusRef.current?.focus();
+      }
+      suppressFocusRestoreRef.current = false;
       previousFocusRef.current = null;
     }
     wasOpenRef.current = open;
@@ -549,19 +597,14 @@ export function CommandPalette({
         onOpenChange(!open);
       } else if (open && event.key === "Escape") {
         event.preventDefault();
-        onOpenChange(false);
+        handleClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onOpenChange]);
+  }, [handleClose, open, onOpenChange]);
 
   if (!open) return null;
 
-  return (
-    <PaletteDialogBody
-      {...rest}
-      onClose={() => onOpenChange(false)}
-    />
-  );
+  return <PaletteDialogBody {...rest} onClose={handleClose} />;
 }

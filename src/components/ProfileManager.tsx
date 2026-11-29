@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import {
   AlertCircle,
   Check,
   Edit3,
   Home,
   Plus,
+  RefreshCw,
   Trash2,
   UserPlus,
   Users,
@@ -35,6 +36,69 @@ import {
   profileToProfileInput,
 } from "@/utils";
 
+const MAX_HOUSEHOLD_MEMBERS = 20;
+
+interface MemberFormDraft {
+  id?: string;
+  name: string;
+  ageYearsStr: string;
+  sensitivity: MemberSensitivity;
+  outdoorHoursDailyStr: string;
+  notes?: string;
+}
+
+interface ProfileFormDraft {
+  city: string;
+  country: string;
+  latStr: string;
+  lonStr: string;
+  homeType: HomeType;
+  ventilationType: VentilationType;
+  hasHepaPurifier: boolean;
+  hasCorsiRosenthal: boolean;
+  stoveType: StoveType;
+  hasExhaustHood: boolean;
+  commuteMode: CommuteMode;
+  commuteKmDailyStr: string;
+  usesIncense: boolean;
+  usesCandles: boolean;
+  aqiStandard?: AqiStandard;
+  members: MemberFormDraft[];
+}
+
+interface ProfileValidationError {
+  field?: string;
+  message: string;
+}
+
+function toFormDraft(input: HouseholdProfileInput): ProfileFormDraft {
+  return {
+    city: input.city,
+    country: input.country,
+    latStr: String(input.lat),
+    lonStr: String(input.lon),
+    homeType: input.homeType,
+    ventilationType: input.ventilationType,
+    hasHepaPurifier: input.hasHepaPurifier,
+    hasCorsiRosenthal: input.hasCorsiRosenthal,
+    stoveType: input.stoveType,
+    hasExhaustHood: input.hasExhaustHood,
+    commuteMode: input.commuteMode,
+    commuteKmDailyStr: String(input.commuteKmDaily),
+    usesIncense: input.usesIncense,
+    usesCandles: input.usesCandles,
+    aqiStandard: input.aqiStandard,
+    members: input.members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      ageYearsStr: String(m.ageYears),
+      sensitivity: m.sensitivity,
+      outdoorHoursDailyStr: String(m.outdoorHoursDaily ?? 2),
+      notes: m.notes,
+    })),
+  };
+}
+
 interface ProfileManagerProps {
   profiles: HouseholdProfile[];
   activeProfileId: string | null;
@@ -42,6 +106,8 @@ interface ProfileManagerProps {
   standard: AqiStandard;
   isSaving: boolean;
   errorMessage: string | null;
+  loadError?: string | null;
+  onRetryLoad?: () => void;
   onSelectProfile: (profileId: string) => void;
   onCreateProfile: (input: HouseholdProfileInput) => Promise<boolean>;
   onUpdateProfile: (
@@ -58,30 +124,34 @@ export function ProfileManager({
   standard,
   isSaving,
   errorMessage,
+  loadError = null,
+  onRetryLoad,
   onSelectProfile,
   onCreateProfile,
   onUpdateProfile,
   onDeleteProfile,
 }: ProfileManagerProps) {
   const [editorMode, setEditorMode] = useState<"closed" | "create" | "edit">("closed");
-  const [draft, setDraft] = useState<HouseholdProfileInput>(() =>
-    buildBlankProfileDraft(currentReport, standard),
+  const [draft, setDraft] = useState<ProfileFormDraft>(() =>
+    toFormDraft(buildBlankProfileDraft(currentReport, standard)),
   );
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] =
+    useState<ProfileValidationError | null>(null);
+  const formErrorId = useId();
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
 
   const openCreateForm = () => {
     setValidationError(null);
-    setDraft(buildBlankProfileDraft(currentReport, standard));
+    setDraft(toFormDraft(buildBlankProfileDraft(currentReport, standard)));
     setEditorMode("create");
   };
 
   const openEditForm = () => {
     if (!activeProfile) return;
     setValidationError(null);
-    setDraft(profileToProfileInput(activeProfile));
+    setDraft(toFormDraft(profileToProfileInput(activeProfile)));
     setEditorMode("edit");
   };
 
@@ -91,13 +161,13 @@ export function ProfileManager({
       ...prev,
       city: currentReport.city,
       country: currentReport.country,
-      lat: currentReport.lat,
-      lon: currentReport.lon,
+      latStr: String(currentReport.lat),
+      lonStr: String(currentReport.lon),
       aqiStandard: standard,
     }));
   };
 
-  const updateMember = (index: number, patch: Partial<HouseholdMember>) => {
+  const updateMember = (index: number, patch: Partial<MemberFormDraft>) => {
     setDraft((prev) => ({
       ...prev,
       members: prev.members.map((member, idx) =>
@@ -107,18 +177,21 @@ export function ProfileManager({
   };
 
   const addMember = () => {
-    setDraft((prev) => ({
-      ...prev,
-      members: [
-        ...prev.members,
-        {
-          name: `Member ${prev.members.length + 1}`,
-          ageYears: 65,
-          sensitivity: "elderly",
-          outdoorHoursDaily: 1,
-        },
-      ],
-    }));
+    setDraft((prev) => {
+      if (prev.members.length >= MAX_HOUSEHOLD_MEMBERS) return prev;
+      return {
+        ...prev,
+        members: [
+          ...prev.members,
+          {
+            name: `Member ${prev.members.length + 1}`,
+            ageYearsStr: "65",
+            sensitivity: "elderly",
+            outdoorHoursDailyStr: "1",
+          },
+        ],
+      };
+    });
   };
 
   const removeMember = (index: number) => {
@@ -131,41 +204,127 @@ export function ProfileManager({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!draft.city.trim() || !draft.country.trim()) {
-      setValidationError("City and country are required.");
+    if (!draft.city.trim()) {
+      setValidationError({ field: "city", message: "City is required." });
       return;
     }
+    if (!draft.country.trim()) {
+      setValidationError({ field: "country", message: "Country is required." });
+      return;
+    }
+    const parsedLat = Number(draft.latStr);
     if (
-      !Number.isFinite(draft.lat) ||
-      draft.lat < -90 ||
-      draft.lat > 90 ||
-      !Number.isFinite(draft.lon) ||
-      draft.lon < -180 ||
-      draft.lon > 180
+      draft.latStr.trim() === "" ||
+      !Number.isFinite(parsedLat) ||
+      parsedLat < -90 ||
+      parsedLat > 90
     ) {
-      setValidationError("Latitude must be in [-90, 90] and longitude in [-180, 180].");
+      setValidationError({
+        field: "lat",
+        message: "Latitude must be a valid number in [-90, 90].",
+      });
       return;
     }
-    if (draft.members.some((m) => !m.name.trim())) {
-      setValidationError("Every family member must have a name.");
+    const parsedLon = Number(draft.lonStr);
+    if (
+      draft.lonStr.trim() === "" ||
+      !Number.isFinite(parsedLon) ||
+      parsedLon < -180 ||
+      parsedLon > 180
+    ) {
+      setValidationError({
+        field: "lon",
+        message: "Longitude must be a valid number in [-180, 180].",
+      });
       return;
     }
+    const parsedCommuteKm = Number(draft.commuteKmDailyStr);
+    if (
+      draft.commuteKmDailyStr.trim() === "" ||
+      !Number.isFinite(parsedCommuteKm) ||
+      parsedCommuteKm < 0 ||
+      parsedCommuteKm > 300
+    ) {
+      setValidationError({
+        field: "commuteKmDaily",
+        message: "Daily commute distance must be between 0 and 300 km.",
+      });
+      return;
+    }
+    if (draft.members.length < 1 || draft.members.length > MAX_HOUSEHOLD_MEMBERS) {
+      setValidationError({
+        field: "members",
+        message: `Household must include between 1 and ${MAX_HOUSEHOLD_MEMBERS} members.`,
+      });
+      return;
+    }
+
+    const parsedMembers: HouseholdMember[] = [];
+    for (let index = 0; index < draft.members.length; index++) {
+      const m = draft.members[index];
+      if (!m) continue;
+      if (!m.name.trim()) {
+        setValidationError({
+          field: `member-name-${index}`,
+          message: "Every family member must have a name.",
+        });
+        return;
+      }
+      const parsedAge = Number(m.ageYearsStr);
+      if (
+        m.ageYearsStr.trim() === "" ||
+        !Number.isFinite(parsedAge) ||
+        parsedAge < 0 ||
+        parsedAge > 120
+      ) {
+        setValidationError({
+          field: `member-age-${index}`,
+          message: `Age for ${m.name.trim()} must be between 0 and 120.`,
+        });
+        return;
+      }
+      const parsedOutdoor = Number(m.outdoorHoursDailyStr);
+      if (
+        m.outdoorHoursDailyStr.trim() === "" ||
+        !Number.isFinite(parsedOutdoor) ||
+        parsedOutdoor < 0 ||
+        parsedOutdoor > 24
+      ) {
+        setValidationError({
+          field: `member-outdoor-${index}`,
+          message: `Outdoor hours/day for ${m.name.trim()} must be between 0 and 24.`,
+        });
+        return;
+      }
+      parsedMembers.push({
+        id: m.id,
+        name: m.name.trim(),
+        ageYears: Math.round(parsedAge),
+        sensitivity: m.sensitivity,
+        outdoorHoursDaily: parsedOutdoor,
+        notes: m.notes,
+      });
+    }
+
     setValidationError(null);
 
     const normalized: HouseholdProfileInput = {
-      ...draft,
       city: draft.city.trim(),
       country: draft.country.trim(),
-      commuteKmDaily: Math.min(300, Math.max(0, Number.isFinite(draft.commuteKmDaily) ? draft.commuteKmDaily : 0)),
-      members: draft.members.map((m) => ({
-        ...m,
-        name: m.name.trim(),
-        ageYears: Math.min(120, Math.max(0, Math.round(Number.isFinite(m.ageYears) ? m.ageYears : 0))),
-        outdoorHoursDaily:
-          m.outdoorHoursDaily !== undefined
-            ? Math.min(24, Math.max(0, Number.isFinite(m.outdoorHoursDaily) ? m.outdoorHoursDaily : 0))
-            : undefined,
-      })),
+      lat: parsedLat,
+      lon: parsedLon,
+      homeType: draft.homeType,
+      ventilationType: draft.ventilationType,
+      hasHepaPurifier: draft.hasHepaPurifier,
+      hasCorsiRosenthal: draft.hasCorsiRosenthal,
+      stoveType: draft.stoveType,
+      hasExhaustHood: draft.hasExhaustHood,
+      commuteMode: draft.commuteMode,
+      commuteKmDaily: parsedCommuteKm,
+      usesIncense: draft.usesIncense,
+      usesCandles: draft.usesCandles,
+      aqiStandard: draft.aqiStandard,
+      members: parsedMembers,
     };
 
     let success = false;
@@ -179,6 +338,11 @@ export function ProfileManager({
       setEditorMode("closed");
     }
   };
+
+  const isFieldInvalid = (fieldKey: string) =>
+    validationError?.field === fieldKey;
+
+  const displayedBannerError = loadError ?? (editorMode === "closed" ? errorMessage : null);
 
   return (
     <section
@@ -218,6 +382,28 @@ export function ProfileManager({
           )}
         </div>
       </div>
+
+      {displayedBannerError && (
+        <div
+          role="alert"
+          className="atmos-hc-alert mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{displayedBannerError}</span>
+          </div>
+          {loadError && onRetryLoad && (
+            <button
+              type="button"
+              onClick={onRetryLoad}
+              className="atmos-secondary-btn px-3 py-1 text-xs"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Saved household switcher */}
       {profiles.length > 0 && (
@@ -339,6 +525,7 @@ export function ProfileManager({
       {/* Create / Edit Profile Form */}
       {editorMode !== "closed" && (
         <form
+          noValidate
           onSubmit={handleSubmit}
           aria-label={
             editorMode === "create"
@@ -376,11 +563,12 @@ export function ProfileManager({
 
           {(validationError || errorMessage) && (
             <div
+              id={formErrorId}
               role="alert"
               className="atmos-hc-alert mb-4 flex items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{validationError ?? errorMessage}</span>
+              <span>{validationError?.message ?? errorMessage}</span>
             </div>
           )}
 
@@ -397,7 +585,12 @@ export function ProfileManager({
                 type="text"
                 required
                 value={draft.city}
-                onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+                aria-invalid={isFieldInvalid("city")}
+                aria-describedby={isFieldInvalid("city") ? formErrorId : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, city: e.target.value });
+                  if (validationError?.field === "city") setValidationError(null);
+                }}
                 className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               />
             </div>
@@ -414,7 +607,12 @@ export function ProfileManager({
                 type="text"
                 required
                 value={draft.country}
-                onChange={(e) => setDraft({ ...draft, country: e.target.value })}
+                aria-invalid={isFieldInvalid("country")}
+                aria-describedby={isFieldInvalid("country") ? formErrorId : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, country: e.target.value });
+                  if (validationError?.field === "country") setValidationError(null);
+                }}
                 className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               />
             </div>
@@ -429,14 +627,17 @@ export function ProfileManager({
               <input
                 id="profile-lat"
                 type="number"
-                step="0.0001"
+                step="any"
                 min={-90}
                 max={90}
                 required
-                value={draft.lat}
-                onChange={(e) =>
-                  setDraft({ ...draft, lat: Number(e.target.value) || 0 })
-                }
+                value={draft.latStr}
+                aria-invalid={isFieldInvalid("lat")}
+                aria-describedby={isFieldInvalid("lat") ? formErrorId : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, latStr: e.target.value });
+                  if (validationError?.field === "lat") setValidationError(null);
+                }}
                 className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
@@ -451,14 +652,17 @@ export function ProfileManager({
               <input
                 id="profile-lon"
                 type="number"
-                step="0.0001"
+                step="any"
                 min={-180}
                 max={180}
                 required
-                value={draft.lon}
-                onChange={(e) =>
-                  setDraft({ ...draft, lon: Number(e.target.value) || 0 })
-                }
+                value={draft.lonStr}
+                aria-invalid={isFieldInvalid("lon")}
+                aria-describedby={isFieldInvalid("lon") ? formErrorId : undefined}
+                onChange={(e) => {
+                  setDraft({ ...draft, lonStr: e.target.value });
+                  if (validationError?.field === "lon") setValidationError(null);
+                }}
                 className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
@@ -479,7 +683,7 @@ export function ProfileManager({
                 className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(HOME_TYPE_LABELS) as HomeType[]).map((key) => (
-                  <option key={key} value={key} className="bg-slate-900 text-white">
+                  <option key={key} value={key}>
                     {HOME_TYPE_LABELS[key]}
                   </option>
                 ))}
@@ -506,7 +710,7 @@ export function ProfileManager({
               >
                 {(Object.keys(VENTILATION_TYPE_LABELS) as VentilationType[]).map(
                   (key) => (
-                    <option key={key} value={key} className="bg-slate-900 text-white">
+                    <option key={key} value={key}>
                       {VENTILATION_TYPE_LABELS[key]}
                     </option>
                   ),
@@ -530,7 +734,7 @@ export function ProfileManager({
                 className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(STOVE_TYPE_LABELS) as StoveType[]).map((key) => (
-                  <option key={key} value={key} className="bg-slate-900 text-white">
+                  <option key={key} value={key}>
                     {STOVE_TYPE_LABELS[key]}
                   </option>
                 ))}
@@ -556,7 +760,7 @@ export function ProfileManager({
                 className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(COMMUTE_MODE_LABELS) as CommuteMode[]).map((key) => (
-                  <option key={key} value={key} className="bg-slate-900 text-white">
+                  <option key={key} value={key}>
                     {COMMUTE_MODE_LABELS[key]}
                   </option>
                 ))}
@@ -575,13 +779,18 @@ export function ProfileManager({
                 type="number"
                 min={0}
                 max={300}
-                value={draft.commuteKmDaily}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    commuteKmDaily: Math.max(0, Number(e.target.value) || 0),
-                  })
+                step="any"
+                value={draft.commuteKmDailyStr}
+                aria-invalid={isFieldInvalid("commuteKmDaily")}
+                aria-describedby={
+                  isFieldInvalid("commuteKmDaily") ? formErrorId : undefined
                 }
+                onChange={(e) => {
+                  setDraft({ ...draft, commuteKmDailyStr: e.target.value });
+                  if (validationError?.field === "commuteKmDaily") {
+                    setValidationError(null);
+                  }
+                }}
                 className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
@@ -593,7 +802,7 @@ export function ProfileManager({
               Filtration, Exhaust &amp; Indoor Combustion Habits
             </legend>
             <div className="mt-1 flex flex-wrap gap-4 text-sm font-semibold">
-              <label className="atmos-ink inline-flex items-center gap-2">
+              <label className="vg-checkbox-label atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasHepaPurifier}
@@ -604,7 +813,7 @@ export function ProfileManager({
                 />
                 HEPA Air Purifier
               </label>
-              <label className="atmos-ink inline-flex items-center gap-2">
+              <label className="vg-checkbox-label atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasCorsiRosenthal}
@@ -615,7 +824,7 @@ export function ProfileManager({
                 />
                 Corsi-Rosenthal Box
               </label>
-              <label className="atmos-ink inline-flex items-center gap-2">
+              <label className="vg-checkbox-label atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasExhaustHood}
@@ -626,7 +835,7 @@ export function ProfileManager({
                 />
                 Kitchen Exhaust Hood
               </label>
-              <label className="atmos-ink inline-flex items-center gap-2">
+              <label className="vg-checkbox-label atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.usesIncense}
@@ -637,7 +846,7 @@ export function ProfileManager({
                 />
                 Uses Incense
               </label>
-              <label className="atmos-ink inline-flex items-center gap-2">
+              <label className="vg-checkbox-label atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.usesCandles}
@@ -655,12 +864,13 @@ export function ProfileManager({
           <div className="mt-4">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <h4 className="atmos-ink text-sm font-bold">
-                Household Members ({draft.members.length})
+                Household Members ({draft.members.length}/{MAX_HOUSEHOLD_MEMBERS})
               </h4>
               <button
                 type="button"
+                disabled={draft.members.length >= MAX_HOUSEHOLD_MEMBERS}
                 onClick={addMember}
-                className="atmos-secondary-btn px-3 py-1.5 text-xs"
+                className="atmos-secondary-btn px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Family Member
@@ -685,9 +895,18 @@ export function ProfileManager({
                       type="text"
                       required
                       value={member.name}
-                      onChange={(e) =>
-                        updateMember(index, { name: e.target.value })
+                      aria-invalid={isFieldInvalid(`member-name-${index}`)}
+                      aria-describedby={
+                        isFieldInvalid(`member-name-${index}`)
+                          ? formErrorId
+                          : undefined
                       }
+                      onChange={(e) => {
+                        updateMember(index, { name: e.target.value });
+                        if (validationError?.field === `member-name-${index}`) {
+                          setValidationError(null);
+                        }
+                      }}
                       className="atmos-input w-full rounded-xl px-2.5 py-1.5 text-sm"
                     />
                   </div>
@@ -704,12 +923,19 @@ export function ProfileManager({
                       min={0}
                       max={120}
                       required
-                      value={member.ageYears}
-                      onChange={(e) =>
-                        updateMember(index, {
-                          ageYears: Math.max(0, Number(e.target.value) || 0),
-                        })
+                      value={member.ageYearsStr}
+                      aria-invalid={isFieldInvalid(`member-age-${index}`)}
+                      aria-describedby={
+                        isFieldInvalid(`member-age-${index}`)
+                          ? formErrorId
+                          : undefined
                       }
+                      onChange={(e) => {
+                        updateMember(index, { ageYearsStr: e.target.value });
+                        if (validationError?.field === `member-age-${index}`) {
+                          setValidationError(null);
+                        }
+                      }}
                       className="atmos-input w-full rounded-xl px-2.5 py-1.5 font-mono text-sm"
                     />
                   </div>
@@ -732,7 +958,7 @@ export function ProfileManager({
                     >
                       {(Object.keys(SENSITIVITY_LABELS) as MemberSensitivity[]).map(
                         (key) => (
-                          <option key={key} value={key} className="bg-slate-900 text-white">
+                          <option key={key} value={key}>
                             {SENSITIVITY_LABELS[key]}
                           </option>
                         ),
@@ -752,15 +978,21 @@ export function ProfileManager({
                       min={0}
                       max={24}
                       step="0.5"
-                      value={member.outdoorHoursDaily ?? 2}
-                      onChange={(e) =>
-                        updateMember(index, {
-                          outdoorHoursDaily: Math.min(
-                            24,
-                            Math.max(0, Number(e.target.value) || 0),
-                          ),
-                        })
+                      value={member.outdoorHoursDailyStr}
+                      aria-invalid={isFieldInvalid(`member-outdoor-${index}`)}
+                      aria-describedby={
+                        isFieldInvalid(`member-outdoor-${index}`)
+                          ? formErrorId
+                          : undefined
                       }
+                      onChange={(e) => {
+                        updateMember(index, {
+                          outdoorHoursDailyStr: e.target.value,
+                        });
+                        if (validationError?.field === `member-outdoor-${index}`) {
+                          setValidationError(null);
+                        }
+                      }}
                       className="atmos-input w-full rounded-xl px-2.5 py-1.5 font-mono text-sm"
                     />
                   </div>

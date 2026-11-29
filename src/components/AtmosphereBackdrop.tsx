@@ -25,7 +25,7 @@ const TONE_PALETTES: Record<AtmosphereTone, TonePaletteConfig> = {
     bottomFadeGradient:
       "linear-gradient(180deg, rgba(46, 115, 142, 0) 0%, rgba(46, 115, 142, 0.34) 48%, #2E738E 78%, #1E5B75 100%)",
     scrimGradient:
-      "linear-gradient(90deg, rgba(12, 52, 98, 0.36) 0%, rgba(12, 52, 98, 0.12) 52%, rgba(12, 52, 98, 0) 100%)",
+      "linear-gradient(90deg, rgba(10, 42, 78, 0.52) 0%, rgba(10, 42, 78, 0.24) 55%, rgba(10, 42, 78, 0) 100%)",
     imageFilter: "none",
     imageOpacityClass: "opacity-100",
   },
@@ -100,6 +100,8 @@ export interface AtmosphereBackdropProps {
   fixed?: boolean;
   /** Disable decorative sky photography and render solid high-contrast surface instead. */
   highContrast?: boolean;
+  /** Render the backdrop photograph once ready; deferring avoids double-fetching during initial report load. */
+  showPhotography?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -108,16 +110,18 @@ function BackdropLayers({
   tone,
   heroHeightClass,
   highContrast,
+  showPhotography,
   contained,
 }: {
   tone: AtmosphereTone;
   heroHeightClass?: string;
   highContrast: boolean;
+  showPhotography: boolean;
   contained: boolean;
 }) {
   const palette = TONE_PALETTES[tone];
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = !highContrast && failedSrc !== palette.imageSrc;
+  const showImage = showPhotography && !highContrast && failedSrc !== palette.imageSrc;
 
   const bandClass = contained
     ? "absolute inset-0"
@@ -144,7 +148,7 @@ function BackdropLayers({
             fill
             sizes="100vw"
             loading="eager"
-            quality={85}
+            quality={75}
             onError={() => setFailedSrc(palette.imageSrc)}
             className={`object-cover object-[center_36%] transition-opacity duration-500 ${palette.imageOpacityClass}`}
             style={{ filter: palette.imageFilter }}
@@ -172,6 +176,7 @@ export function AtmosphereBackdrop({
   heroHeightClass,
   fixed,
   highContrast = false,
+  showPhotography = true,
   className = "",
   children,
 }: AtmosphereBackdropProps) {
@@ -191,6 +196,7 @@ export function AtmosphereBackdrop({
           tone={tone}
           heroHeightClass={heroHeightClass}
           highContrast={highContrast}
+          showPhotography={showPhotography}
           contained={false}
         />
       </div>
@@ -211,6 +217,7 @@ export function AtmosphereBackdrop({
             tone={tone}
             heroHeightClass={heroHeightClass}
             highContrast={highContrast}
+            showPhotography={showPhotography}
             contained={false}
           />
         </div>
@@ -232,6 +239,7 @@ export function AtmosphereBackdrop({
           tone={tone}
           heroHeightClass={heroHeightClass}
           highContrast={highContrast}
+          showPhotography={showPhotography}
           contained
         />
       </div>

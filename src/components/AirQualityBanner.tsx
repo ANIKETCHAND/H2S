@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -35,6 +35,8 @@ import { WeatherTelemetryCard } from "@/components/WeatherTelemetryCard";
 interface AirQualityBannerProps {
   report: AirQualityReport | null;
   isLoading: boolean;
+  errorMessage?: string | null;
+  onRetry?: () => void;
   seniorMode: boolean;
   highContrast?: boolean;
 }
@@ -87,18 +89,46 @@ function resolveLuminousAccent(
 export function AirQualityBanner({
   report,
   isLoading,
+  errorMessage = null,
+  onRetry,
   seniorMode,
   highContrast = false,
 }: AirQualityBannerProps) {
   const [aqTab, setAqTab] = useState<"pollutants" | "scale">("pollutants");
   const [expandedPollutant, setExpandedPollutant] = useState<string | null>(null);
+  const aqTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleAqTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    const tabs: Array<"pollutants" | "scale"> = ["pollutants", "scale"];
+    let nextIndex = index;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    if (nextTab) {
+      setAqTab(nextTab);
+      aqTabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   if (!report && isLoading) {
     return (
       <section
         id="aq-banner-section"
         aria-labelledby="aq-banner-heading"
-        className="atmos-card p-6"
+        className="atmos-card scroll-mt-16 p-6"
       >
         <h2 id="aq-banner-heading" className="atmos-ink text-lg font-extrabold">
           Live Smog &amp; Winter Inversion Command
@@ -111,7 +141,29 @@ export function AirQualityBanner({
   }
 
   if (!report) {
-    return null;
+    return (
+      <section
+        id="aq-banner-section"
+        aria-labelledby="aq-banner-heading"
+        className="atmos-card scroll-mt-16 p-6"
+      >
+        <h2 id="aq-banner-heading" className="atmos-ink text-lg font-extrabold">
+          Live Smog &amp; Winter Inversion Command
+        </h2>
+        <p className="atmos-muted mt-2 text-sm font-medium">
+          {errorMessage ?? "Air quality telemetry is temporarily unavailable."}
+        </p>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="atmos-primary-btn mt-4 px-4 py-2 text-xs sm:text-sm"
+          >
+            Retry Air Quality Telemetry
+          </button>
+        )}
+      </section>
+    );
   }
 
   const aqiMeta = getAqiVisualMeta(report.aqi, report.standard, report.category);
@@ -154,7 +206,7 @@ export function AirQualityBanner({
     <section
       id="aq-banner-section"
       aria-labelledby="aq-banner-heading"
-      className="space-y-6"
+      className="scroll-mt-16 space-y-6"
     >
       {/* Hero Atmospheric Display Card */}
       <div className="atmos-card p-5 sm:p-7">
@@ -270,9 +322,13 @@ export function AirQualityBanner({
                 Current air quality is {report.aqi} ({aqiMeta.label}) under{" "}
                 {aqiMeta.standardLabel}.
               </p>
-              <details className="text-xs">
+              <details className="group text-xs">
                 <summary className="vg-muted-text atmos-muted inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline">
-                  Health Advisory
+                  <span>Health Advisory</span>
+                  <ChevronDown
+                    className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
                 </summary>
                 <p className="vg-muted-text atmos-muted mt-1 leading-relaxed sm:text-sm">
                   {report.healthAdvisory}
@@ -421,9 +477,13 @@ export function AirQualityBanner({
                 ? `${Math.round(report.hourlyForecast[0].boundaryLayerHeightM)} m`
                 : "Est."}
             </p>
-            <details className="mt-1 text-xs">
+            <details className="group mt-1 text-xs">
               <summary className="vg-muted-text atmos-muted inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline">
-                Details
+                <span>Details</span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
               </summary>
               <p className="atmos-ink mt-1 leading-relaxed">
                 {report.inversionReason}
@@ -466,25 +526,35 @@ export function AirQualityBanner({
               className="atmos-pill-track max-w-full flex-wrap"
             >
               <button
+                ref={(el) => {
+                  aqTabRefs.current[0] = el;
+                }}
                 id="aq-tab-pollutants"
                 type="button"
                 role="tab"
                 aria-selected={aqTab === "pollutants"}
                 aria-controls="aq-panel-pollutants"
+                tabIndex={aqTab === "pollutants" ? 0 : -1}
                 data-active={aqTab === "pollutants" ? "true" : "false"}
                 onClick={() => setAqTab("pollutants")}
+                onKeyDown={(e) => handleAqTabKeyDown(e, 0)}
                 className="atmos-pill"
               >
                 Current Pollutants
               </button>
               <button
+                ref={(el) => {
+                  aqTabRefs.current[1] = el;
+                }}
                 id="aq-tab-scale"
                 type="button"
                 role="tab"
                 aria-selected={aqTab === "scale"}
                 aria-controls="aq-panel-scale"
+                tabIndex={aqTab === "scale" ? 0 : -1}
                 data-active={aqTab === "scale" ? "true" : "false"}
                 onClick={() => setAqTab("scale")}
+                onKeyDown={(e) => handleAqTabKeyDown(e, 1)}
                 className="atmos-pill"
               >
                 Air Quality Scale
@@ -573,6 +643,7 @@ export function AirQualityBanner({
                         <button
                           type="button"
                           aria-expanded={isGuideOpen}
+                          aria-controls={`pollutant-guide-${item.key}`}
                           onClick={() =>
                             setExpandedPollutant((prev) =>
                               prev === item.key ? null : item.key,
@@ -590,7 +661,10 @@ export function AirQualityBanner({
                       </div>
 
                       {isGuideOpen && (
-                        <p className="vg-muted-text atmos-muted atmos-divider mt-2 border-t pt-2 text-xs font-medium leading-snug">
+                        <p
+                          id={`pollutant-guide-${item.key}`}
+                          className="vg-muted-text atmos-muted atmos-divider mt-2 border-t pt-2 text-xs font-medium leading-snug"
+                        >
                           <strong className="atmos-ink">{item.fullName}:</strong>{" "}
                           {item.guide}
                         </p>

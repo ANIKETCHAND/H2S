@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowRight,
   Contrast,
   Eye,
-  LogIn,
-  LogOut,
   MapPin,
+  RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
@@ -22,6 +22,7 @@ import {
   WHO_PM25_24H_GUIDELINE,
   formatNumber,
   getAqiVisualMeta,
+  getErrorMessage,
   getInversionMeta,
 } from "@/utils";
 import {
@@ -34,12 +35,13 @@ import {
   type AtmosphereTone,
 } from "@/components/AtmosphereBackdrop";
 import { AuthModal } from "@/components/AuthOnboardingPanel";
+import { AuthSessionControls } from "@/components/AuthSessionControls";
 import { BrandMark } from "@/components/BrandMark";
 import { useAccessibilityPreferences } from "@/components/useAccessibilityPreferences";
 
 /**
  * Pure single-screen One UI sunlit coastal landing page displaying live hero
- * atmospheric telemetry, guest workspace entry, and modal Google / Demo sign-in.
+ * atmospheric telemetry, guest workspace entry, and Demo Family modal sign-in.
  */
 export function LandingExperience() {
   const router = useRouter();
@@ -49,6 +51,26 @@ export function LandingExperience() {
   const [session, setSession] = useState<SessionStatusResponse | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [report, setReport] = useState<AirQualityReport | null>(null);
+  const [telemetryError, setTelemetryError] = useState<string | null>(null);
+  const [isLoadingTelemetry, setIsLoadingTelemetry] = useState<boolean>(true);
+
+  const loadLandingReport = useCallback(async () => {
+    setIsLoadingTelemetry(true);
+    setTelemetryError(null);
+    try {
+      const nextReport = await fetchAirQuality({
+        city: APP_CONFIG.defaultCity,
+        standard: APP_CONFIG.defaultStandard,
+      });
+      setReport(nextReport);
+    } catch (err) {
+      setTelemetryError(
+        getErrorMessage(err, "Live atmospheric telemetry is temporarily unavailable."),
+      );
+    } finally {
+      setIsLoadingTelemetry(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -71,10 +93,23 @@ export function LandingExperience() {
       standard: APP_CONFIG.defaultStandard,
     })
       .then((nextReport) => {
-        if (active) setReport(nextReport);
+        if (active) {
+          setReport(nextReport);
+          setTelemetryError(null);
+        }
       })
-      .catch(() => {
-        // Silently retain connecting telemetry placeholder if upstream fetch is unavailable
+      .catch((err) => {
+        if (active) {
+          setTelemetryError(
+            getErrorMessage(
+              err,
+              "Live atmospheric telemetry is temporarily unavailable.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingTelemetry(false);
       });
 
     return () => {
@@ -102,7 +137,7 @@ export function LandingExperience() {
     }
   };
 
-  // Preserve the user-requested sunlit coastal landscape aesthetic on the landing hero
+  // Preserve the sunlit coastal landscape aesthetic on the landing hero
   const tone: AtmosphereTone = "sunny";
   const aqiMeta = report
     ? getAqiVisualMeta(report.aqi, report.standard, report.category)
@@ -140,13 +175,13 @@ export function LandingExperience() {
           highContrast
             ? undefined
             : {
-                backgroundColor: "rgba(16, 62, 114, 0.56)",
-                borderColor: "rgba(255, 255, 255, 0.22)",
+                backgroundColor: "rgba(12, 48, 92, 0.76)",
+                borderColor: "rgba(255, 255, 255, 0.24)",
               }
         }
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
             <div className="atmos-hc-solid atmos-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
               <BrandMark size={20} />
             </div>
@@ -155,40 +190,20 @@ export function LandingExperience() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:justify-end sm:gap-2">
             <Link
               href="/dashboard"
-              className="atmos-primary-btn px-3.5 py-1.5 text-xs sm:text-sm"
+              className="atmos-primary-btn px-3 py-1.5 text-xs sm:px-3.5 sm:text-sm"
             >
               Live Workspace
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
 
-            {session?.authenticated && session.user ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="vg-badge atmos-hc-solid inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-white">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {session.user.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  className="atmos-pill"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="atmos-pill"
-              >
-                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign In
-              </button>
-            )}
+            <AuthSessionControls
+              session={session}
+              onOpenSignIn={() => setAuthModalOpen(true)}
+              onSignOut={() => void handleSignOut()}
+            />
 
             <button
               type="button"
@@ -232,17 +247,17 @@ export function LandingExperience() {
                 highContrast
                   ? undefined
                   : {
-                      textShadow: "0 2px 16px rgba(8, 36, 72, 0.36)",
+                      textShadow: "0 2px 16px rgba(6, 28, 58, 0.52)",
                     }
               }
             >
               {!highContrast && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-x-6 -inset-y-5 z-0 rounded-full"
+                  className="pointer-events-none absolute -inset-x-6 -inset-y-5 z-0 rounded-3xl"
                   style={{
                     background:
-                      "radial-gradient(closest-side, rgba(14, 58, 108, 0.32) 0%, rgba(14, 58, 108, 0.14) 60%, transparent 100%)",
+                      "radial-gradient(closest-side, rgba(8, 34, 68, 0.58) 0%, rgba(8, 34, 68, 0.36) 62%, transparent 100%)",
                   }}
                 />
               )}
@@ -279,26 +294,42 @@ export function LandingExperience() {
                 </div>
 
                 <div className="mt-3 space-y-1.5">
-                  <p className="atmos-ink text-sm font-semibold sm:text-base">
-                    {report ? (
-                      <>
-                        {report.weather.conditionText} · PM2.5{" "}
-                        <span className="font-mono font-bold">
-                          {formatNumber(report.pollutants.pm25, 1)} µg/m³
-                        </span>{" "}
-                        <span className="atmos-muted">
-                          (
-                          {formatNumber(
-                            report.pollutants.pm25 / WHO_PM25_24H_GUIDELINE,
-                            1,
-                          )}
-                          x WHO 24h limit)
-                        </span>
-                      </>
-                    ) : (
-                      <span aria-live="polite">Loading live telemetry...</span>
-                    )}
-                  </p>
+                  {report ? (
+                    <p className="atmos-ink text-sm font-semibold sm:text-base">
+                      {report.weather.conditionText} · PM2.5{" "}
+                      <span className="font-mono font-bold">
+                        {formatNumber(report.pollutants.pm25, 1)} µg/m³
+                      </span>{" "}
+                      <span className="atmos-muted">
+                        (
+                        {formatNumber(
+                          report.pollutants.pm25 / WHO_PM25_24H_GUIDELINE,
+                          1,
+                        )}
+                        x WHO 24h limit)
+                      </span>
+                    </p>
+                  ) : telemetryError && !isLoadingTelemetry ? (
+                    <div
+                      role="alert"
+                      className="atmos-hc-alert inline-flex flex-wrap items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2 text-xs font-semibold text-white sm:text-sm"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{telemetryError}</span>
+                      <button
+                        type="button"
+                        onClick={() => void loadLandingReport()}
+                        className="atmos-secondary-btn px-2.5 py-1 text-xs"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="atmos-ink text-sm font-semibold sm:text-base" aria-live="polite">
+                      Loading live telemetry...
+                    </p>
+                  )}
 
                   {report && (
                     <p className="atmos-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold sm:text-sm">

@@ -179,8 +179,6 @@ export async function fetchOpenMeteoTelemetry(
     "mugwort_pollen",
     "olive_pollen",
     "ragweed_pollen",
-    "us_aqi",
-    "european_aqi",
   ].join(",");
 
   const aqUrl = `${urls.openMeteoAirQuality}?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hourlyVariables}&timezone=auto&forecast_days=${airQuality.forecastDays}`;
@@ -274,5 +272,6 @@ export async function fetchOpenMeteoTelemetry(
     minuteCast: weatherBundle.minuteCast,
     astronomy: weatherBundle.astronomy,
     pollen,
+    pressureDelta3hHpa: weatherBundle.pressureDelta3hHpa,
   };
 }

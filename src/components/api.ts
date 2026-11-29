@@ -61,7 +61,24 @@ async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
     throw new ApiClientError(message, response.status);
   }
 
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiClientError("Unexpected non-JSON response from server.", response.status);
+  }
+}
+
+export interface HealthStatusResponse {
+  ok: boolean;
+  database: boolean;
+  aiConfigured: boolean;
+  timestampIso: string;
+}
+
+export async function fetchHealthStatus(): Promise<HealthStatusResponse> {
+  return requestJson<HealthStatusResponse>("/api/health", {
+    cache: "no-store",
+  });
 }
 
 export async function fetchAirQuality(params: {

@@ -68,4 +68,5 @@ export interface WeatherTelemetryBundle {
   minuteCast?: MinuteCastStep[];
   astronomy?: AstronomyMetrics;
   utcOffsetSeconds?: number;
+  pressureDelta3hHpa?: number;
 }

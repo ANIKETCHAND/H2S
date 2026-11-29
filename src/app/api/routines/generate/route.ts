@@ -8,18 +8,19 @@ import {
 import { NotFoundError, ValidationError } from "@/errors";
 import { generateAndSaveSmogPlan } from "@/lib/services/plan-service";
 import { createApiHandler, jsonOk, parseJsonBody } from "@/server/http";
-import { planGenerationRateLimiter } from "@/server/security";
+import { lookupRateLimiter, planGenerationRateLimiter } from "@/server/security";
 import { GenerateRoutineRequestSchema } from "@/types/contracts";
 
 export const GET = createApiHandler<NextRequest>(
   {
     routeName: "api-routines-get",
     fallbackErrorMessage: "Failed to load routine plan and chat history.",
+    rateLimiter: lookupRateLimiter,
   },
   async (request) => {
     const profileId = request.nextUrl.searchParams.get("profileId")?.trim() ?? "";
-    if (!profileId) {
-      throw new ValidationError("Query parameter 'profileId' is required.");
+    if (!profileId || profileId.length > 128) {
+      throw new ValidationError("Query parameter 'profileId' must be 1–128 characters.");
     }
 
     const profile = await getProfileById(profileId);

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AI_MODEL_CONFIG, getServerConfig } from "@/config/server.config";
 import { logger } from "@/server/logging/logger";
 import {
+  escapeXmlDelimiters,
   redactSecrets,
   sanitizeUserPromptInput,
   stripControlChars,
@@ -158,8 +159,12 @@ function sanitizePlanOutput(output: GeminiPlanOutput): GeminiPlanOutput {
   };
 }
 
+function normalizeDigestField(value: string): string {
+  return escapeXmlDelimiters(stripControlChars(value).normalize("NFKC")).trim();
+}
+
 /**
- * Builds a concise, control-char-sanitized grounding digest for Gemini prompt telemetry and context.
+ * Builds a concise, control-char-sanitized, NFKC-normalized grounding digest for Gemini prompt telemetry and context.
  */
 export function buildContextDigest(
   profile: HouseholdProfile,
@@ -167,19 +172,19 @@ export function buildContextDigest(
   directImpact?: DirectImpactBreakdown
 ): string {
   const memberSummary = profile.members
-    .map((m) => `${stripControlChars(m.name)}(${m.ageYears}y,${m.sensitivity})`)
+    .map((m) => `${normalizeDigestField(m.name)}(${m.ageYears}y,${m.sensitivity})`)
     .join(", ");
 
-  const safeCity = stripControlChars(airQuality.city);
-  const safeCountry = stripControlChars(airQuality.country);
-  const safeCondition = stripControlChars(airQuality.weather.conditionText);
+  const safeCity = normalizeDigestField(airQuality.city);
+  const safeCountry = normalizeDigestField(airQuality.country);
+  const safeCondition = normalizeDigestField(airQuality.weather.conditionText);
 
   const parts = [
     `City: ${safeCity}, ${safeCountry} [${airQuality.source}]`,
     `AQI: ${airQuality.aqi} (${airQuality.standard}: ${airQuality.category}) | US EPA=${airQuality.usEpaAqi}, CPCB=${airQuality.indiaCpcbAqi}`,
     `Pollutants: PM2.5=${airQuality.pollutants.pm25.toFixed(1)} ug/m3, PM10=${airQuality.pollutants.pm10.toFixed(1)}, NO2=${airQuality.pollutants.no2.toFixed(1)}, O3=${airQuality.pollutants.o3.toFixed(1)}`,
     `Weather: Temp=${airQuality.weather.temperatureC.toFixed(1)}C (feels ${airQuality.weather.feelsLikeC.toFixed(1)}C), Humidity=${Math.round(airQuality.weather.humidityPct)}%, Wind=${airQuality.weather.windSpeedKmh.toFixed(1)} km/h ${airQuality.weather.windCompass}, Condition=${safeCondition} [${airQuality.weather.weatherSource}]`,
-    `Inversion: ${airQuality.inversionRisk.toUpperCase()} | Best Window: ${airQuality.bestVentilationWindow}`,
+    `Inversion: ${airQuality.inversionRisk.toUpperCase()} | Best Window: ${normalizeDigestField(airQuality.bestVentilationWindow)}`,
     `Household: ${profile.homeType}, ${profile.ventilationType}, HEPA=${profile.hasHepaPurifier}, CRBox=${profile.hasCorsiRosenthal}, Stove=${profile.stoveType}(hood=${profile.hasExhaustHood}), Commute=${profile.commuteMode} ${profile.commuteKmDaily}km/d, Incense=${profile.usesIncense}, Candles=${profile.usesCandles}`,
     `Members: ${memberSummary}`,
   ];
@@ -192,7 +197,7 @@ export function buildContextDigest(
     comfortMetrics.push(`DewPoint=${airQuality.weather.dewPointC.toFixed(1)}C`);
   }
   if (typeof airQuality.weather.pressureTendency === "string") {
-    comfortMetrics.push(`Pressure=${stripControlChars(airQuality.weather.pressureTendency)}`);
+    comfortMetrics.push(`Pressure=${normalizeDigestField(airQuality.weather.pressureTendency)}`);
   }
   if (typeof airQuality.weather.visibilityKm === "number") {
     comfortMetrics.push(`Visibility=${airQuality.weather.visibilityKm.toFixed(1)}km`);
@@ -204,7 +209,7 @@ export function buildContextDigest(
   if (Array.isArray(airQuality.allergyHealth) && airQuality.allergyHealth.length > 0) {
     const highlights = airQuality.allergyHealth
       .filter((card) => card.key === "asthma" || card.key === "dust_dander")
-      .map((card) => `${stripControlChars(card.label)}=${stripControlChars(card.tier)}`);
+      .map((card) => `${normalizeDigestField(card.label)}=${normalizeDigestField(card.tier)}`);
     if (highlights.length > 0) {
       parts.push(`HealthOutlook: ${highlights.join(", ")}`);
     }
@@ -251,6 +256,8 @@ export interface PlanGenerationInput {
   genAiClient?: GenAiGenerateContentClient;
 }
 
+const MIN_MODEL_ATTEMPT_MS = 50;
+
 async function generateStructuredWithCascade<T>(params: {
   client: GenAiGenerateContentClient;
   primaryModel: string;
@@ -258,11 +265,11 @@ async function generateStructuredWithCascade<T>(params: {
   systemInstruction: string;
   temperature: number;
   schema: z.ZodType<T>;
-  perAttemptTimeoutMs: number;
+  totalBudgetMs: number;
 }): Promise<{ data: T; modelUsed: string } | null> {
   const candidates = resolveModelCandidates(params.primaryModel);
   const responseJsonSchema = toGeminiJsonSchema(params.schema);
-  const deadline = Date.now() + params.perAttemptTimeoutMs;
+  const deadline = Date.now() + params.totalBudgetMs;
   let lastError: unknown = null;
 
   for (let i = 0; i < candidates.length; i += 1) {
@@ -270,10 +277,15 @@ async function generateStructuredWithCascade<T>(params: {
     if (!model) continue;
 
     const remainingMs = deadline - Date.now();
-    if (remainingMs < 50 && lastError !== null) {
+    if (remainingMs < MIN_MODEL_ATTEMPT_MS && lastError !== null) {
       break;
     }
-    const attemptTimeoutMs = Math.max(50, remainingMs);
+
+    // Split remaining timeout budget across remaining candidate models so a primary-model
+    // timeout leaves enough budget to fail over to fallback models.
+    const remainingModels = Math.max(1, candidates.length - i);
+    const slicedTimeoutMs = Math.floor(remainingMs / remainingModels);
+    const attemptTimeoutMs = Math.max(MIN_MODEL_ATTEMPT_MS, slicedTimeoutMs);
 
     try {
       const response = await params.client.models.generateContent({
@@ -300,7 +312,7 @@ async function generateStructuredWithCascade<T>(params: {
       lastError = error;
       const hasMoreModels = i < candidates.length - 1;
       const budgetRemaining = deadline - Date.now();
-      if (hasMoreModels && budgetRemaining >= 50 && isRetryableModelError(error)) {
+      if (hasMoreModels && budgetRemaining >= MIN_MODEL_ATTEMPT_MS && isRetryableModelError(error)) {
         continue;
       }
       throw error;
@@ -374,10 +386,10 @@ export async function generatePlanWithGemini(
     const userPrompt = [
       "Generate a personalized Urban Smog Action Plan JSON for this household.",
       `GROUNDED_CONTEXT: ${contextDigest}`,
-      `INVERSION_REASON: ${input.airQuality.inversionReason}`,
-      `HEALTH_ADVISORY: ${input.airQuality.healthAdvisory}`,
+      `INVERSION_REASON: ${normalizeDigestField(input.airQuality.inversionReason)}`,
+      `HEALTH_ADVISORY: ${normalizeDigestField(input.airQuality.healthAdvisory)}`,
       `HOURLY_NEXT_12H: ${hourlyDigest}`,
-      `DETERMINISTIC_BASELINE_SUMMARY: ${input.baselinePlan.summary}`,
+      `DETERMINISTIC_BASELINE_SUMMARY: ${normalizeDigestField(input.baselinePlan.summary)}`,
     ].join("\n\n");
 
     const generated = await generateStructuredWithCascade({
@@ -387,7 +399,7 @@ export async function generatePlanWithGemini(
       systemInstruction: PLAN_SYSTEM_INSTRUCTION,
       temperature: ai.planTemperature,
       schema: GeminiPlanOutputSchema,
-      perAttemptTimeoutMs: ai.planTimeoutMs,
+      totalBudgetMs: ai.planTimeoutMs,
     });
 
     if (!generated) {
@@ -489,16 +501,26 @@ export async function generateChatReplyWithGemini(
 
     const recentHistory = input.history
       .slice(-ai.maxChatHistoryTurns)
-      .map(
-        (msg) =>
-          `${msg.role.toUpperCase()}: ${msg.content.slice(0, ai.maxHistoryMessageChars)}`
-      )
+      .map((msg) => {
+        const sanitizedTurn = sanitizeUserPromptInput(
+          msg.content,
+          ai.maxHistoryMessageChars
+        );
+        const safeText = sanitizedTurn.flaggedInjectionAttempt
+          ? "[omitted suspicious turn]"
+          : escapeXmlDelimiters(sanitizedTurn.cleaned);
+        return `${msg.role.toUpperCase()}: ${safeText}`;
+      })
       .join("\n");
+
+    const safeBaselineAnswer = normalizeDigestField(input.deterministicFallback.answer);
 
     const contents = [
       `GROUNDED_CONTEXT: ${contextDigest}`,
-      `SCIENTIFIC_BASELINE_REFERENCE: ${input.deterministicFallback.answer}`,
-      recentHistory ? `RECENT_CONVERSATION:\n${recentHistory}` : "",
+      `SCIENTIFIC_BASELINE_REFERENCE: ${safeBaselineAnswer}`,
+      recentHistory
+        ? `RECENT_CONVERSATION:\n<recent_conversation>\n${recentHistory}\n</recent_conversation>`
+        : "",
       `USER_QUESTION:\n${delimited.wrapped}`,
     ]
       .filter(Boolean)
@@ -511,7 +533,7 @@ export async function generateChatReplyWithGemini(
       systemInstruction: CHAT_SYSTEM_INSTRUCTION,
       temperature: ai.chatTemperature,
       schema: GeminiChatOutputSchema,
-      perAttemptTimeoutMs: ai.chatTimeoutMs,
+      totalBudgetMs: ai.chatTimeoutMs,
     });
 
     if (!generated) {
