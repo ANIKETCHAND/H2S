@@ -47,7 +47,7 @@ function airQualityCityMatches(url: string, expectedCityLower: string): boolean 
 }
 
 test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () => {
-  test("0. landing page (/): quick-check widget, exposure teaser slider, solution tabs, Google/Demo sign-in persistence, sign out, and WCAG 2.1 AA audit", async ({
+  test("0. landing page (/): pure coastal atmospheric hero, removed below-the-fold sections, Google/Demo modal sign-in persistence, sign out, and WCAG 2.1 AA audit", async ({
     page,
     request,
   }) => {
@@ -67,76 +67,14 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
+    await expect(page.getByText(/WHO 24h limit/i).first()).toBeVisible();
 
-    // Interactive Landing City Quick-Check widget
-    const quickCheckSection = page.locator("#quick-check");
-    await expect(quickCheckSection.getByText(/Live AQI/i)).toBeVisible();
-
-    const londonQuickReq = page.waitForResponse((res) =>
-      airQualityCityMatches(res.url(), "london"),
-    );
-    await quickCheckSection.getByRole("button", { name: "London" }).click();
-    expect((await londonQuickReq).ok()).toBe(true);
-    await expect(quickCheckSection.getByText(/Live AQI · London/i)).toBeVisible();
-    await expect(
-      quickCheckSection.getByRole("link", { name: /Open London in Workspace/i }),
-    ).toBeVisible();
-
-    // Switch landing quick-check standard between US EPA 2024 and India CPCB NAQI
-    const indiaQuickReq = page.waitForResponse(
-      (res) =>
-        res.url().includes("/api/air-quality") &&
-        res.url().includes("standard=INDIA_CPCB"),
-    );
-    await quickCheckSection
-      .getByRole("button", { name: "India CPCB NAQI" })
-      .click();
-    expect((await indiaQuickReq).ok()).toBe(true);
-
-    // Search custom city in landing quick-check
-    const quickInput = quickCheckSection.getByLabel(
-      "Search city for quick air quality preview",
-    );
-    await quickInput.fill("Salt Lake City");
-    const slcQuickReq = page.waitForResponse((res) =>
-      airQualityCityMatches(res.url(), "salt lake city"),
-    );
-    await quickCheckSection.getByRole("button", { name: /Check City/i }).click();
-    expect((await slcQuickReq).ok()).toBe(true);
-    await expect(
-      quickCheckSection.getByText(/Live AQI · Salt Lake City/i),
-    ).toBeVisible();
-
-    // Interactive Exposure Teaser Slider & Protection Stack Radio Group
-    const teaserSection = page.locator("#exposure-teaser");
-    const pm25Slider = teaserSection.getByLabel("Ambient Outdoor PM2.5");
-    await pm25Slider.fill("220");
-    await expect(teaserSection.getByText("220 µg/m³").first()).toBeVisible();
-
-    const beforeDoseText = await teaserSection
-      .getByText("PM2.5 Dose Avoided")
-      .locator("..")
-      .innerText();
-    await teaserSection.getByRole("radio", { name: "HEPA + N95/KN95" }).click();
-    await expect(
-      teaserSection.getByRole("radio", { name: "HEPA + N95/KN95" }),
-    ).toHaveAttribute("aria-checked", "true");
-    await expect
-      .poll(async () =>
-        teaserSection.getByText("PM2.5 Dose Avoided").locator("..").innerText(),
-      )
-      .not.toBe(beforeDoseText);
-
-    // 3-Step Interactive Solution Showcase Tabs
-    const showcaseSection = page.locator("#solution-showcase");
-    await showcaseSection.getByRole("tab", { name: /STEP 02/i }).click();
-    await expect(showcaseSection.getByRole("tabpanel")).toContainText(
-      /Gemini Structured JSON/i,
-    );
-    await showcaseSection.getByRole("tab", { name: /STEP 03/i }).click();
-    await expect(showcaseSection.getByRole("tabpanel")).toContainText(
-      /EPA Exposure Factors Handbook/i,
-    );
+    // Below-the-fold sections remain removed so landing stays a clean hero page
+    await expect(page.locator("#bento-features-heading")).toHaveCount(0);
+    await expect(page.locator("#quick-check")).toHaveCount(0);
+    await expect(page.locator("#exposure-teaser")).toHaveCount(0);
+    await expect(page.locator("#solution-showcase")).toHaveCount(0);
+    await expect(page.locator("#onboarding")).toHaveCount(0);
 
     // Full WCAG 2.1 AA AxeBuilder audit on / Landing Page
     await runWcagAudit(page, "landing-page-default");
