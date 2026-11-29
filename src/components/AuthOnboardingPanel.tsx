@@ -28,7 +28,7 @@ interface AuthOnboardingPanelProps {
 }
 
 /**
- * Shared authentication & onboarding panel supporting Google OAuth 2.0 + PKCE
+ * Shared One UI frosted-glass authentication & onboarding panel supporting Google OAuth 2.0 + PKCE
  * when configured, honest zero-key OAuth setup guidance, and Demo Family sign-in.
  */
 export function AuthOnboardingPanel({
@@ -109,7 +109,7 @@ export function AuthOnboardingPanel({
 
   if (isLoadingSession && !session) {
     return (
-      <div className="vg-subcard rounded-xl border border-slate-300 bg-slate-50 p-5 text-sm font-medium text-slate-700">
+      <div className="atmos-modal-card atmos-muted rounded-[20px] p-5 text-sm font-medium">
         Checking session status...
       </div>
     );
@@ -119,22 +119,22 @@ export function AuthOnboardingPanel({
     const user = session.user;
     const isGoogle = user.provider === "google";
     return (
-      <div className="vg-subcard rounded-2xl border border-slate-300 bg-slate-50/80 p-5">
+      <div className="atmos-modal-card rounded-[20px] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
+            <div className="atmos-hc-solid flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-300/45 bg-emerald-600/85 text-white">
               <UserCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-extrabold text-slate-900">
+                <span className="atmos-ink text-base font-extrabold">
                   {user.name}
                 </span>
                 <span
-                  className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                  className={`vg-badge atmos-hc-solid inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
                     isGoogle
-                      ? "border-blue-700 bg-blue-50 text-blue-900"
-                      : "border-emerald-700 bg-emerald-50 text-emerald-900"
+                      ? "border-sky-300/45 bg-sky-950/75 text-white"
+                      : "border-emerald-300/45 bg-emerald-950/75 text-white"
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -142,7 +142,7 @@ export function AuthOnboardingPanel({
                 </span>
               </div>
               {user.email && (
-                <p className="vg-muted-text mt-0.5 font-mono text-xs text-slate-700">
+                <p className="atmos-muted mt-0.5 font-mono text-xs">
                   {user.email}
                 </p>
               )}
@@ -153,7 +153,7 @@ export function AuthOnboardingPanel({
             type="button"
             disabled={isSigningOut}
             onClick={() => void handleSignOut()}
-            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-60"
+            className="atmos-pill px-3 py-2 text-xs disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             {isSigningOut ? "Signing Out..." : "Sign Out"}
@@ -164,7 +164,7 @@ export function AuthOnboardingPanel({
           <Link
             href={redirectTo}
             onClick={onCloseModal}
-            className="vg-primary-btn inline-flex items-center gap-2 rounded-xl bg-[#0B4F9C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#083D7A]"
+            className="atmos-primary-btn px-4 py-2.5 text-sm"
           >
             Open Live Workspace
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -202,7 +202,7 @@ export function AuthOnboardingPanel({
   );
 
   const googleBtnClass =
-    "vg-secondary-btn inline-flex items-center justify-center gap-2.5 rounded-xl border-2 border-slate-400 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-xs transition hover:border-[#0B4F9C] hover:bg-blue-50";
+    "vg-secondary-btn inline-flex items-center justify-center gap-2.5 rounded-full border border-slate-300/90 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-sky-50";
 
   return (
     <div className="space-y-4">
@@ -230,7 +230,7 @@ export function AuthOnboardingPanel({
         {showGuestWorkspaceCta && (
           <Link
             href="/dashboard"
-            className="vg-secondary-btn inline-flex items-center gap-2 rounded-xl border border-slate-400 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-slate-100"
+            className="atmos-secondary-btn atmos-hc-solid inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-900/85 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
           >
             Launch Live Workspace (Guest)
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -242,15 +242,15 @@ export function AuthOnboardingPanel({
       {showOAuthGuide && !session?.googleOAuthConfigured && (
         <div
           role="status"
-          className="vg-subcard rounded-xl border border-blue-700 bg-blue-50/90 p-3.5 text-xs font-medium text-slate-900"
+          className="atmos-modal-card rounded-2xl border-sky-300/45 p-3.5 text-xs font-medium"
         >
           <div className="flex items-start gap-2">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
+            <Info className="atmos-ink mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-bold text-slate-900">
+              <p className="atmos-ink font-bold">
                 Google OAuth Client ID is not configured in this local environment.
               </p>
-              <p className="mt-1 text-slate-800">
+              <p className="atmos-muted mt-1">
                 Add <code className="font-mono font-bold">GOOGLE_CLIENT_ID</code> and{" "}
                 <code className="font-mono font-bold">GOOGLE_CLIENT_SECRET</code> in{" "}
                 <code className="font-mono font-bold">.env.local</code> to activate live
@@ -267,14 +267,14 @@ export function AuthOnboardingPanel({
       <form
         onSubmit={(e) => void handleDemoSubmit(e)}
         aria-label="Sign in as Demo Family"
-        className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4"
+        className="atmos-modal-card rounded-[20px] p-4 sm:p-5"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-            <Sparkles className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
+          <span className="atmos-ink inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Guided Demo Family Session
           </span>
-          <span className="vg-muted-text text-xs font-medium text-slate-700">
+          <span className="atmos-muted text-xs font-medium">
             Signed HttpOnly cookie · SQLite backed
           </span>
         </div>
@@ -283,7 +283,7 @@ export function AuthOnboardingPanel({
           <div>
             <label
               htmlFor={nameInputId}
-              className="mb-1 block text-xs font-bold text-slate-800"
+              className="atmos-ink mb-1.5 block text-xs font-bold"
             >
               Family or Name
             </label>
@@ -297,13 +297,13 @@ export function AuthOnboardingPanel({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Sharma Family"
-              className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+              className="atmos-input w-full rounded-xl px-3.5 py-2 text-sm font-medium"
             />
           </div>
           <div>
             <label
               htmlFor={emailInputId}
-              className="mb-1 block text-xs font-bold text-slate-800"
+              className="atmos-ink mb-1.5 block text-xs font-bold"
             >
               Email (optional)
             </label>
@@ -314,7 +314,7 @@ export function AuthOnboardingPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="family@example.com"
-              className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+              className="atmos-input w-full rounded-xl px-3.5 py-2 text-sm font-medium"
             />
           </div>
         </div>
@@ -322,7 +322,7 @@ export function AuthOnboardingPanel({
         {errorMessage && (
           <div
             role="alert"
-            className="mt-3 flex items-center gap-2 rounded-lg border-2 border-red-700 bg-red-50 px-3 py-2 text-xs font-bold text-red-950"
+            className="atmos-hc-alert mt-3 flex items-center gap-2 rounded-xl border border-rose-300/60 bg-rose-950/90 px-3 py-2 text-xs font-bold text-white"
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -332,19 +332,19 @@ export function AuthOnboardingPanel({
         {statusMessage && (
           <div
             role="status"
-            className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950"
+            className="atmos-hc-solid mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/60 bg-emerald-950/90 px-3 py-2 text-xs font-bold text-white"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
 
-        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           {onCloseModal && (
             <button
               type="button"
               onClick={onCloseModal}
-              className="vg-secondary-btn rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              className="atmos-pill px-4 py-2 text-xs"
             >
               Cancel
             </button>
@@ -352,7 +352,7 @@ export function AuthOnboardingPanel({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="vg-primary-btn inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F9C] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#083D7A] disabled:opacity-60"
+            className="atmos-primary-btn px-4 py-2 text-sm disabled:opacity-60"
           >
             <UserCheck className="h-4 w-4" aria-hidden="true" />
             {isSubmitting ? "Signing In..." : "Sign in as Demo Family"}
@@ -373,7 +373,7 @@ interface AuthModalProps {
 }
 
 /**
- * Accessible modal dialog wrapper around `AuthOnboardingPanel` for in-workspace sign-in.
+ * Accessible One UI frosted-glass modal dialog wrapper around `AuthOnboardingPanel`.
  */
 export function AuthModal({
   open,
@@ -400,7 +400,7 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -410,17 +410,17 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="vg-card w-full max-w-xl rounded-2xl border-2 border-slate-400 bg-white p-5 shadow-2xl sm:p-6"
+        className="atmos-modal-card w-full max-w-xl p-5 sm:p-6"
       >
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="atmos-divider mb-4 flex items-start justify-between gap-3 border-b pb-3">
           <div>
             <h2
               id={titleId}
-              className="text-lg font-extrabold text-slate-900 sm:text-xl"
+              className="atmos-ink text-lg font-extrabold sm:text-xl"
             >
               Sign in to VayuGuard
             </h2>
-            <p className="vg-muted-text mt-0.5 text-xs text-slate-700 sm:text-sm">
+            <p className="atmos-muted mt-0.5 text-xs sm:text-sm">
               Connect Google or start a Demo Family session to persist household action tracking.
             </p>
           </div>
@@ -428,7 +428,7 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+            className="atmos-pill p-1.5"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

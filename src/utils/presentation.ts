@@ -7,6 +7,7 @@ import type {
   ActionCategory,
   AiMode,
   AirQualityDataSource,
+  AirQualityReport,
   AqiStandard,
   CommuteMode,
   DailyForecastPoint,
@@ -1067,4 +1068,83 @@ export function computeActivitySafetyMatrix(
     maskGrade,
     dispersionSummary: `${blhText} · ${windText}`,
   };
+}
+
+export type AtmosphereTone = "sunny" | "haze" | "smog" | "cloudy" | "night" | "rain";
+
+export interface ResolveAtmosphereToneInput {
+  conditionText?: string;
+  aqi?: number;
+  standard?: AqiStandard;
+  inversionRisk?: InversionRisk;
+  precipProbPct?: number;
+  isDay?: boolean;
+}
+
+/**
+ * Derives the One UI atmospheric backdrop tone from live weather, precipitation,
+ * daylight state, and air quality severity.
+ */
+export function resolveAtmosphereTone(
+  input?: ResolveAtmosphereToneInput | null,
+): AtmosphereTone {
+  if (!input) return "sunny";
+
+  const condition = (input.conditionText ?? "").toLowerCase();
+  const precip = input.precipProbPct ?? 0;
+  const standard = input.standard ?? "US_EPA";
+  const aqi = input.aqi ?? 0;
+  const severeAqiThreshold = standard === "INDIA_CPCB" ? 201 : 151;
+  const hazeAqiThreshold = standard === "INDIA_CPCB" ? 101 : 85;
+
+  const isRainy =
+    /\b(rain|drizzle|shower|thunder|storm|downpour|sleet)\b/.test(condition) ||
+    precip >= 60;
+  if (isRainy) return "rain";
+
+  if (input.isDay === false || /\bnight\b/.test(condition)) {
+    return "night";
+  }
+
+  if (
+    input.inversionRisk === "severe" ||
+    aqi >= severeAqiThreshold ||
+    /\b(smog|smoke|ash)\b/.test(condition)
+  ) {
+    return "smog";
+  }
+
+  if (
+    input.inversionRisk === "high" ||
+    aqi >= hazeAqiThreshold ||
+    /\b(haze|hazy|mist|dust|sand)\b/.test(condition)
+  ) {
+    return "haze";
+  }
+
+  if (/\b(cloud|overcast|fog)\b/.test(condition)) {
+    return "cloudy";
+  }
+
+  return "sunny";
+}
+
+/**
+ * Convenience adapter deriving the atmospheric backdrop tone directly from an AirQualityReport.
+ */
+export function resolveAtmosphereToneFromReport(
+  report: Pick<
+    AirQualityReport,
+    "aqi" | "standard" | "inversionRisk" | "weather" | "hourlyForecast"
+  > | null | undefined,
+): AtmosphereTone {
+  if (!report) return "sunny";
+  return resolveAtmosphereTone({
+    conditionText: report.weather.conditionText,
+    aqi: report.aqi,
+    standard: report.standard,
+    inversionRisk: report.inversionRisk,
+    precipProbPct: report.weather.precipitationProbPct,
+    isDay: report.hourlyForecast[0]?.isDay,
+  });
 }

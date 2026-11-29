@@ -15,6 +15,87 @@
   --vg-primary: #0b4f9c;
   --vg-primary-hover: #083d7a;
   --vg-focus: #0b4f9c;
+
+  /* One UI Concept C Atmospheric Frosted-Glass Tokens (Sunny default) */
+  --atmos-bg-top: #3a8ee6;
+  --atmos-bg-mid: #88d0e4;
+  --atmos-bg-bottom: #1e5b75;
+  --atmos-card-bg: rgba(11, 29, 52, 0.56);
+  --atmos-card-soft-bg: rgba(11, 29, 52, 0.44);
+  --atmos-modal-bg: rgba(10, 25, 48, 0.88);
+  --atmos-bar-bg: rgba(10, 26, 48, 0.72);
+  --atmos-border: rgba(255, 255, 255, 0.24);
+  --atmos-border-strong: rgba(255, 255, 255, 0.36);
+  --atmos-ink: #ffffff;
+  --atmos-muted: rgba(241, 245, 249, 0.88);
+  --atmos-pill-bg: rgba(11, 29, 52, 0.46);
+  --atmos-pill-hover-bg: rgba(255, 255, 255, 0.22);
+  --atmos-pill-active-bg: #ffffff;
+  --atmos-pill-active-ink: #0f172a;
+  --atmos-divider: rgba(255, 255, 255, 0.20);
+  --atmos-input-bg: rgba(8, 20, 38, 0.68);
+  --atmos-focus: #fde047;
+}
+
+/* Tone-reactive palette tokens for One UI Weather frosted surfaces */
+[data-atmos-tone="sunny"] {
+  --atmos-bg-top: #3a8ee6;
+  --atmos-bg-mid: #88d0e4;
+  --atmos-bg-bottom: #1e5b75;
+  --atmos-card-bg: rgba(11, 29, 52, 0.56);
+  --atmos-card-soft-bg: rgba(11, 29, 52, 0.44);
+  --atmos-modal-bg: rgba(10, 25, 48, 0.88);
+  --atmos-bar-bg: rgba(10, 26, 48, 0.72);
+}
+
+[data-atmos-tone="haze"] {
+  --atmos-bg-top: #b88b44;
+  --atmos-bg-mid: #d0a964;
+  --atmos-bg-bottom: #5a4622;
+  --atmos-card-bg: rgba(46, 33, 12, 0.62);
+  --atmos-card-soft-bg: rgba(46, 33, 12, 0.48);
+  --atmos-modal-bg: rgba(38, 27, 10, 0.90);
+  --atmos-bar-bg: rgba(42, 30, 11, 0.76);
+}
+
+[data-atmos-tone="smog"] {
+  --atmos-bg-top: #9a7236;
+  --atmos-bg-mid: #b88b44;
+  --atmos-bg-bottom: #4a391c;
+  --atmos-card-bg: rgba(42, 29, 11, 0.66);
+  --atmos-card-soft-bg: rgba(42, 29, 11, 0.52);
+  --atmos-modal-bg: rgba(34, 24, 9, 0.90);
+  --atmos-bar-bg: rgba(38, 27, 10, 0.78);
+}
+
+[data-atmos-tone="cloudy"] {
+  --atmos-bg-top: #5a6e7f;
+  --atmos-bg-mid: #7e93a6;
+  --atmos-bg-bottom: #2c3f4d;
+  --atmos-card-bg: rgba(25, 39, 50, 0.60);
+  --atmos-card-soft-bg: rgba(25, 39, 50, 0.48);
+  --atmos-modal-bg: rgba(20, 32, 42, 0.90);
+  --atmos-bar-bg: rgba(24, 38, 49, 0.76);
+}
+
+[data-atmos-tone="night"] {
+  --atmos-bg-top: #070d1d;
+  --atmos-bg-mid: #112142;
+  --atmos-bg-bottom: #050c1b;
+  --atmos-card-bg: rgba(8, 19, 41, 0.62);
+  --atmos-card-soft-bg: rgba(8, 19, 41, 0.48);
+  --atmos-modal-bg: rgba(6, 14, 32, 0.90);
+  --atmos-bar-bg: rgba(6, 15, 33, 0.78);
+}
+
+[data-atmos-tone="rain"] {
+  --atmos-bg-top: #2e474c;
+  --atmos-bg-mid: #49666a;
+  --atmos-bg-bottom: #1d3c42;
+  --atmos-card-bg: rgba(18, 42, 47, 0.62);
+  --atmos-card-soft-bg: rgba(18, 42, 47, 0.48);
+  --atmos-modal-bg: rgba(14, 34, 38, 0.90);
+  --atmos-bar-bg: rgba(16, 38, 43, 0.76);
 }
 
 /* Skip to main content link for keyboard and screen-reader users */
@@ -24,7 +105,7 @@
   top: 0.75rem;
   z-index: 100;
   padding: 0.75rem 1.25rem;
-  border-radius: 0.5rem;
+  border-radius: 9999px;
   background: #0b4f9c;
   color: #ffffff;
   font-weight: 700;
@@ -56,7 +137,13 @@
   outline-offset: 2px;
 }
 
-/* Subtle atmospheric engineering grid backdrop */
+.atmos-surface :focus-visible,
+[data-atmos-tone] :focus-visible {
+  outline: 3px solid var(--atmos-focus);
+  outline-offset: 2px;
+}
+
+/* Subtle legacy backdrop preserved until Wave 2 wraps pages in AtmosphereBackdrop */
 .vg-command-bg {
   background-color: var(--vg-bg);
   background-image:
@@ -65,7 +152,7 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(246, 248, 251, 0) 240px);
 }
 
-/* Calm default card and subcard elevation */
+/* Calm default card and subcard elevation (legacy vg-* classes kept compatible) */
 .vg-card {
   border-color: var(--vg-border);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
@@ -75,7 +162,6 @@
   border-color: var(--vg-border);
 }
 
-/* Subtle atmospheric radial hero mesh (21st.dev + threeui.com inspired, pure CSS) */
 .vg-hero-glow {
   position: relative;
 }
@@ -102,14 +188,12 @@
   z-index: 0;
 }
 
-/* Skiper-UI frosted glass header and sticky quick-jump bar */
 .vg-glass-bar {
   background-color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-/* Crisp 21st.dev bento card elevation transitions */
 .vg-bento-card {
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -122,7 +206,6 @@
   box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.1);
 }
 
-/* Skiper-UI segmented pill track and items */
 .vg-pill-track {
   display: inline-flex;
   align-items: center;
@@ -162,8 +245,253 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
 }
 
-/* High-Contrast Mode overrides (WCAG AAA >= 7:1 targeting) */
-.vg-root[data-contrast="high"] {
+/* ============================================================================
+   One UI Concept C / Samsung Weather Frosted-Glass Utilities (.atmos-*)
+   Placed in @layer components so Tailwind layout/spacing utilities compose cleanly
+   ============================================================================ */
+@layer components {
+  .atmos-card {
+    border-radius: 24px;
+    background-color: var(--atmos-card-bg);
+    border: 1px solid var(--atmos-border);
+    color: var(--atmos-ink);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    box-shadow:
+      0 18px 44px -20px rgba(4, 10, 24, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .atmos-card-soft {
+    border-radius: 18px;
+    background-color: var(--atmos-card-soft-bg);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--atmos-ink);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .atmos-modal-card {
+    border-radius: 24px;
+    background-color: var(--atmos-modal-bg);
+    border: 1px solid var(--atmos-border-strong);
+    color: var(--atmos-ink);
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    box-shadow:
+      0 24px 60px -18px rgba(4, 10, 24, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .atmos-glass-bar {
+    background-color: var(--atmos-bar-bg);
+    border-color: var(--atmos-border);
+    color: var(--atmos-ink);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: 0 10px 30px -18px rgba(4, 10, 24, 0.45);
+  }
+
+  .atmos-pill-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid var(--atmos-border);
+    background-color: rgba(8, 20, 38, 0.36);
+    padding: 0.2rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .atmos-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    border: 1px solid var(--atmos-border);
+    background-color: var(--atmos-pill-bg);
+    padding: 0.375rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--atmos-ink);
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .atmos-pill:hover {
+    background-color: var(--atmos-pill-hover-bg);
+    border-color: var(--atmos-border-strong);
+  }
+
+  .atmos-pill-track .atmos-pill:not([aria-pressed="true"]):not([data-active="true"]) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .atmos-pill-track .atmos-pill:not([aria-pressed="true"]):not([data-active="true"]):hover {
+    background-color: var(--atmos-pill-hover-bg);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .atmos-pill[aria-pressed="true"],
+  .atmos-pill[data-active="true"],
+  .atmos-pill-active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    border: 1px solid #ffffff;
+    background-color: var(--atmos-pill-active-bg);
+    padding: 0.375rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--atmos-pill-active-ink);
+    white-space: nowrap;
+    box-shadow: 0 4px 14px -4px rgba(4, 10, 24, 0.35);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .atmos-pill-active:hover {
+    background-color: #f0f9ff;
+    color: #0b2545;
+  }
+
+  .atmos-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 9999px;
+    border: 1px solid #ffffff;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-weight: 800;
+    box-shadow: 0 8px 20px -8px rgba(4, 10, 24, 0.45);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
+  }
+
+  .atmos-primary-btn:hover {
+    background-color: #f0f9ff;
+  }
+
+  .atmos-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 9999px;
+    border: 1px solid var(--atmos-border);
+    background-color: var(--atmos-pill-bg);
+    color: var(--atmos-ink);
+    font-weight: 700;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .atmos-secondary-btn:hover {
+    background-color: var(--atmos-pill-hover-bg);
+    border-color: var(--atmos-border-strong);
+  }
+
+  .atmos-input {
+    border: 1px solid var(--atmos-border);
+    background-color: var(--atmos-input-bg);
+    color: var(--atmos-ink);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .atmos-input::placeholder,
+  .atmos-palette-input::placeholder {
+    color: #e2e8f0;
+    opacity: 1;
+  }
+
+  .atmos-palette-item {
+    border: 1px solid transparent;
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .atmos-palette-item:hover {
+    border-color: rgba(255, 255, 255, 0.30);
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .atmos-palette-item[data-highlighted="true"] {
+    border-color: rgba(255, 255, 255, 0.52);
+    background-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .atmos-hero-num {
+    font-weight: 200;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 24px rgba(4, 12, 28, 0.24);
+  }
+
+  .atmos-display-num {
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .atmos-divider {
+    border-color: var(--atmos-divider);
+  }
+
+  hr.atmos-divider {
+    height: 1px;
+    border: 0;
+    background-color: var(--atmos-divider);
+  }
+
+  .atmos-ink {
+    color: var(--atmos-ink);
+  }
+
+  .atmos-muted {
+    color: var(--atmos-muted);
+  }
+
+  .atmos-bento-grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+}
+
+/* ============================================================================
+   High-Contrast Mode overrides (WCAG AAA >= 7:1 targeting)
+   Supports both html[data-contrast="high"] and .vg-root[data-contrast="high"]
+   ============================================================================ */
+:is(html, .vg-root)[data-contrast="high"],
+:is(html, .vg-root)[data-contrast="high"] .vg-root {
   --vg-bg: #ffffff;
   --vg-surface: #ffffff;
   --vg-surface-muted: #f1f5f9;
@@ -173,124 +501,212 @@
   --vg-primary: #000000;
   --vg-primary-hover: #1e293b;
   --vg-focus: #000000;
+
+  --atmos-bg-top: #ffffff;
+  --atmos-bg-mid: #ffffff;
+  --atmos-bg-bottom: #ffffff;
+  --atmos-card-bg: #ffffff;
+  --atmos-card-soft-bg: #ffffff;
+  --atmos-modal-bg: #ffffff;
+  --atmos-bar-bg: #ffffff;
+  --atmos-border: #000000;
+  --atmos-border-strong: #000000;
+  --atmos-ink: #000000;
+  --atmos-muted: #000000;
+  --atmos-pill-bg: #ffffff;
+  --atmos-pill-hover-bg: #f1f5f9;
+  --atmos-pill-active-bg: #000000;
+  --atmos-pill-active-ink: #ffffff;
+  --atmos-divider: #000000;
+  --atmos-input-bg: #ffffff;
+  --atmos-focus: #000000;
+
   background-color: #ffffff !important;
   background-image: none !important;
   color: #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-hero-glow::before,
-.vg-root[data-contrast="high"] .vg-hero-decorative {
+:is(html, .vg-root)[data-contrast="high"] .vg-hero-glow::before,
+:is(html, .vg-root)[data-contrast="high"] .vg-hero-decorative,
+:is(html, .vg-root)[data-contrast="high"] .atmos-backdrop-media {
   display: none !important;
 }
 
-.vg-root[data-contrast="high"] .vg-glass-bar {
+:is(html, .vg-root)[data-contrast="high"] .atmos-backdrop {
+  background: #ffffff !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-glass-bar,
+:is(html, .vg-root)[data-contrast="high"] .atmos-glass-bar {
   background-color: #ffffff !important;
+  color: #000000 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-color: #000000 !important;
   border-bottom-width: 2px !important;
+  box-shadow: none !important;
 }
 
-.vg-root[data-contrast="high"] :focus-visible {
+:is(html, .vg-root)[data-contrast="high"] :focus-visible {
   outline: 3px solid #000000 !important;
   box-shadow: 0 0 0 6px #facc15 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-card,
-.vg-root[data-contrast="high"] .vg-bento-card {
+:is(html, .vg-root)[data-contrast="high"] .vg-card,
+:is(html, .vg-root)[data-contrast="high"] .vg-bento-card,
+:is(html, .vg-root)[data-contrast="high"] .atmos-card,
+:is(html, .vg-root)[data-contrast="high"] .atmos-modal-card {
   background-color: #ffffff !important;
+  color: #000000 !important;
   border-color: #000000 !important;
   border-width: 2px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   transform: none !important;
 }
 
-.vg-root[data-contrast="high"] .vg-subcard {
+:is(html, .vg-root)[data-contrast="high"] .vg-subcard,
+:is(html, .vg-root)[data-contrast="high"] .atmos-card-soft {
   background-color: #ffffff !important;
+  color: #000000 !important;
   border-color: #000000 !important;
   border-width: 2px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
 }
 
-.vg-root[data-contrast="high"] .vg-muted-text {
+:is(html, .vg-root)[data-contrast="high"] .vg-muted-text,
+:is(html, .vg-root)[data-contrast="high"] .atmos-muted {
   color: #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-primary-btn {
+:is(html, .vg-root)[data-contrast="high"] .atmos-ink {
+  color: #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .atmos-hero-num,
+:is(html, .vg-root)[data-contrast="high"] .atmos-display-num {
+  color: #000000 !important;
+  text-shadow: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .atmos-divider {
+  border-color: #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-primary-btn,
+:is(html, .vg-root)[data-contrast="high"] .atmos-primary-btn,
+:is(html, .vg-root)[data-contrast="high"] a.vg-primary-btn,
+:is(html, .vg-root)[data-contrast="high"] a.atmos-primary-btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-secondary-btn,
+:is(html, .vg-root)[data-contrast="high"] .atmos-secondary-btn,
+:is(html, .vg-root)[data-contrast="high"] a.vg-secondary-btn,
+:is(html, .vg-root)[data-contrast="high"] a.atmos-secondary-btn {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  backdrop-filter: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-pill-track,
+:is(html, .vg-root)[data-contrast="high"] .atmos-pill-track {
+  background-color: #ffffff !important;
+  border: 2px solid #000000 !important;
+  backdrop-filter: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-pill-item,
+:is(html, .vg-root)[data-contrast="high"] .atmos-pill {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+  backdrop-filter: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-pill-item[aria-pressed="true"],
+:is(html, .vg-root)[data-contrast="high"] .vg-pill-item[data-active="true"],
+:is(html, .vg-root)[data-contrast="high"] .atmos-pill[aria-pressed="true"],
+:is(html, .vg-root)[data-contrast="high"] .atmos-pill[data-active="true"],
+:is(html, .vg-root)[data-contrast="high"] .atmos-pill-active {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-terminal {
   background-color: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-secondary-btn {
+:is(html, .vg-root)[data-contrast="high"] [role="group"] button[aria-pressed="true"]:not(.vg-profile-select-btn),
+:is(html, .vg-root)[data-contrast="high"] [role="tablist"] button[aria-selected="true"],
+:is(html, .vg-root)[data-contrast="high"] [role="radiogroup"] button[aria-checked="true"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-profile-card-active {
+  background-color: #ffffff !important;
+  border: 3px solid #000000 !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] .vg-profile-active-pill {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+:is(html, .vg-root)[data-contrast="high"] input,
+:is(html, .vg-root)[data-contrast="high"] select,
+:is(html, .vg-root)[data-contrast="high"] textarea,
+:is(html, .vg-root)[data-contrast="high"] .atmos-input {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 2px solid #000000 !important;
+  backdrop-filter: none !important;
 }
 
-.vg-root[data-contrast="high"] .vg-pill-track {
-  background-color: #ffffff !important;
-  border: 2px solid #000000 !important;
+:is(html, .vg-root)[data-contrast="high"] .atmos-input::placeholder,
+:is(html, .vg-root)[data-contrast="high"] .atmos-palette-input::placeholder {
+  color: #0f172a !important;
 }
 
-.vg-root[data-contrast="high"] .vg-pill-item {
+:is(html, .vg-root)[data-contrast="high"] .atmos-palette-item {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 1px solid #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-pill-item[aria-pressed="true"],
-.vg-root[data-contrast="high"] .vg-pill-item[data-active="true"] {
+:is(html, .vg-root)[data-contrast="high"] .atmos-palette-item[data-highlighted="true"] {
   background-color: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #000000 !important;
 }
 
-.vg-root[data-contrast="high"] .vg-terminal {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border: 2px solid #000000 !important;
-}
-
-.vg-root[data-contrast="high"] [role="group"] button[aria-pressed="true"]:not(.vg-profile-select-btn),
-.vg-root[data-contrast="high"] [role="tablist"] button[aria-selected="true"],
-.vg-root[data-contrast="high"] [role="radiogroup"] button[aria-checked="true"] {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border: 2px solid #000000 !important;
-}
-
-.vg-root[data-contrast="high"] .vg-profile-card-active {
-  background-color: #ffffff !important;
-  border: 3px solid #000000 !important;
-}
-
-.vg-root[data-contrast="high"] .vg-profile-active-pill {
-  background-color: #000000 !important;
+:is(html, .vg-root)[data-contrast="high"] .atmos-palette-item[data-highlighted="true"] .atmos-muted,
+:is(html, .vg-root)[data-contrast="high"] .atmos-palette-item[data-highlighted="true"] .atmos-ink {
   color: #ffffff !important;
 }
 
-.vg-root[data-contrast="high"] input,
-.vg-root[data-contrast="high"] select,
-.vg-root[data-contrast="high"] textarea {
+:is(html, .vg-root)[data-contrast="high"] .vg-badge,
+:is(html, .vg-root)[data-contrast="high"] kbd,
+:is(html, .vg-root)[data-contrast="high"] .atmos-hc-solid {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 2px solid #000000 !important;
 }
 
-.vg-root[data-contrast="high"] a.vg-primary-btn {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border: 2px solid #000000 !important;
-}
-
-.vg-root[data-contrast="high"] a.vg-secondary-btn {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  border: 2px solid #000000 !important;
-}
-
-.vg-root[data-contrast="high"] .vg-badge,
-.vg-root[data-contrast="high"] kbd {
+:is(html, .vg-root)[data-contrast="high"] .atmos-hc-alert {
   background-color: #ffffff !important;
   color: #000000 !important;
   border: 2px solid #000000 !important;
@@ -311,26 +727,35 @@
   animation: vg-pulse-ring 4s ease-in-out infinite;
 }
 
-/* Simple Senior Mode: larger readable typography, wider breathing room, >=48px controls */
-.vg-root[data-senior="true"] {
+/* ============================================================================
+   Simple Senior Mode: larger readable typography, wider breathing room, >=48px controls
+   Supports both html[data-senior="true"] and .vg-root[data-senior="true"]
+   ============================================================================ */
+:is(html, .vg-root)[data-senior="true"],
+:is(html, .vg-root)[data-senior="true"] .vg-root {
   font-size: 1.125rem;
   line-height: 1.65;
 }
 
-.vg-root[data-senior="true"] .vg-card {
+:is(html, .vg-root)[data-senior="true"] .vg-card,
+:is(html, .vg-root)[data-senior="true"] .atmos-card {
   padding: 1.75rem;
 }
 
-.vg-root[data-senior="true"] button,
-.vg-root[data-senior="true"] input,
-.vg-root[data-senior="true"] select,
-.vg-root[data-senior="true"] .vg-pill-item,
-.vg-root[data-senior="true"] a.vg-primary-btn,
-.vg-root[data-senior="true"] a.vg-secondary-btn {
+:is(html, .vg-root)[data-senior="true"] button,
+:is(html, .vg-root)[data-senior="true"] input,
+:is(html, .vg-root)[data-senior="true"] select,
+:is(html, .vg-root)[data-senior="true"] .vg-pill-item,
+:is(html, .vg-root)[data-senior="true"] .atmos-pill,
+:is(html, .vg-root)[data-senior="true"] .atmos-pill-active,
+:is(html, .vg-root)[data-senior="true"] a.vg-primary-btn,
+:is(html, .vg-root)[data-senior="true"] a.vg-secondary-btn,
+:is(html, .vg-root)[data-senior="true"] a.atmos-primary-btn,
+:is(html, .vg-root)[data-senior="true"] a.atmos-secondary-btn {
   min-height: 48px;
 }
 
-.vg-root[data-senior="true"] .vg-senior-hide {
+:is(html, .vg-root)[data-senior="true"] .vg-senior-hide {
   display: none;
 }
 
@@ -346,7 +771,10 @@
 
   .vg-root *,
   .vg-root *::before,
-  .vg-root *::after {
+  .vg-root *::after,
+  [data-atmos-tone] *,
+  [data-atmos-tone] *::before,
+  [data-atmos-tone] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

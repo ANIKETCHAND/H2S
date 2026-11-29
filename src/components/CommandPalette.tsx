@@ -70,7 +70,7 @@ function scrollToDashboardSection(sectionId: string): void {
 }
 
 function CommandIcon({ kind }: { kind: PaletteCommandItem["icon"] }) {
-  const cls = "h-4 w-4 shrink-0 text-[#0B4F9C]";
+  const cls = "h-4 w-4 shrink-0";
   switch (kind) {
     case "air":
       return <Wind className={cls} aria-hidden="true" />;
@@ -382,7 +382,7 @@ function PaletteDialogBody({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-12 backdrop-blur-xs sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-12 backdrop-blur-md sm:pt-20"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -393,11 +393,11 @@ function PaletteDialogBody({
         aria-modal="true"
         aria-label="Quick command palette"
         onKeyDown={handleKeyDown}
-        className="vg-card w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="atmos-modal-card w-full max-w-2xl overflow-hidden"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
+        <div className="atmos-divider flex items-center gap-2.5 border-b px-4 py-3">
+          <Search className="atmos-muted h-4 w-4 shrink-0" aria-hidden="true" />
           <label htmlFor={searchInputId} className="sr-only">
             Filter workspace sections, cities, and commands
           </label>
@@ -411,13 +411,13 @@ function PaletteDialogBody({
               setActiveIndex(0);
             }}
             placeholder="Jump to section, switch city, or toggle mode..."
-            className="w-full border-0 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-600 focus:outline-none"
+            className="atmos-palette-input atmos-ink w-full rounded-xl border-0 bg-transparent px-2 py-1 text-sm font-medium focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Esc — Close command palette"
-            className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+            className="atmos-pill px-2.5 py-1 text-xs"
           >
             <span aria-hidden="true" className="font-mono text-[11px]">
               Esc
@@ -434,7 +434,7 @@ function PaletteDialogBody({
           className="max-h-[60vh] overflow-y-auto p-3"
         >
           {filteredItems.length === 0 ? (
-            <p className="vg-muted-text px-3 py-6 text-center text-sm font-medium text-slate-700">
+            <p className="atmos-muted px-3 py-6 text-center text-sm font-medium">
               No matching command or city for &ldquo;{query}&rdquo;.
             </p>
           ) : (
@@ -446,10 +446,10 @@ function PaletteDialogBody({
                 if (groupItems.length === 0) return null;
                 return (
                   <div key={groupName}>
-                    <div className="vg-muted-text px-2.5 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                    <div className="atmos-muted px-2.5 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider">
                       {groupName}
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       {groupItems.map((item) => {
                         const globalIndex = filteredItems.findIndex(
                           (entry) => entry.id === item.id,
@@ -460,35 +460,32 @@ function PaletteDialogBody({
                             key={item.id}
                             type="button"
                             disabled={item.disabled}
+                            data-highlighted={isHighlighted ? "true" : "false"}
                             onMouseEnter={() => setActiveIndex(globalIndex)}
                             onClick={item.onSelect}
-                            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition ${
-                              isHighlighted
-                                ? "border-[#0B4F9C] bg-blue-50/90 text-slate-950"
-                                : "border-transparent bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50"
-                            } disabled:cursor-not-allowed disabled:opacity-50`}
+                            className="atmos-palette-item atmos-ink flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white">
+                              <span className="atmos-hc-solid flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15">
                                 <CommandIcon kind={item.icon} />
                               </span>
                               <div className="min-w-0">
-                                <div className="truncate text-sm font-bold text-slate-900">
+                                <div className="atmos-ink truncate text-sm font-bold">
                                   {item.label}
                                 </div>
-                                <div className="vg-muted-text truncate text-xs text-slate-700">
+                                <div className="atmos-muted truncate text-xs">
                                   {item.subtitle}
                                 </div>
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                               {item.badge && (
-                                <span className="vg-badge rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-slate-800">
+                                <span className="vg-badge atmos-hc-solid rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 font-mono text-[10px] font-extrabold">
                                   {item.badge}
                                 </span>
                               )}
                               <ArrowRight
-                                className="h-3.5 w-3.5 text-slate-600"
+                                className="atmos-muted h-3.5 w-3.5"
                                 aria-hidden="true"
                               />
                             </div>
@@ -504,7 +501,7 @@ function PaletteDialogBody({
         </div>
 
         {/* Keyboard Navigation Legend */}
-        <div className="vg-subcard flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] font-semibold text-slate-600">
+        <div className="atmos-divider atmos-muted flex flex-wrap items-center justify-between gap-2 border-t bg-white/[0.04] px-4 py-2 text-[11px] font-semibold">
           <span>↑↓ navigate · Enter select · Esc close</span>
           <span className="font-mono">⌘K / Ctrl+K</span>
         </div>
@@ -514,7 +511,7 @@ function PaletteDialogBody({
 }
 
 /**
- * 21st.dev / Skiper-UI inspired Cmd+K / Ctrl+K quick command palette for jumping
+ * One UI frosted-glass Cmd+K / Ctrl+K quick command palette for jumping
  * between dashboard sections, switching cities, toggling AQI standards, and running actions.
  */
 export function CommandPalette({
