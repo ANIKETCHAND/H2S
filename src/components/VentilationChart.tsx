@@ -188,17 +188,26 @@ export function VentilationChart({
             24-Hour Clean-Air Ventilation Window Chart
           </h3>
           {activePoint && (
-            <p className="atmos-ink text-xs font-medium sm:text-sm">
-              You can see{" "}
-              <strong className="font-bold">{bestVentilationWindow}</strong>{" "}
-              provides the cleanest dispersion window today ({activePoint.hourLabel}:{" "}
-              {formatNumber(activePoint.pm25, 1)} µg/m³ PM2.5).
-            </p>
-          )}
-          {chartMode === "pm25" && (
-            <p className="vg-muted-text atmos-muted text-xs font-medium">
-              Green bands = safer airing ({bestVentilationWindow}) · Dashed = WHO 15 µg/m³
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <span className="atmos-ink font-semibold">
+                Best: <strong className="font-mono font-extrabold">{bestVentilationWindow}</strong>
+              </span>
+              <span className="atmos-muted" aria-hidden="true">·</span>
+              <span className="vg-muted-text atmos-muted font-mono text-xs font-semibold">
+                {activePoint.hourLabel}: {formatNumber(activePoint.pm25, 1)} µg/m³
+              </span>
+              {chartMode === "pm25" && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="atmos-pill px-2 py-0.5 font-semibold">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                    Safe Window
+                  </span>
+                  <span className="atmos-pill px-2 py-0.5 font-mono font-semibold">
+                    WHO 15 µg/m³
+                  </span>
+                </div>
+              )}
+            </div>
           )}
         </div>
 

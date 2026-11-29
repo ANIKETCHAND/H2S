@@ -269,37 +269,37 @@ export function ImpactSimulatorPanel({
     {
       key: "enableHepaPurifier",
       label: "HEPA Air Purifier",
-      detail: "True H13 HEPA filtration",
+      detail: "True H13 HEPA",
     },
     {
       key: "enableCorsiRosenthal",
       label: "Corsi-Rosenthal DIY",
-      detail: "MERV-13 box-fan cube",
+      detail: "MERV-13 DIY cube",
     },
     {
       key: "sealWindowsDuringPeak",
       label: "Seal Peak Windows",
-      detail: "Close drafts during inversion",
+      detail: "Close peak drafts",
     },
     {
       key: "useExhaustHoodWhenCooking",
       label: "Kitchen Exhaust Hood",
-      detail: "Vent stove spikes outdoors",
+      detail: "Vent stove spikes",
     },
     {
       key: "eliminateIncenseAndCandles",
       label: "Skip Incense & Candles",
-      detail: "Eliminate indoor smoke peaks",
+      detail: "Zero smoke peaks",
     },
     {
       key: "shiftCommuteToTransitOrEv",
       label: "Shift Commute to Transit/EV",
-      detail: "Avoid tailpipe emissions",
+      detail: "Transit / EV shift",
     },
     {
       key: "switchToInductionCooking",
       label: "Switch to Induction",
-      detail: "Zero indoor NO2 & gas soot",
+      detail: "Zero gas NO2",
     },
   ];
 
@@ -319,9 +319,6 @@ export function ImpactSimulatorPanel({
               <Sliders className="h-5 w-5 shrink-0" aria-hidden="true" />
               Interactive Direct Impact Simulator &amp; Community Tracker
             </h2>
-            <p className="atmos-muted mt-1 text-xs sm:text-sm">
-              Model masks, indoor filtration, and clean habits, then log actions.
-            </p>
           </div>
           {externalPresetRequest && (
             <span className="vg-badge atmos-hc-solid inline-flex items-center gap-1 rounded-full border border-sky-300/45 bg-sky-950/75 px-3 py-1 text-xs font-bold text-white">
@@ -611,10 +608,15 @@ export function ImpactSimulatorPanel({
                 </div>
 
                 {/* Berkeley Earth Explicit Scientific Caveat */}
-                <p className="atmos-muted mt-3 flex items-start gap-1.5 px-1 text-xs leading-relaxed">
-                  <Info className="atmos-ink mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{CIGARETTE_EQUIVALENT_CAVEAT}</span>
-                </p>
+                <details className="mt-3 text-xs">
+                  <summary className="atmos-muted inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline">
+                    <Info className="atmos-ink h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Berkeley Earth heuristic caveat</span>
+                  </summary>
+                  <p className="atmos-muted mt-1.5 pl-5 leading-relaxed">
+                    {CIGARETTE_EQUIVALENT_CAVEAT}
+                  </p>
+                </details>
 
                 {/* Per-member dose breakdown */}
                 {simulation.memberExposureBreakdown.length > 0 && (

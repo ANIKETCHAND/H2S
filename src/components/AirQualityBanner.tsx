@@ -91,7 +91,7 @@ export function AirQualityBanner({
   highContrast = false,
 }: AirQualityBannerProps) {
   const [aqTab, setAqTab] = useState<"pollutants" | "scale">("pollutants");
-  const [expandedPollutant, setExpandedPollutant] = useState<string | null>("pm25");
+  const [expandedPollutant, setExpandedPollutant] = useState<string | null>(null);
 
   if (!report && isLoading) {
     return (
@@ -132,8 +132,8 @@ export function AirQualityBanner({
 
   const ventilationHint =
     report.inversionRisk === "high" || report.inversionRisk === "severe"
-      ? "Limit airing to peak boundary-layer mixing"
-      : "Best window for brief cross-ventilation";
+      ? "Peak mixing only"
+      : "Brief cross-ventilation safe";
 
   // 3-ring concentric gauge progress math
   const maxScale = report.standard === "INDIA_CPCB" ? 500 : 350;
@@ -270,9 +270,14 @@ export function AirQualityBanner({
                 Current air quality is {report.aqi} ({aqiMeta.label}) under{" "}
                 {aqiMeta.standardLabel}.
               </p>
-              <p className="vg-muted-text atmos-muted text-xs font-medium leading-relaxed sm:text-sm">
-                {report.healthAdvisory}
-              </p>
+              <details className="text-xs">
+                <summary className="vg-muted-text atmos-muted inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline">
+                  Health Advisory
+                </summary>
+                <p className="vg-muted-text atmos-muted mt-1 leading-relaxed sm:text-sm">
+                  {report.healthAdvisory}
+                </p>
+              </details>
             </div>
           </div>
 
@@ -410,9 +415,20 @@ export function AirQualityBanner({
                 {inversionMeta.label}
               </span>
             </div>
-            <p className="atmos-ink mt-2 text-xs font-medium leading-relaxed sm:text-sm">
-              {report.inversionReason}
+            <p className="atmos-ink mt-1.5 font-mono text-sm font-extrabold">
+              Wind {formatNumber(report.weather.windSpeedKmh, 1)} km/h · Mixing{" "}
+              {typeof report.hourlyForecast[0]?.boundaryLayerHeightM === "number"
+                ? `${Math.round(report.hourlyForecast[0].boundaryLayerHeightM)} m`
+                : "Est."}
             </p>
+            <details className="mt-1 text-xs">
+              <summary className="vg-muted-text atmos-muted inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline">
+                Details
+              </summary>
+              <p className="atmos-ink mt-1 leading-relaxed">
+                {report.inversionReason}
+              </p>
+            </details>
           </div>
 
           {/* Best Ventilation Window */}

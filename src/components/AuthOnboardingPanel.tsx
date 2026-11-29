@@ -357,7 +357,7 @@ export function AuthModal({
               Sign in to VayuGuard
             </h2>
             <p className="atmos-muted mt-0.5 text-xs sm:text-sm">
-              Start a Demo Family session to persist household action tracking across reloads.
+              Save household profiles &amp; impact logs.
             </p>
           </div>
           <button

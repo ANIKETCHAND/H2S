@@ -30,12 +30,12 @@ function buildWashoutSummary(
   const wetSteps = steps.filter((step) => step.precipMm > 0.05).length;
 
   if (totalMm >= 0.5) {
-    return `Rain washout (${formatNumber(totalMm, 1)} mm across ${wetSteps} slots) helps scrub coarse haze.`;
+    return `Rain washout (${formatNumber(totalMm, 1)} mm · ${wetSteps} slots)`;
   }
   if (wetSteps > 0) {
-    return `Light rain traces (${formatNumber(totalMm, 1)} mm) — minimal particulate washout.`;
+    return `Light trace (${formatNumber(totalMm, 1)} mm)`;
   }
-  return "Dry 2h window — zero rain washout; rely on wind dispersion or indoor filtration.";
+  return "Dry 2h · 0 mm rain washout";
 }
 
 function formatShortDate(dateIso: string): string {
@@ -225,11 +225,7 @@ export function ExtendedForecastPanel({
                   </div>
                 </div>
 
-                <p className="atmos-muted mt-3 text-xs font-medium leading-relaxed sm:text-sm">
-                  {half.narrative}
-                </p>
-
-                <div className="atmos-divider mt-3 grid grid-cols-2 gap-x-5 gap-y-2 border-t pt-3 text-xs">
+                <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 text-xs">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="vg-muted-text atmos-muted font-semibold">
                       RealFeel

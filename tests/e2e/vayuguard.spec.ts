@@ -201,9 +201,12 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
       await expect(pollutantsPanel.getByText(pollutantName, { exact: true })).toBeVisible();
     }
     const pollutantGuides = pollutantsPanel.getByRole("button", { name: /Guide/i });
+    await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "false");
+    await pollutantGuides.first().click();
     await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "true");
     await pollutantGuides.nth(1).click();
     await expect(pollutantGuides.nth(1)).toHaveAttribute("aria-expanded", "true");
+    await expect(pollutantGuides.first()).toHaveAttribute("aria-expanded", "false");
 
     const scaleTab = aqBanner.getByRole("tab", { name: "Air Quality Scale" });
     await scaleTab.click();

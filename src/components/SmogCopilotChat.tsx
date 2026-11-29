@@ -6,9 +6,7 @@ import {
   ChevronDown,
   Cpu,
   Send,
-  ShieldCheck,
   Sparkles,
-  Wind,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import type {
@@ -228,43 +226,20 @@ export function SmogCopilotChat({
             className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
           >
             {messages.length === 0 ? (
-              <div className="atmos-card-soft space-y-3.5 rounded-2xl p-4">
-                <div className="flex items-start gap-3">
-                  <VayuGuardAssistantIcon size={36} className="mt-0.5 shrink-0" />
+              <div className="atmos-card-soft space-y-3 rounded-2xl p-4">
+                <div className="flex items-center gap-3">
+                  <VayuGuardAssistantIcon size={34} className="shrink-0" />
                   <div className="min-w-0">
                     <p className="atmos-ink text-base font-extrabold tracking-tight">
                       Hello, {greetingSubject}!
                     </p>
-                    <p className="atmos-muted mt-0.5 text-xs leading-relaxed">
-                      I&apos;m Vayu, your Gemini air-quality copilot grounded in
-                      live telemetry. With my help you can:
+                    <p className="atmos-muted text-xs font-medium">
+                      Vayu · Gemini AI copilot
                     </p>
                   </div>
                 </div>
 
-                <ul className="space-y-2 text-xs">
-                  <li className="atmos-ink flex items-center gap-2.5">
-                    <span className="atmos-hc-solid flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-300/40 bg-sky-950/70 text-sky-200">
-                      <Wind className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      Find <strong>safe window airing</strong> &amp; inversion windows
-                    </span>
-                  </li>
-                  <li className="atmos-ink flex items-center gap-2.5">
-                    <span className="atmos-hc-solid flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-emerald-950/70 text-emerald-200">
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      Tailor <strong>HEPA, masks &amp; stove steps</strong> for your family
-                    </span>
-                  </li>
-                </ul>
-
                 <div className="atmos-divider border-t pt-3">
-                  <p className="atmos-muted mb-2 text-[11px] font-semibold">
-                    Need an answer right away? Try asking:
-                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSuggestions.map((question) => (
                       <button
@@ -411,9 +386,6 @@ export function SmogCopilotChat({
                 {isSending ? "Thinking..." : "Ask VayuGuard"}
               </button>
             </form>
-            <p className="atmos-muted mt-1.5 text-center text-[10px]">
-              Grounded in live station telemetry · Powered by Gemini AI
-            </p>
           </div>
         </div>
       )}

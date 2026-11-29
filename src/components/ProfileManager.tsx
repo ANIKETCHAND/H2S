@@ -195,9 +195,6 @@ export function ProfileManager({
             <Users className="h-5 w-5 shrink-0" aria-hidden="true" />
             Family &amp; Community Household Profiles
           </h2>
-          <p className="atmos-muted mt-1 text-xs sm:text-sm">
-            Configure home, stove, filtration, and vulnerable members.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

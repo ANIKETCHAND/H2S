@@ -296,9 +296,7 @@ export function LandingExperience() {
                         </span>
                       </>
                     ) : (
-                      <span aria-live="polite">
-                        Connecting live weather &amp; WHO 24h limit atmospheric telemetry...
-                      </span>
+                      <span aria-live="polite">Loading live telemetry...</span>
                     )}
                   </p>
 
@@ -331,15 +329,9 @@ export function LandingExperience() {
                     Defend Your Family From Winter Smog &amp; Thermal Inversions
                   </h1>
 
-                  <p className="atmos-muted mt-3 max-w-xl text-sm font-medium leading-relaxed sm:text-base">
-                    Live smog forecasts, boundary-layer inversion tracking, and
-                    personalized household clean-air guidance.
-                  </p>
-
                   {seniorMode && (
                     <div className="atmos-card atmos-ink mt-4 max-w-xl p-4 text-base font-semibold">
-                      Plain-Language Guide: Open the Live Workspace for your
-                      city&apos;s safe window hours and family clean-air plan.
+                      Open Live Workspace for safe airing hours &amp; family plan.
                     </div>
                   )}
 

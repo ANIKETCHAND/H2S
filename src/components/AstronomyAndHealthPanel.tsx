@@ -441,7 +441,7 @@ export function AstronomyAndHealthPanel({
               <p className="atmos-ink mt-2 text-xs font-medium leading-relaxed sm:text-sm">
                 {activeCard.reason}
               </p>
-              {activeCard.note && (
+              {activeCard.note && activeCard.key !== "pollen" && (
                 <p className="vg-muted-text atmos-muted mt-1 text-xs font-medium">
                   {activeCard.note}
                 </p>
@@ -475,12 +475,9 @@ export function AstronomyAndHealthPanel({
               {multiDayBars.length > 0 &&
                 !(activeCard.key === "pollen" && pollen?.available === false) && (
                   <div className="atmos-divider mt-3 border-t pt-3">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="mb-2 text-xs">
                       <span className="atmos-ink font-bold">
                         5-Day Outlook ({activeCard.label})
-                      </span>
-                      <span className="vg-muted-text atmos-muted text-[11px] font-medium">
-                        Days 1–5 forecast
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">

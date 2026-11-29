@@ -272,10 +272,19 @@ export function SmogActionPlanPanel({
       )}
 
       {!plan ? (
-        <div className="atmos-card-soft mt-4 border-dashed border-white/30 px-6 py-7 text-center">
-          <p className="atmos-ink text-sm font-semibold">
-            Generate a tailored routine, IAQ hacks, and neighborhood advisory for this household.
-          </p>
+        <div className="atmos-card-soft mt-4 flex flex-col items-center justify-between gap-3 border-dashed border-white/30 px-5 py-5 sm:flex-row">
+          <span className="atmos-ink text-sm font-semibold">
+            No active plan for {profile?.city ?? "this household"} yet.
+          </span>
+          <button
+            type="button"
+            onClick={onGeneratePlan}
+            disabled={isGenerating || !profile || !report}
+            className="atmos-secondary-btn px-3.5 py-2 text-xs disabled:opacity-60"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Create Personalized Plan
+          </button>
         </div>
       ) : (
         <div className="mt-4 space-y-4">
@@ -501,9 +510,14 @@ export function SmogActionPlanPanel({
                           <li key={idx}>{stepText}</li>
                         ))}
                       </ol>
-                      <div className="atmos-hc-solid mt-3 rounded-2xl border border-amber-300/50 bg-amber-950/65 p-3 text-xs font-semibold text-white">
-                        Safety note: {hack.safetyNote}
-                      </div>
+                      <details className="atmos-hc-solid mt-3 rounded-2xl border border-amber-300/50 bg-amber-950/65 p-3 text-xs text-white">
+                        <summary className="cursor-pointer font-bold">
+                          Safety note: View precautions
+                        </summary>
+                        <p className="mt-1.5 font-medium leading-relaxed text-amber-50">
+                          {hack.safetyNote}
+                        </p>
+                      </details>
                     </div>
 
                     <div className="atmos-divider mt-3.5 flex flex-wrap items-center gap-2 border-t pt-3">
@@ -610,9 +624,6 @@ export function SmogActionPlanPanel({
                   <div className="atmos-display-num atmos-ink mt-1 font-mono text-2xl font-bold">
                     {formatNumber(plan.directImpact.community100HomesCo2eKg, 1)} kg CO2e
                   </div>
-                  <p className="atmos-muted mt-1 text-xs">
-                    Weekly CO2e avoided across 100 local homes
-                  </p>
                 </div>
                 <div className="atmos-card-soft border-sky-300/35 p-4">
                   <div className="atmos-muted text-xs font-bold uppercase tracking-wide">
@@ -621,9 +632,6 @@ export function SmogActionPlanPanel({
                   <div className="atmos-display-num atmos-ink mt-1 font-mono text-2xl font-bold">
                     {formatNumber(plan.directImpact.community100HomesPm25SavedG, 1)} g PM2.5
                   </div>
-                  <p className="atmos-muted mt-1 text-xs">
-                    Neighborhood PM2.5 emissions avoided
-                  </p>
                 </div>
               </div>
 
