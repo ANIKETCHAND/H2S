@@ -147,7 +147,7 @@ export function SmogCopilotChat({
           id="copilot-chat-drawer"
           role="region"
           aria-labelledby="copilot-chat-heading"
-          className="atmos-modal-card flex h-[min(600px,calc(100svh-5.5rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[26px] border border-white/25 shadow-[0_24px_64px_rgba(4,16,32,0.58)] sm:w-[400px] md:w-[420px]"
+          className="atmos-modal-card flex h-[min(560px,calc(100svh-9.25rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[26px] border border-white/25 shadow-[0_24px_64px_rgba(4,16,32,0.58)] sm:w-[400px] md:w-[420px]"
         >
           {/* Floating Popover Header */}
           <div className="atmos-divider flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">

@@ -22,7 +22,7 @@
   --atmos-bg-bottom: #1e5b75;
   --atmos-card-bg: rgba(12, 46, 78, 0.48);
   --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
-  --atmos-modal-bg: rgba(10, 25, 48, 0.88);
+  --atmos-modal-bg: rgba(8, 24, 48, 0.96);
   --atmos-bar-bg: rgba(16, 56, 94, 0.88);
   --atmos-border: rgba(255, 255, 255, 0.24);
   --atmos-border-strong: rgba(255, 255, 255, 0.36);
@@ -44,7 +44,7 @@
   --atmos-bg-bottom: #1e5b75;
   --atmos-card-bg: rgba(12, 46, 78, 0.48);
   --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
-  --atmos-modal-bg: rgba(10, 25, 48, 0.88);
+  --atmos-modal-bg: rgba(8, 24, 48, 0.96);
   --atmos-bar-bg: rgba(16, 56, 94, 0.88);
 }
 
@@ -54,7 +54,7 @@
   --atmos-bg-bottom: #5a4622;
   --atmos-card-bg: rgba(46, 33, 12, 0.62);
   --atmos-card-soft-bg: rgba(46, 33, 12, 0.48);
-  --atmos-modal-bg: rgba(38, 27, 10, 0.90);
+  --atmos-modal-bg: rgba(38, 27, 10, 0.96);
   --atmos-bar-bg: rgba(42, 30, 11, 0.90);
 }
 
@@ -64,7 +64,7 @@
   --atmos-bg-bottom: #4a391c;
   --atmos-card-bg: rgba(42, 29, 11, 0.66);
   --atmos-card-soft-bg: rgba(42, 29, 11, 0.52);
-  --atmos-modal-bg: rgba(34, 24, 9, 0.90);
+  --atmos-modal-bg: rgba(34, 24, 9, 0.96);
   --atmos-bar-bg: rgba(38, 27, 10, 0.91);
 }
 
@@ -74,7 +74,7 @@
   --atmos-bg-bottom: #2c3f4d;
   --atmos-card-bg: rgba(25, 39, 50, 0.60);
   --atmos-card-soft-bg: rgba(25, 39, 50, 0.48);
-  --atmos-modal-bg: rgba(20, 32, 42, 0.90);
+  --atmos-modal-bg: rgba(20, 32, 42, 0.96);
   --atmos-bar-bg: rgba(24, 38, 49, 0.90);
 }
 
@@ -84,7 +84,7 @@
   --atmos-bg-bottom: #050c1b;
   --atmos-card-bg: rgba(8, 19, 41, 0.62);
   --atmos-card-soft-bg: rgba(8, 19, 41, 0.48);
-  --atmos-modal-bg: rgba(6, 14, 32, 0.90);
+  --atmos-modal-bg: rgba(6, 14, 32, 0.97);
   --atmos-bar-bg: rgba(6, 15, 33, 0.92);
 }
 
@@ -94,7 +94,7 @@
   --atmos-bg-bottom: #1d3c42;
   --atmos-card-bg: rgba(18, 42, 47, 0.62);
   --atmos-card-soft-bg: rgba(18, 42, 47, 0.48);
-  --atmos-modal-bg: rgba(14, 34, 38, 0.90);
+  --atmos-modal-bg: rgba(14, 34, 38, 0.96);
   --atmos-bar-bg: rgba(16, 38, 43, 0.90);
 }
 
