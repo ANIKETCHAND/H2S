@@ -178,6 +178,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
 
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("VayuGuard");
+    await expect(page.locator("header").getByRole("link", { name: /^Home$/i })).toHaveCount(0);
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();

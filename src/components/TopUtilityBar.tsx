@@ -4,7 +4,6 @@ import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowLeft,
   Command,
   LocateFixed,
   Search,
@@ -73,19 +72,17 @@ export function TopUtilityBar({
         {/* Primary Single-Row Desktop / Responsive Mobile Frosted Utility Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 xl:flex-nowrap">
           <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
-            <div className="atmos-hc-solid atmos-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
-              <BrandMark size={20} />
-            </div>
             <h1 className="atmos-ink text-lg font-extrabold tracking-tight whitespace-nowrap">
-              VayuGuard
+              <Link
+                href="/"
+                className="flex shrink-0 items-center gap-1.5 rounded-2xl transition hover:opacity-90"
+              >
+                <span className="atmos-hc-solid atmos-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
+                  <BrandMark size={20} />
+                </span>
+                <span>VayuGuard</span>
+              </Link>
             </h1>
-            <Link
-              href="/"
-              className="atmos-pill"
-            >
-              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-              Home
-            </Link>
             {onOpenCommandPalette && (
               <button
                 type="button"
