@@ -257,7 +257,6 @@ export async function fetchGoogleAirQualityTelemetry(
       weatherBundle.daily && weatherBundle.daily.length > 0
         ? weatherBundle.daily
         : blhBundle?.daily;
-    const minuteCast = weatherBundle.minuteCast ?? blhBundle?.minuteCast;
     const astronomy = weatherBundle.astronomy ?? blhBundle?.astronomy;
 
     const inEurope = isInEuropeanCamsDomain(loc.lat, loc.lon);
@@ -272,7 +271,6 @@ export async function fetchGoogleAirQualityTelemetry(
       weather: weatherBundle.current,
       slices,
       dailyWeather,
-      minuteCast,
       astronomy,
       pressureDelta3hHpa: weatherBundle.pressureDelta3hHpa,
       pollen: {

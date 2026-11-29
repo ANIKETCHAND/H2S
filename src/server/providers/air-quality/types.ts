@@ -4,7 +4,6 @@ import type {
 import type {
   AirQualityDataSource,
   AstronomyMetrics,
-  MinuteCastStep,
   PollenSummary,
   PollutantMetrics,
   WeatherMetrics,
@@ -58,7 +57,6 @@ export interface CachedTelemetry {
   slices: HourlyTelemetrySlice[];
   dailyWeather?: DailyWeatherSlice[];
   dailyAqPeaks?: DailyAqPeakSlice[];
-  minuteCast?: MinuteCastStep[];
   astronomy?: AstronomyMetrics;
   pollen?: PollenSummary;
   pressureDelta3hHpa?: number;

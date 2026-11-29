@@ -13,7 +13,7 @@ Urban winter smog crises are not just static outdoor AQI numbers—they are **me
 1. **Winter Thermal Inversions:** Cold, dense surface air becomes capped beneath warmer air aloft (`low` boundary layer height + calm winds). Emissions from traffic, generators, solid-fuel heating, and stoves accumulate near breathing height during overnight and early-morning hours, creating acute PM2.5 and NO2 peaks.
 2. **Indoor/Outdoor PM2.5 Coupling:** Outdoor PM2.5 infiltrates homes through windows and building gaps (typically 40%–75% infiltration), while unvented gas cooking, incense, candles, and biomass burning can spike indoor concentrations above outdoor levels.
 3. **Unequal Household Vulnerability:** Infants/children, pregnant individuals, older adults, people with asthma/COPD, and outdoor workers absorb dramatically different doses due to minute ventilation (`L/min`), schedule timing, and mask/HEPA usage.
-4. **Actionability Gap:** Generic "air is poor" warnings rarely tell a household *exact safe ventilation hours*, *next-2h washout rain likelihood*, *real µg dose saved by closing windows + running a Corsi-Rosenthal box or wearing N95*, or *weekly CO2e & particulate savings scaled across neighborhoods*.
+4. **Actionability Gap:** Generic "air is poor" warnings rarely tell a household *exact safe ventilation hours*, *real µg dose saved by closing windows + running a Corsi-Rosenthal box or wearing N95*, or *weekly CO2e & particulate savings scaled across neighborhoods*.
 
 **VayuGuard** solves this cleanly across two focused routes:
 - **`/` (Sunlit Coastal Hero Entry):** Pure single-viewport One UI coastal landscape presenting live city air quality, WHO 24h limit exceedance, cleanest airing window, guest workspace launch, and Demo Family modal onboarding.
@@ -57,7 +57,7 @@ Large language models **personalize, explain, and synthesize**—they never inve
 │    `AirQualityBanner` (3-Ring AQI Gauge, 6 Pollutants/Dust/AOD, Scale Tabs)   │
 │    `WeatherTelemetryCard` (RealFeel, Shade, Gusts, Dew Point, Ceiling, BLH)   │
 │    `VentilationChart` (Smooth 24h Bezier Curve, Scrubber, Cards & Table Views)│
-│    `ExtendedForecastPanel` (2h Washout, Day/Night, Sub-Day, 5-Day Accordion)  │
+│    `ExtendedForecastPanel` (Day/Night, Sub-Day, 5-Day Accordion)             │
 │    `AstronomyAndHealthPanel` (Sun/Moon Arc + 8 Interactive Risk Cards)        │
 │    `ProfileManager` + `SmogActionPlanPanel` + `ImpactSimulatorPanel`          │
 │    Corner `VayuGuardAssistantIcon` Launcher + Popover Chat Drawer (`Vayu AI`) │
@@ -92,10 +92,10 @@ Large language models **personalize, explain, and synthesize**—they never inve
 
 1. **Single-Viewport Sunlit Coastal Entry (`/`):** Visitors immediately view live atmospheric conditions (`AQI`, ambient temperature, `PM2.5` vs WHO 24h limit, thermal inversion tier, cleanest window), sign in via **Demo Family** in an accessible keyboard-trapped dialog, or enter `/dashboard` directly as Guest.
 2. **`⌘K` Command Palette & Quick-Jump Workspace Navigation (`/dashboard`):** Press **`Ctrl+K` / `⌘K`** (or click **`Quick Jump ⌘K`**) to switch preset cities (*New Delhi*, *Bengaluru*, *London*, *Los Angeles*, *Salt Lake City*, *Beijing*), toggle `US EPA 2024` ↔ `India CPCB NAQI`, generate a routine plan, open the corner AI Assistant, trigger geolocation, or toggle accessibility modes.
-3. **AccuWeather-Parity Air Quality, Meteorology, 2h Washout & 5-Day Outlook:**
+3. **AccuWeather-Parity Air Quality, Meteorology & 5-Day Outlook:**
    - **3-Ring Concentric AQI Gauge & Pollutant/Scale Tabs:** Covers `PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, and `AOD` with expandable factor guides and severity scale breakdown.
    - **Extended Comfort Meteorology:** RealFeel vs. Shade, Wind Gusts, Dew Point, Indoor Humidity `@ 21°C`, Barometric Pressure tendency (`↑ Rising / ↔ Steady / ↓ Falling`), Cloud Ceiling, Boundary Layer Height, and Solar Brightness.
-   - **24-Hour Smooth Bezier Ventilation Curve & Forecast Accordions:** Scrub hourly windows across PM2.5/inversion vs. Temp/Wind/Humidity, expand all 24 hourly cards or an accessible screen-reader table, inspect Next-2h 15-min precipitation washout, Day/Night split, Morning/Afternoon/Evening/Overnight breakdown, and the unified 5-day weather + peak AQI forecast accordion.
+   - **24-Hour Smooth Bezier Ventilation Curve & Forecast Accordions:** Scrub hourly windows across PM2.5/inversion vs. Temp/Wind/Humidity, expand all 24 hourly cards or an accessible screen-reader table, and inspect Day/Night split, Morning/Afternoon/Evening/Overnight breakdown, and the unified 5-day weather + peak AQI forecast accordion.
    - **Sun & Moon Astronomy + 8 Health & Activity Risk Tiles:** Solar/lunar timings plus click-to-expand risk scores (`Asthma & Airway`, `Sinus Pressure`, `Dust & Dander`, `Outdoor Running`, `Cycling`, `Driving Visibility`, `Window Airing`, `Pollen & Allergens`).
 4. **Household Profiles, Gemini Action Plan & Interactive Direct Impact Simulator:** Families configure ventilation, HEPA/Corsi-Rosenthal filters, stove fuels, daily commute, and vulnerable household members persisted in **Turso Cloud / SQLite**; generate structured **Gemini (`gemini-3.1-flash-lite`)** action plans with **Inspect GenAI Prompt & Grounding**, **Mark Done & Log Impact**, and **Test in Simulator**; toggle switches/presets in the **Direct Impact Simulator**; and track cumulative neighborhood CO2e and µg PM2.5 savings.
 5. **Floating Corner AI Assistant (`VayuGuard Assistant`):** Accessible from the bottom-right coastal cloud mascot launcher (`Open VayuGuard AI Assistant`) or `⌘K` Command Palette, providing grounded live-AQI Q&A backed by `Gemini`, cited metric digests, quick starter questions, validation alerts, and an expandable `Telemetry` drawer.

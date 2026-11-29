@@ -32,9 +32,9 @@
   2. Inspect **`#aq-banner-section`**: highlight the 3-ring concentric AQI gauge, switch **`US EPA 2024`** <-> **`India CPCB NAQI`**, expand **`Health Advisory`** / **`Details`**, and inspect **`Current Pollutants`** (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`, `Dust`, `AOD`) vs **`Air Quality Scale`**.
   3. Scroll through **Atmospheric & Weather Conditions** (`RealFeel Shade`, `Dew Point`, `Indoor Comfort @ 21°C`, `Cloud Ceiling`, `Boundary Layer`, `Solar Brightness`).
   4. In **`#ventilation-section`**, scrub the smooth yellow-to-orange cubic Bezier hourly curve, toggle **`PM2.5 & Inversion`** <-> **`Temp, Wind & Humidity`**, and open **`Show Hourly Cards View`** / **`Show Hourly Data Table`**.
-  5. Scan **Multi-Horizon Forecast** (`2h Washout Cast`, `Today Daytime` vs `Tonight`, `Morning/Afternoon/Evening/Overnight`, 5-day weather + peak AQI accordion) and click a tile in **Health & Activity Risk Matrix** (`Asthma & Airway` / `Pollen & Allergens`).
+  5. Scan **Multi-Horizon Forecast** (`Today Daytime` vs `Tonight`, `Morning/Afternoon/Evening/Overnight`, 5-day weather + peak AQI accordion) and click a tile in **Health & Activity Risk Matrix** (`Asthma & Airway` / `Pollen & Allergens`).
 - **Narration:**
-  > "Inside `/dashboard`, VayuGuard pairs Open-Meteo and Google Air Quality telemetry with deterministic atmospheric physics: RealFeel Shade, indoor vapor-pressure equilibrium, 2-hour washout probability, a 24-hour Bezier ventilation scrubber, 5-day forecasts matched cleanly to real air-chemistry coverage, and eight daily respiratory and activity indices."
+  > "Inside `/dashboard`, VayuGuard pairs Open-Meteo and Google Air Quality telemetry with deterministic atmospheric physics: RealFeel Shade, indoor vapor-pressure equilibrium, a 24-hour Bezier ventilation scrubber, 5-day forecasts matched cleanly to real air-chemistry coverage, and eight daily respiratory and activity indices."
 
 ### 1:40 – 2:35 | Household Profiles, Gemini Structured Smog Plan & Prompt Inspector
 - **Actions:**
@@ -61,7 +61,7 @@ Smog alerts shouldn't just tell families the air is bad—they should pinpoint s
 
 For #BuildwithAI #PromptWarsVirtual (#Challenge6: Urban Air Quality Assistant), I built VayuGuard:
 - Pure sunlit coastal One UI hero landing page (/) + Demo Family session auth -> full /dashboard workspace with Cmd+K Quick Jump
-- AccuWeather-parity meteorology (RealFeel Shade, 2h Washout, 5-Day Weather & AQ Forecast, Sun/Moon Solar Arc, 8 Health/Activity Risk Indices) + smooth 24h Bezier ventilation window chart
+- AccuWeather-parity meteorology (RealFeel Shade, 5-Day Weather & AQ Forecast, Sun/Moon Solar Arc, 8 Health/Activity Risk Indices) + smooth 24h Bezier ventilation window chart
 - Deterministic EPA inhaled-dose & DEFRA/EPA emission engine paired cleanly with @google/genai Gemini structured JSON, Prompt Telemetry inspector & a floating corner Vayu AI copilot
 - Hosted live on Vercel + Turso Cloud LibSQL, WCAG 2.1 AA verified via axe-core & Playwright
 

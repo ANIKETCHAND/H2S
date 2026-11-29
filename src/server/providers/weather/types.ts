@@ -1,6 +1,5 @@
 import type {
   AstronomyMetrics,
-  MinuteCastStep,
   WeatherMetrics,
 } from "@/types/contracts";
 
@@ -65,7 +64,6 @@ export interface WeatherTelemetryBundle {
   current: WeatherMetrics;
   hourly: HourlyWeatherSlice[];
   daily?: DailyWeatherSlice[];
-  minuteCast?: MinuteCastStep[];
   astronomy?: AstronomyMetrics;
   utcOffsetSeconds?: number;
   pressureDelta3hHpa?: number;

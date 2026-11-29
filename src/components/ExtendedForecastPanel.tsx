@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import type { AirQualityReport, DailyForecastPoint } from "@/types/contracts";
 import {
-  formatClockTime,
   formatDurationHoursMinutes,
   formatNumber,
   getAqiVisualMeta,
@@ -21,21 +20,6 @@ import {
 interface ExtendedForecastPanelProps {
   report: AirQualityReport;
   highContrast?: boolean;
-}
-
-function buildWashoutSummary(
-  steps: NonNullable<AirQualityReport["minuteCast"]>,
-): string {
-  const totalMm = steps.reduce((sum, step) => sum + step.precipMm, 0);
-  const wetSteps = steps.filter((step) => step.precipMm > 0.05).length;
-
-  if (totalMm >= 0.5) {
-    return `Rain washout (${formatNumber(totalMm, 1)} mm · ${wetSteps} slots)`;
-  }
-  if (wetSteps > 0) {
-    return `Light trace (${formatNumber(totalMm, 1)} mm)`;
-  }
-  return "Dry 2h · 0 mm rain washout";
 }
 
 function formatShortDate(dateIso: string): string {
@@ -78,8 +62,8 @@ function DailyAqBadge({
 
 /**
  * Renders multi-horizon weather & smog forecasts in One UI frosted-glass cards:
- * 2-hour 15-min precipitation washout strip, Today Daytime vs Tonight split,
- * 4-period sub-day outlook, and expandable 5-day forecast accordion.
+ * Today Daytime vs Tonight split, 4-period sub-day outlook, and expandable
+ * 5-day forecast accordion.
  */
 export function ExtendedForecastPanel({
   report,
@@ -87,13 +71,11 @@ export function ExtendedForecastPanel({
 }: ExtendedForecastPanelProps) {
   const [expandedDayIso, setExpandedDayIso] = useState<string | null>(null);
 
-  const minuteCast = report.minuteCast;
   const dayNight = report.dayNight;
   const subDayPeriods = report.subDayPeriods;
   const dailyForecast = report.dailyForecast;
 
   const hasAnySection =
-    (minuteCast && minuteCast.length > 0) ||
     Boolean(dayNight) ||
     (subDayPeriods && subDayPeriods.length > 0) ||
     (dailyForecast && dailyForecast.length > 0);
@@ -135,73 +117,7 @@ export function ExtendedForecastPanel({
         </span>
       </div>
 
-      {/* 1. Next-2h Washout / MinuteCast compact sparkline strip */}
-      {minuteCast && minuteCast.length > 0 && (
-        <div className="atmos-card-soft p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="atmos-ink flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider sm:text-sm">
-              <CloudRain className={`h-4 w-4 ${coolIconTone}`} aria-hidden="true" />
-              Next-2h Washout &amp; Precipitation Cast
-            </h4>
-            <span className="vg-badge atmos-hc-solid atmos-ink rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs font-bold">
-              15-min intervals
-            </span>
-          </div>
-          <p className="vg-muted-text atmos-muted mt-1 text-xs font-medium">
-            {buildWashoutSummary(minuteCast)}
-          </p>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-8">
-            {minuteCast.map((step, idx) => {
-              const barHeightPct = Math.min(
-                100,
-                Math.max(14, Math.round((step.precipMm / 3) * 100)),
-              );
-              const isWet = step.precipMm > 0.05;
-              return (
-                <div
-                  key={`${step.timestampIso}-${idx}`}
-                  className={`atmos-card-soft flex flex-col items-center px-2 py-2.5 text-center ${
-                    isWet && !highContrast ? "bg-sky-400/20" : ""
-                  }`}
-                >
-                  <span className="atmos-ink font-mono text-[11px] font-bold">
-                    {formatClockTime(step.timestampIso)}
-                  </span>
-                  <div
-                    className={`my-1.5 flex h-5 w-full max-w-[36px] items-end justify-center rounded-sm p-0.5 ${
-                      highContrast ? "bg-slate-200" : "bg-white/15"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="w-full rounded-xs"
-                      style={{
-                        height: `${isWet ? barHeightPct : 16}%`,
-                        backgroundColor: isWet
-                          ? highContrast
-                            ? "#000000"
-                            : "#7DD3FC"
-                          : highContrast
-                            ? "#64748B"
-                            : "rgba(255,255,255,0.45)",
-                      }}
-                    />
-                  </div>
-                  <span className="atmos-ink font-mono text-[11px] font-extrabold">
-                    {formatNumber(step.precipMm, 1)} mm
-                  </span>
-                  <span className="vg-muted-text atmos-muted max-w-full truncate text-[10px] font-medium">
-                    {step.summary}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 2. Today Daytime vs Tonight Split */}
+      {/* 1. Today Daytime vs Tonight Split */}
       {dayNight && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[dayNight.daytime, dayNight.nighttime].map((half) => {

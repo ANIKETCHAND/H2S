@@ -8,7 +8,6 @@ import {
   computeSolarBrightnessIndex,
 } from "@/domain";
 import { logger } from "@/server/logging/logger";
-import type { MinuteCastStep } from "@/types/contracts";
 import { clamp, clampNonNegative, roundTo } from "@/utils/math";
 import type {
   DailyWeatherSlice,
@@ -21,7 +20,6 @@ import {
   extractAstronomyFromDaily,
   findCurrentHourIndex,
   formatDailyLabel,
-  formatMinuteCastSummary,
   moonPhaseToLabelAndIllumination,
   normalizeWindDegrees,
   wmoWeatherCodeToText,
@@ -29,11 +27,6 @@ import {
 
 interface OpenMeteoWeatherResponse {
   utc_offset_seconds?: number;
-  minutely_15?: {
-    time?: string[];
-    precipitation?: Array<number | null>;
-    weather_code?: Array<number | null>;
-  };
   hourly?: {
     time?: string[];
     temperature_2m?: Array<number | null>;
@@ -91,7 +84,7 @@ function finiteOrUndefined(value: unknown): number | undefined {
 }
 
 /**
- * Fetches hourly, 15-minute MinuteCast, and 5-day daily meteorology + boundary-layer height
+ * Fetches hourly and 5-day daily meteorology + boundary-layer height
  * in a SINGLE HTTP request to the zero-key Open-Meteo Forecast API.
  */
 export async function fetchOpenMeteoWeatherBundle(
@@ -149,7 +142,6 @@ export async function fetchOpenMeteoWeatherBundle(
     `${urls.openMeteoWeather}?latitude=${lat}&longitude=${lon}` +
     `&hourly=${hourlyParams}` +
     `&daily=${dailyParams}` +
-    `&minutely_15=precipitation,weather_code&forecast_minutely_15=8` +
     `&timezone=auto&forecast_days=${airQuality.weatherForecastDays}`;
 
   try {
@@ -404,27 +396,6 @@ export async function fetchOpenMeteoWeatherBundle(
       };
     });
 
-    const minuteRaw = data.minutely_15;
-    const minuteTimes = minuteRaw?.time ?? [];
-    const minuteCast: MinuteCastStep[] | undefined =
-      minuteTimes.length > 0
-        ? minuteTimes.slice(0, 8).map((timestampIso, idx) => {
-            const precipMm = roundTo(
-              clampNonNegative(minuteRaw?.precipitation?.[idx], 0),
-              2
-            );
-            const weatherCode = Math.round(
-              clampNonNegative(minuteRaw?.weather_code?.[idx], 0)
-            );
-            return {
-              timestampIso,
-              precipMm,
-              weatherCode,
-              summary: formatMinuteCastSummary(precipMm, weatherCode),
-            };
-          })
-        : undefined;
-
     const uvSliceWindow = hourly.slice(currentIdx, currentIdx + 24);
     const uvIndexMax =
       daily[0]?.uvMax ??
@@ -464,7 +435,6 @@ export async function fetchOpenMeteoWeatherBundle(
       },
       hourly,
       daily: daily.length > 0 ? daily : undefined,
-      minuteCast,
       astronomy,
     };
   } catch (error) {

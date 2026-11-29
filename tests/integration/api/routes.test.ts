@@ -849,7 +849,7 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(aqBody.weather.humidityPct).toBe(81);
   });
 
-  it("enriches /api/air-quality with 5-day forecast, 5-day AQ peaks, MinuteCast, astronomy, and EU-only pollen note", async () => {
+  it("enriches /api/air-quality with 5-day forecast, 5-day AQ peaks, astronomy, and EU-only pollen note", async () => {
     const now = new Date();
     const baseDate = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)
@@ -900,17 +900,10 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
       }
       if (url.includes("api.open-meteo.com/v1/forecast")) {
         expect(url).toContain("forecast_days=5");
-        expect(url).toContain("forecast_minutely_15=8");
+        expect(url).not.toContain("minutely_15");
         return new Response(
           JSON.stringify({
             utc_offset_seconds: 0,
-            minutely_15: {
-              time: Array.from({ length: 8 }, (_, idx) =>
-                new Date(now.getTime() + idx * 15 * 60_000).toISOString().slice(0, 16)
-              ),
-              precipitation: [0, 0, 0.3, 0.5, 0, 0, 0, 0],
-              weather_code: [1, 1, 61, 61, 2, 1, 1, 1],
-            },
             hourly: {
               time: times.slice(0, 48),
               temperature_2m: times.slice(0, 48).map((_, idx) => (idx % 24 >= 12 ? 21 : 10)),
@@ -970,7 +963,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     expect(res.status).toBe(200);
     const report = (await res.json()) as {
       hourlyForecast: unknown[];
-      minuteCast?: unknown[];
       subDayPeriods?: Array<{ period: string }>;
       dayNight?: { daytime: { narrative: string }; nighttime: { narrative: string } };
       dailyForecast?: Array<{ aqAvailable: boolean; aqiPeak?: number }>;
@@ -981,7 +973,6 @@ describe("VayuGuard API Integration Suite (:memory: DB)", () => {
     };
 
     expect(report.hourlyForecast).toHaveLength(24);
-    expect(report.minuteCast).toHaveLength(8);
     expect(report.subDayPeriods?.map((p) => p.period)).toEqual([
       "morning",
       "afternoon",

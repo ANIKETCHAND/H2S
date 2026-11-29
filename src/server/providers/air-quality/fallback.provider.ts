@@ -131,7 +131,6 @@ export function buildDeterministicFallbackTelemetry(
     slices,
     dailyWeather: weatherBundle.daily,
     dailyAqPeaks,
-    minuteCast: weatherBundle.minuteCast,
     astronomy: weatherBundle.astronomy,
     pollen: {
       available: false,

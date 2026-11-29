@@ -8,7 +8,6 @@ import {
 } from "@/domain";
 import type {
   AstronomyMetrics,
-  MinuteCastStep,
   WeatherMetrics,
 } from "@/types/contracts";
 import { clamp, clampNonNegative, roundTo } from "@/utils/math";
@@ -99,21 +98,6 @@ export function wmoWeatherCodeToText(code: unknown): string {
     return "Clear / Haze";
   }
   return WMO_CODE_LABELS[Math.round(code)] ?? "Partly cloudy";
-}
-
-/**
- * Summarizes a 15-minute MinuteCast precipitation step concisely.
- */
-export function formatMinuteCastSummary(precipMm: number, weatherCode: number): string {
-  const safeMm = roundTo(clampNonNegative(precipMm), 2);
-  if (safeMm <= 0.05) {
-    if (weatherCode === 45 || weatherCode === 48) return "Dry (Haze / Fog)";
-    return "Dry (0.0 mm)";
-  }
-  if (weatherCode >= 95) return `Storm rain (${safeMm.toFixed(1)} mm)`;
-  if (safeMm < 0.5) return `Light rain (${safeMm.toFixed(1)} mm)`;
-  if (safeMm < 2.0) return `Moderate rain (${safeMm.toFixed(1)} mm)`;
-  return `Heavy rain (${safeMm.toFixed(1)} mm)`;
 }
 
 /**
@@ -376,16 +360,6 @@ export function buildDeterministicWeatherBundle(
     weatherSource: "deterministic-fallback",
   };
 
-  const minuteCast: MinuteCastStep[] = Array.from({ length: 8 }, (_, idx) => {
-    const ts = new Date(now.getTime() + idx * 15 * 60_000);
-    return {
-      timestampIso: ts.toISOString(),
-      precipMm: 0,
-      weatherCode: isNorthernBasin ? 45 : 2,
-      summary: formatMinuteCastSummary(0, isNorthernBasin ? 45 : 2),
-    };
-  });
-
   const daily: DailyWeatherSlice[] = Array.from({ length: 5 }, (_, idx) => {
     const dayDt = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + idx)
@@ -433,5 +407,5 @@ export function buildDeterministicWeatherBundle(
 
   const astronomy = extractAstronomyFromDaily(daily);
 
-  return { current, hourly, daily, minuteCast, astronomy, pressureDelta3hHpa: 0 };
+  return { current, hourly, daily, astronomy, pressureDelta3hHpa: 0 };
 }

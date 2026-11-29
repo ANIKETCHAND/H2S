@@ -18,7 +18,6 @@ import {
   type DailyForecastPoint,
   type DayNightForecast,
   type HourlyForecastPoint,
-  type MinuteCastStep,
   type SubDayPeriod,
   type SubDayPeriodKey,
 } from "@/types/contracts";
@@ -543,10 +542,6 @@ export function buildAirQualityReportFromTelemetry(
   );
   const dayNight = buildDayNightForecast(telemetry);
   const dailyForecast = buildDailyForecastPoints(telemetry, standard);
-  const minuteCast: MinuteCastStep[] | undefined =
-    telemetry.minuteCast && telemetry.minuteCast.length > 0
-      ? telemetry.minuteCast.slice(0, 8)
-      : undefined;
   const astronomy: AstronomyMetrics | undefined = telemetry.astronomy;
 
   const allergyHealth = computeHealthAndActivityOutlook({
@@ -596,7 +591,6 @@ export function buildAirQualityReportFromTelemetry(
     bestVentilationWindow: windowSelection.windowLabel,
     healthAdvisory,
     hourlyForecast,
-    ...(minuteCast ? { minuteCast } : {}),
     subDayPeriods,
     dayNight,
     ...(dailyForecast ? { dailyForecast } : {}),

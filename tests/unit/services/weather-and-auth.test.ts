@@ -249,21 +249,11 @@ describe("Weather provider & telemetry caching", () => {
     expect(openMeteo.hourly[0]?.boundaryLayerHeightM).toBe(220);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    // Rich Open-Meteo payload with pressure_msl, minutely_15, daily, shortwave_radiation
+    // Rich Open-Meteo payload with pressure_msl, daily, shortwave_radiation
     fetchSpy.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           utc_offset_seconds: 0,
-          minutely_15: {
-            time: [
-              "2026-11-26T10:00",
-              "2026-11-26T10:15",
-              "2026-11-26T10:30",
-              "2026-11-26T10:45",
-            ],
-            precipitation: [0, 0.2, 0.6, 0],
-            weather_code: [2, 61, 61, 2],
-          },
           hourly: {
             time: [
               "2026-11-26T00:00",
@@ -325,7 +315,6 @@ describe("Weather provider & telemetry caching", () => {
     expect(rich.current.windGustsKmh).toBe(9);
     expect(rich.current.visibilityKm).toBe(9);
     expect(rich.current.cloudCeilingM).toBe(650);
-    expect(rich.minuteCast?.length).toBe(4);
     expect(rich.astronomy?.moonPhaseLabel).toBe("Full Moon");
     expect(rich.astronomy?.moonIlluminationPct).toBe(100);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
@@ -336,7 +325,6 @@ describe("Weather provider & telemetry caching", () => {
     expect(offline.current.weatherSource).toBe("deterministic-fallback");
     expect(offline.hourly.length).toBe(24);
     expect(offline.daily?.length).toBe(5);
-    expect(offline.minuteCast?.length).toBe(8);
     expect(offline.astronomy?.moonPhaseLabel.length).toBeGreaterThan(2);
   });
 

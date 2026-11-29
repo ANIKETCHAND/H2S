@@ -132,9 +132,9 @@ function PaletteDialogBody({
       {
         id: "sec-forecast",
         group: "Sections",
-        label: "2h Washout, Day/Night & 5-Day Forecast",
-        subtitle: "2h cast, sub-day & 5-day",
-        keywords: "section forecast washout minutecast day night 5 day",
+        label: "Day/Night & 5-Day Forecast",
+        subtitle: "Day/night, sub-day & 5-day",
+        keywords: "section forecast day night subday 5 day",
         badge: "Section",
         icon: "forecast",
         onSelect: () => {

@@ -919,7 +919,7 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
 
-    // Extended Forecast Section (MinuteCast 2h washout, Day & Night, 4-Period, 5-Day accordion)
+    // Extended Forecast Section (Day & Night, 4-Period, 5-Day accordion; no 2h Washout card)
     const extendedSection = page.locator("#extended-forecast-section");
     await expect(extendedSection).toBeVisible();
     await expect(
@@ -929,8 +929,8 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     ).toBeVisible();
     await expect(
       extendedSection.getByText(/Next-2h Washout & Precipitation Cast/i),
-    ).toBeVisible();
-    await expect(extendedSection.getByText(/15-min intervals/i)).toBeVisible();
+    ).toHaveCount(0);
+    await expect(extendedSection.getByText(/15-min intervals/i)).toHaveCount(0);
     await expect(extendedSection.getByText(/Today Daytime/i)).toBeVisible();
     await expect(extendedSection.getByText(/Tonight ·/i)).toBeVisible();
     await expect(
@@ -1107,10 +1107,10 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     // Navigates to section without yanking scroll back to header
     await openPaletteBtn.click();
     await expect(paletteDialog).toBeVisible();
-    await filterInput.fill("washout");
+    await filterInput.fill("5-Day");
     await paletteDialog
       .getByRole("option", {
-        name: /2h Washout, Day\/Night & 5-Day Forecast/i,
+        name: /Day\/Night & 5-Day Forecast/i,
       })
       .click();
     await expect(paletteDialog).not.toBeVisible();

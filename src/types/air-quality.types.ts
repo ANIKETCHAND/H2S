@@ -87,14 +87,6 @@ export const HourlyForecastPointSchema = z.object({
 });
 export type HourlyForecastPoint = z.infer<typeof HourlyForecastPointSchema>;
 
-export const MinuteCastStepSchema = z.object({
-  timestampIso: z.string().min(1),
-  precipMm: z.number().nonnegative(),
-  weatherCode: z.number().int().nonnegative(),
-  summary: z.string().min(1),
-});
-export type MinuteCastStep = z.infer<typeof MinuteCastStepSchema>;
-
 export const SubDayPeriodKeySchema = z.enum([
   "morning",
   "afternoon",
@@ -258,7 +250,6 @@ export const AirQualityReportSchema = z.object({
   bestVentilationWindow: z.string().min(1),
   healthAdvisory: z.string().min(1),
   hourlyForecast: z.array(HourlyForecastPointSchema),
-  minuteCast: z.array(MinuteCastStepSchema).max(8).optional(),
   subDayPeriods: z.array(SubDayPeriodSchema).max(4).optional(),
   dayNight: DayNightForecastSchema.optional(),
   dailyForecast: z.array(DailyForecastPointSchema).max(5).optional(),

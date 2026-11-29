@@ -269,7 +269,6 @@ export async function fetchOpenMeteoTelemetry(
     slices,
     dailyWeather: weatherBundle.daily,
     dailyAqPeaks,
-    minuteCast: weatherBundle.minuteCast,
     astronomy: weatherBundle.astronomy,
     pollen,
     pressureDelta3hHpa: weatherBundle.pressureDelta3hHpa,
