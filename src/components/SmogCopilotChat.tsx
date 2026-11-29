@@ -76,18 +76,18 @@ export function SmogCopilotChat({
     <section
       id="copilot-chat-section"
       aria-labelledby="copilot-chat-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
+      className="atmos-card scroll-mt-16 p-5 sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="atmos-divider flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <div>
           <h2
             id="copilot-chat-heading"
-            className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
+            className="atmos-ink flex items-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl"
           >
-            <MessageSquare className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
+            <MessageSquare className="h-5 w-5 shrink-0" aria-hidden="true" />
             VayuGuard GenAI Assistant
           </h2>
-          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-600 sm:text-sm">
+          <p className="atmos-muted mt-1 text-xs font-medium sm:text-sm">
             {profile
               ? `${profile.city}, ${profile.country} (${formatCountLabel(profile.members.length, "member")})`
               : "Active household"}
@@ -100,8 +100,10 @@ export function SmogCopilotChat({
         {lastTelemetry && (
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-                getAiModeBadge(lastTelemetry.aiMode).classes
+              className={`vg-badge atmos-hc-solid inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold text-white ${
+                lastTelemetry.aiMode === "gemini-live"
+                  ? "border-emerald-300/55 bg-emerald-950/75"
+                  : "border-white/30 bg-white/12"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -112,9 +114,9 @@ export function SmogCopilotChat({
               type="button"
               aria-expanded={showChatTelemetry}
               onClick={() => setShowChatTelemetry((prev) => !prev)}
-              className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-50"
+              className="atmos-secondary-btn px-3 py-1.5 text-xs"
             >
-              <Cpu className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
+              <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
               Telemetry
               {showChatTelemetry ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,13 +129,13 @@ export function SmogCopilotChat({
       </div>
 
       {showChatTelemetry && lastTelemetry && (
-        <div className="vg-terminal mt-3 rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-100">
+        <div className="vg-terminal mt-3 rounded-2xl border border-white/20 bg-slate-950/85 p-3.5 text-xs text-slate-100 backdrop-blur-md">
           <div className="flex flex-wrap gap-4 font-mono">
             <span>Model: {lastTelemetry.model}</span>
             <span>Mode: {lastTelemetry.aiMode}</span>
             <span>Latency: {Math.round(lastTelemetry.latencyMs)} ms</span>
           </div>
-          <p className="mt-1.5 font-mono text-blue-200">
+          <p className="mt-1.5 font-mono text-sky-200">
             Digest: {lastTelemetry.contextDigest}
           </p>
         </div>
@@ -147,7 +149,7 @@ export function SmogCopilotChat({
             type="button"
             disabled={isSending || !profile}
             onClick={() => void handleQuickPrompt(question)}
-            className="vg-secondary-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold text-slate-900 transition hover:border-[#0B4F9C]/40 hover:bg-blue-50/70 hover:text-[#0B4F9C] disabled:opacity-60"
+            className="atmos-secondary-btn max-w-full rounded-full px-3.5 py-2 text-left text-xs font-semibold whitespace-normal disabled:opacity-60"
           >
             {question}
           </button>
@@ -162,10 +164,10 @@ export function SmogCopilotChat({
         aria-live="polite"
         aria-relevant="additions"
         aria-label="Conversation history with VayuGuard Assistant"
-        className="vg-subcard mt-4 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+        className="atmos-card-soft mt-4 max-h-96 space-y-3 overflow-y-auto p-4"
       >
         {messages.length === 0 ? (
-          <p className="vg-muted-text text-sm text-slate-600">
+          <p className="atmos-muted text-sm">
             Ask about ventilation windows, indoor filtration, masks, or member safety.
           </p>
         ) : (
@@ -180,32 +182,38 @@ export function SmogCopilotChat({
                 }`}
               >
                 <div
-                  className={`max-w-3xl rounded-2xl border px-4 py-3 text-sm ${
+                  className={`max-w-3xl rounded-2xl px-4 py-3 text-sm ${
                     isAssistant
-                      ? "border-slate-200 bg-white text-slate-900"
-                      : "border-[#0B4F9C] bg-[#0B4F9C] text-white"
+                      ? "atmos-card-soft"
+                      : "atmos-hc-solid border border-white bg-white/95 text-slate-900 shadow-sm"
                   }`}
                 >
                   <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-extrabold">
+                    <span className={`font-extrabold ${isAssistant ? "atmos-ink" : "text-slate-900"}`}>
                       {isAssistant ? "VayuGuard Assistant" : "You"}
                     </span>
                     <span
-                      className={isAssistant ? "text-slate-600" : "text-blue-100"}
+                      className={isAssistant ? "atmos-muted" : "text-slate-700"}
                     >
                       {formatObservedTime(msg.createdAtIso)}
                     </span>
                     {isAssistant && msg.aiMode && (
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.classes}`}
+                        className={`vg-badge atmos-hc-solid rounded-full border px-2 py-0.5 text-[10px] font-bold text-white ${
+                          msg.aiMode === "gemini-live"
+                            ? "border-emerald-300/55 bg-emerald-950/75"
+                            : "border-white/30 bg-white/12"
+                        }`}
                       >
                         {badge.label}
                       </span>
                     )}
                   </div>
-                  <p className="whitespace-pre-line leading-relaxed">{msg.content}</p>
+                  <p className={`whitespace-pre-line leading-relaxed ${isAssistant ? "atmos-ink" : "text-slate-900"}`}>
+                    {msg.content}
+                  </p>
                   {isAssistant && msg.citedMetricDigest && (
-                    <div className="mt-2 rounded-md border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-blue-950">
+                    <div className="atmos-hc-solid mt-2.5 rounded-xl border border-sky-300/40 bg-sky-950/65 px-3 py-2 font-mono text-[11px] font-semibold text-white">
                       Grounded metrics: {msg.citedMetricDigest}
                     </div>
                   )}
@@ -217,7 +225,7 @@ export function SmogCopilotChat({
 
         {isSending && (
           <div className="flex items-start">
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">
+            <div className="atmos-card-soft atmos-ink rounded-2xl px-4 py-2.5 text-xs font-bold">
               Checking telemetry &amp; household context...
             </div>
           </div>
@@ -228,7 +236,7 @@ export function SmogCopilotChat({
       {activeError && (
         <div
           role="alert"
-          className="mt-3 flex items-center gap-2 rounded-lg border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-semibold text-red-950"
+          className="atmos-hc-alert mt-3 flex items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{activeError}</span>
@@ -249,13 +257,13 @@ export function SmogCopilotChat({
             if (validationError) setValidationError(null);
           }}
           placeholder="Ask about ventilation, masks, filtration, or family safety..."
-          className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-600"
+          className="atmos-input min-w-0 flex-1 rounded-full px-4 py-2.5 text-sm font-medium"
         />
         <button
           type="submit"
           disabled={isSending || !profile}
           aria-busy={isSending}
-          className="vg-primary-btn inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B4F9C] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#083D7A] disabled:cursor-not-allowed disabled:opacity-60"
+          className="atmos-primary-btn px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           {isSending ? "Thinking..." : "Ask VayuGuard"}

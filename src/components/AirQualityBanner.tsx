@@ -36,6 +36,7 @@ interface AirQualityBannerProps {
   report: AirQualityReport | null;
   isLoading: boolean;
   seniorMode: boolean;
+  highContrast?: boolean;
 }
 
 function SeverityIcon({
@@ -61,10 +62,33 @@ function SeverityIcon({
   }
 }
 
+function resolveLuminousAccent(
+  severity: ReturnType<typeof getAqiVisualMeta>["severityLevel"],
+  highContrast: boolean,
+  fallbackHex: string,
+): string {
+  if (highContrast) return fallbackHex;
+  switch (severity) {
+    case "good":
+      return "#34D399";
+    case "moderate":
+      return "#FBBF24";
+    case "usg":
+      return "#FB923C";
+    case "unhealthy":
+      return "#F87171";
+    case "very_unhealthy":
+      return "#C084FC";
+    case "hazardous":
+      return "#FB7185";
+  }
+}
+
 export function AirQualityBanner({
   report,
   isLoading,
   seniorMode,
+  highContrast = false,
 }: AirQualityBannerProps) {
   const [aqTab, setAqTab] = useState<"pollutants" | "scale">("pollutants");
   const [expandedPollutant, setExpandedPollutant] = useState<string | null>("pm25");
@@ -74,12 +98,12 @@ export function AirQualityBanner({
       <section
         id="aq-banner-section"
         aria-labelledby="aq-banner-heading"
-        className="vg-card rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+        className="atmos-card p-6"
       >
-        <h2 id="aq-banner-heading" className="text-lg font-bold text-slate-900">
+        <h2 id="aq-banner-heading" className="atmos-ink text-lg font-extrabold">
           Live Smog &amp; Winter Inversion Command
         </h2>
-        <p className="mt-2 text-sm text-slate-700" aria-live="polite">
+        <p className="atmos-muted mt-2 text-sm font-medium" aria-live="polite">
           Loading live atmospheric telemetry and air quality forecast...
         </p>
       </section>
@@ -120,145 +144,124 @@ export function AirQualityBanner({
   const outerCirc = 2 * Math.PI * outerR;
   const midCirc = 2 * Math.PI * midR;
   const innerCirc = 2 * Math.PI * innerR;
+  const ringAccentHex = resolveLuminousAccent(
+    aqiMeta.severityLevel,
+    highContrast,
+    aqiMeta.accentHex,
+  );
 
   return (
     <section
       id="aq-banner-section"
       aria-labelledby="aq-banner-heading"
-      className={`vg-card rounded-2xl border border-slate-200 border-l-8 ${aqiMeta.borderClasses} bg-white p-5 shadow-xs sm:p-7`}
+      className="space-y-6"
     >
-      {/* Top Location & Concentric AQI Gauge Row */}
-      <div className="flex flex-wrap items-start justify-between gap-5 border-b border-slate-200 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2
-              id="aq-banner-heading"
-              className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"
-            >
-              <MapPin className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
-              {report.city}, {report.country}
-            </h2>
-            <span
-              className={`vg-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${sourceMeta.classes}`}
-            >
-              {sourceMeta.label}
-            </span>
-          </div>
-          <p className="vg-muted-text text-xs font-medium text-slate-600 sm:text-sm">
-            <span className="font-mono">
-              {report.lat.toFixed(2)}, {report.lon.toFixed(2)}
-            </span>{" "}
-            · {formatObservedTime(report.observedAtIso)}
-            {isLoading ? " · Updating..." : ""}
-          </p>
-        </div>
-
-        {/* 3-Ring Concentric Dotted Circular AQI Gauge + Severity Bar */}
-        <div className="flex flex-wrap items-center gap-5">
-          <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
-            <svg
-              viewBox="0 0 132 132"
-              aria-hidden="true"
-              className="h-32 w-32 -rotate-90"
-            >
-              {/* Outer dotted track + active arc */}
-              <circle
-                cx="66"
-                cy="66"
-                r={outerR}
-                fill="none"
-                stroke="#CBD5E1"
-                strokeWidth="4.5"
-                strokeDasharray="2 5"
-              />
-              <circle
-                cx="66"
-                cy="66"
-                r={outerR}
-                fill="none"
-                stroke={aqiMeta.accentHex}
-                strokeWidth="5.5"
-                strokeLinecap="round"
-                strokeDasharray={`${(outerCirc * gaugeProgress).toFixed(1)} ${outerCirc.toFixed(1)}`}
-              />
-              {/* Middle dotted ring */}
-              <circle
-                cx="66"
-                cy="66"
-                r={midR}
-                fill="none"
-                stroke="#94A3B8"
-                strokeWidth="2.5"
-                strokeDasharray="2 6"
-              />
-              <circle
-                cx="66"
-                cy="66"
-                r={midR}
-                fill="none"
-                stroke={aqiMeta.accentHex}
-                strokeOpacity="0.65"
-                strokeWidth="2.5"
-                strokeDasharray={`${(midCirc * Math.min(1, gaugeProgress * 0.92)).toFixed(1)} ${midCirc.toFixed(1)}`}
-              />
-              {/* Inner concentric dotted ring */}
-              <circle
-                cx="66"
-                cy="66"
-                r={innerR}
-                fill="none"
-                stroke="#CBD5E1"
-                strokeWidth="2"
-                strokeDasharray="1.5 4.5"
-              />
-              <circle
-                cx="66"
-                cy="66"
-                r={innerR}
-                fill="none"
-                stroke={aqiMeta.accentHex}
-                strokeOpacity="0.45"
-                strokeWidth="2"
-                strokeDasharray={`${(innerCirc * Math.min(1, gaugeProgress * 0.85)).toFixed(1)} ${innerCirc.toFixed(1)}`}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="font-mono text-3xl font-black tracking-tight text-slate-900">
-                {report.aqi}
-              </span>
-              <span className="vg-muted-text text-[10px] font-extrabold uppercase tracking-wider text-slate-700">
-                AQI
+      {/* Hero Atmospheric Display Card */}
+      <div className="atmos-card p-5 sm:p-7">
+        {/* Location & Live Source Header */}
+        <div className="atmos-divider flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2
+                id="aq-banner-heading"
+                className="atmos-ink flex items-center gap-2 text-2xl font-extrabold tracking-tight sm:text-3xl"
+              >
+                <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {report.city}, {report.country}
+              </h2>
+              <span
+                className={`vg-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${sourceMeta.classes}`}
+              >
+                {sourceMeta.label}
               </span>
             </div>
+            <p className="vg-muted-text atmos-muted text-xs font-medium sm:text-sm">
+              <span className="font-mono">
+                {report.lat.toFixed(2)}, {report.lon.toFixed(2)}
+              </span>{" "}
+              · {formatObservedTime(report.observedAtIso)}
+              {isLoading ? " · Updating..." : ""}
+            </p>
           </div>
 
-          <div className="max-w-sm space-y-2.5">
-            <div
-              className={`vg-badge inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 ${aqiMeta.badgeClasses}`}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`vg-badge inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-extrabold ${aqiMeta.badgeClasses}`}
             >
-              <SeverityIcon severity={aqiMeta.severityLevel} className="h-5 w-5 shrink-0" />
+              <SeverityIcon severity={aqiMeta.severityLevel} className="h-4 w-4 shrink-0" />
+              <span>{aqiMeta.label}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {aqiMeta.standardLabel} ({peerStandardLabel}: {peerAqiValue})
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* One UI Oversized Hero Temp + AQI Readout & 3-Ring Gauge */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
+          <div className="min-w-0 flex-1 space-y-4">
+            <div className="flex flex-wrap items-center gap-5 sm:gap-7">
+              {/* Temperature Hero Metric */}
               <div>
-                <div className="text-sm font-extrabold uppercase tracking-wide">
-                  {aqiMeta.label}
+                <div className="flex items-baseline gap-2">
+                  <span className="atmos-hero-num atmos-ink text-5xl sm:text-6xl lg:text-7xl">
+                    {Math.round(report.weather.temperatureC)}°
+                  </span>
+                  <div className="space-y-0.5">
+                    <div className="atmos-ink text-sm font-bold sm:text-base">
+                      {report.weather.conditionText}
+                    </div>
+                    <div className="atmos-muted text-xs font-medium">
+                      Feels like {formatNumber(report.weather.feelsLikeC, 0)}°C
+                    </div>
+                  </div>
                 </div>
-                <div className="text-xs font-bold">
-                  {aqiMeta.standardLabel} · {peerStandardLabel}: {peerAqiValue}
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="atmos-divider hidden h-14 border-l sm:block"
+              />
+
+              {/* AQI Hero Metric */}
+              <div className="flex items-baseline gap-2.5">
+                <span className="atmos-hero-num atmos-ink text-5xl sm:text-6xl lg:text-7xl">
+                  {report.aqi}
+                </span>
+                <div className="space-y-0.5">
+                  <span className="atmos-muted block text-xs font-extrabold uppercase tracking-wider">
+                    AQI
+                  </span>
+                  <span className="atmos-ink block text-xs font-semibold sm:text-sm">
+                    {POLLUTANT_META[report.dominantPollutant].name} driver
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-6 gap-1" aria-hidden="true">
+            {/* 6-Band Scale Progress + Health Advisory */}
+            <div className="max-w-2xl space-y-2">
+              <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
                 {scaleBands.map((band) => {
                   const isActive =
                     report.aqi >= band.minAqi && report.aqi <= band.maxAqi;
+                  const bandColor = resolveLuminousAccent(
+                    band.severityLevel,
+                    highContrast,
+                    band.accentHex,
+                  );
                   return (
                     <div
                       key={band.rangeLabel}
-                      className={`h-1.5 rounded-full transition ${
-                        isActive ? "ring-2 ring-slate-900 ring-offset-1" : "opacity-55"
+                      className={`h-2 rounded-full transition ${
+                        isActive
+                          ? highContrast
+                            ? "ring-2 ring-black ring-offset-1"
+                            : "ring-2 ring-white ring-offset-1 ring-offset-transparent"
+                          : "opacity-45"
                       }`}
-                      style={{ backgroundColor: band.accentHex }}
+                      style={{ backgroundColor: bandColor }}
                     />
                   );
                 })}
@@ -267,299 +270,394 @@ export function AirQualityBanner({
                 Current air quality is {report.aqi} ({aqiMeta.label}) under{" "}
                 {aqiMeta.standardLabel}.
               </p>
-              <p className="vg-muted-text text-xs font-medium leading-relaxed text-slate-700">
+              <p className="vg-muted-text atmos-muted text-xs font-medium leading-relaxed sm:text-sm">
                 {report.healthAdvisory}
               </p>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Simple Senior Mode Plain-Language Callout */}
-      {seniorMode && (
-        <div className="mt-5 rounded-xl border-2 border-[#0B4F9C] bg-blue-50/70 p-4 text-slate-900">
-          <p className="text-base font-extrabold">
-            Plain-Language Summary for Today:
-          </p>
-          <p className="mt-1 text-base font-medium leading-relaxed">
-            Air quality in {report.city} is <strong>{report.category}</strong> (AQI{" "}
-            {report.aqi}), {formatNumber(report.weather.temperatureC, 1)}°C (
-            {report.weather.conditionText}). Fine dust (PM2.5) is{" "}
-            <strong>{formatNumber(whoMultiplier, 1)} times</strong> the World Health
-            Organization daily safe limit.{" "}
-            <strong>Best time to open windows: {report.bestVentilationWindow}.</strong>{" "}
-            {report.healthAdvisory}
-          </p>
-        </div>
-      )}
-
-      {/* Command Metrics Row: Hairline-divided 3-column summary */}
-      <div className="vg-subcard mt-5 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/40 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-        {/* WHO 2021 Exceedance */}
-        <div className="p-4">
-          <div className="vg-muted-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            WHO 2021 Guideline Exceedance
-          </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black text-slate-900">
-              {formatNumber(whoMultiplier, 1)}x
-            </span>
-            <span className="text-xs font-semibold text-slate-700">
-              24h limit (15 µg/m³)
-            </span>
-          </div>
-          <p className="vg-muted-text mt-1 text-xs text-slate-600">
-            Driver:{" "}
-            <strong className="text-slate-900">
-              {POLLUTANT_META[report.dominantPollutant].name}
-            </strong>{" "}
-            ({getStandardLabel(report.standard)})
-          </p>
-        </div>
-
-        {/* Inversion Trap Risk */}
-        <div className="p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="vg-muted-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              Winter Inversion Trap Risk
-            </span>
-            <span
-              className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${inversionMeta.classes}`}
+          {/* 3-Ring Concentric Dotted Circular AQI Gauge */}
+          <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
+            <svg
+              viewBox="0 0 132 132"
+              aria-hidden="true"
+              className="h-32 w-32 -rotate-90"
             >
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              {inversionMeta.label}
-            </span>
+              <circle
+                cx="66"
+                cy="66"
+                r={outerR}
+                fill="none"
+                stroke="currentColor"
+                className="atmos-ink opacity-20"
+                strokeWidth="4.5"
+                strokeDasharray="2 5"
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={outerR}
+                fill="none"
+                stroke={ringAccentHex}
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                strokeDasharray={`${(outerCirc * gaugeProgress).toFixed(1)} ${outerCirc.toFixed(1)}`}
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={midR}
+                fill="none"
+                stroke="currentColor"
+                className="atmos-ink opacity-20"
+                strokeWidth="2.5"
+                strokeDasharray="2 6"
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={midR}
+                fill="none"
+                stroke={ringAccentHex}
+                strokeOpacity="0.72"
+                strokeWidth="2.5"
+                strokeDasharray={`${(midCirc * Math.min(1, gaugeProgress * 0.92)).toFixed(1)} ${midCirc.toFixed(1)}`}
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={innerR}
+                fill="none"
+                stroke="currentColor"
+                className="atmos-ink opacity-15"
+                strokeWidth="2"
+                strokeDasharray="1.5 4.5"
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={innerR}
+                fill="none"
+                stroke={ringAccentHex}
+                strokeOpacity="0.5"
+                strokeWidth="2"
+                strokeDasharray={`${(innerCirc * Math.min(1, gaugeProgress * 0.85)).toFixed(1)} ${innerCirc.toFixed(1)}`}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="atmos-display-num atmos-ink text-3xl font-bold tracking-tight">
+                {report.aqi}
+              </span>
+              <span className="vg-muted-text atmos-muted text-[10px] font-extrabold uppercase tracking-wider">
+                AQI
+              </span>
+            </div>
           </div>
-          <p className="mt-2 text-xs font-medium leading-relaxed text-slate-800 sm:text-sm">
-            {report.inversionReason}
-          </p>
         </div>
 
-        {/* Best Ventilation Window (distinct signal — no duplicated healthAdvisory) */}
-        <div className="bg-emerald-50/35 p-4">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            Best Ventilation Window
-          </div>
-          <p className="mt-1.5 font-mono text-base font-extrabold text-emerald-950">
-            {report.bestVentilationWindow}
-          </p>
-          <p className="vg-muted-text mt-1 text-xs font-medium text-slate-700">
-            {ventilationHint}
-          </p>
-        </div>
-      </div>
-
-      {/* Live Weather & Extended Conditions Strip */}
-      <WeatherTelemetryCard report={report} />
-
-      {/* Current Pollutants / Air Quality Scale Segmented Tab Switcher */}
-      <div className="mt-6 border-t border-slate-200 pt-5">
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
-            Measured Pollutants &amp; Severity Scale
-          </h3>
-
-          <div
-            role="tablist"
-            aria-label="Air quality pollutant and scale tabs"
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
-          >
-            <button
-              id="aq-tab-pollutants"
-              type="button"
-              role="tab"
-              aria-selected={aqTab === "pollutants"}
-              aria-controls="aq-panel-pollutants"
-              onClick={() => setAqTab("pollutants")}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                aqTab === "pollutants"
-                  ? "bg-[#0B4F9C] text-white shadow-xs"
-                  : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
-              }`}
-            >
-              Current Pollutants
-            </button>
-            <button
-              id="aq-tab-scale"
-              type="button"
-              role="tab"
-              aria-selected={aqTab === "scale"}
-              aria-controls="aq-panel-scale"
-              onClick={() => setAqTab("scale")}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                aqTab === "scale"
-                  ? "bg-[#0B4F9C] text-white shadow-xs"
-                  : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
-              }`}
-            >
-              Air Quality Scale
-            </button>
-          </div>
-        </div>
-
-        {aqTab === "pollutants" ? (
-          <div
-            id="aq-panel-pollutants"
-            role="tabpanel"
-            aria-labelledby="aq-tab-pollutants"
-            className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {pollutantReadings.map((item) => {
-              const isGuideOpen = expandedPollutant === item.key;
-              return (
-                <div
-                  key={item.key}
-                  className={`vg-subcard overflow-hidden rounded-xl border bg-white ${
-                    item.isDominant ? "border-[#0B4F9C]/70" : "border-slate-200"
-                  }`}
-                >
-                  <div
-                    className="h-1 w-full"
-                    style={{ backgroundColor: item.accentHex }}
-                    aria-hidden="true"
-                  />
-                  <div className="p-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-extrabold text-slate-900">
-                            {item.name}
-                          </span>
-                          {item.isDominant && (
-                            <span className="vg-badge rounded bg-[#0B4F9C] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                              Driver
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-                          <span className="font-mono text-xl font-black text-slate-900">
-                            {item.valueDisplay}
-                          </span>
-                          <span className="text-xs font-semibold text-slate-700">
-                            {item.unit}
-                          </span>
-                          {item.secondaryValueDisplay && (
-                            <span className="vg-muted-text font-mono text-[11px] font-medium text-slate-600">
-                              ({item.secondaryValueDisplay})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span
-                          className={`vg-badge rounded-full border px-2 py-0.5 text-[11px] font-bold ${item.badgeClasses}`}
-                        >
-                          {item.tierLabel}
-                        </span>
-                        {typeof item.subIndex === "number" && (
-                          <span className="vg-muted-text font-mono text-[11px] font-semibold text-slate-600">
-                            Sub-AQI {item.subIndex}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                      <span className="vg-muted-text text-xs font-semibold text-slate-600">
-                        {item.whoComparison}
-                      </span>
-                      <button
-                        type="button"
-                        aria-expanded={isGuideOpen}
-                        onClick={() =>
-                          setExpandedPollutant((prev) =>
-                            prev === item.key ? null : item.key,
-                          )
-                        }
-                        className="vg-secondary-btn inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-[#0B4F9C] hover:bg-slate-100"
-                      >
-                        Guide
-                        {isGuideOpen ? (
-                          <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-
-                    {isGuideOpen && (
-                      <p className="vg-muted-text mt-2 border-t border-slate-100 pt-2 text-xs font-medium leading-snug text-slate-700">
-                        <strong className="text-slate-900">{item.fullName}:</strong>{" "}
-                        {item.guide}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div
-            id="aq-panel-scale"
-            role="tabpanel"
-            aria-labelledby="aq-tab-scale"
-            className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {scaleBands.map((band) => {
-              const isCurrent =
-                report.aqi >= band.minAqi && report.aqi <= band.maxAqi;
-              return (
-                <div
-                  key={band.rangeLabel}
-                  className={`vg-subcard overflow-hidden rounded-xl border bg-white ${
-                    isCurrent ? "border-2 border-slate-900" : "border-slate-200"
-                  }`}
-                >
-                  <div
-                    className="h-1 w-full"
-                    style={{ backgroundColor: band.accentHex }}
-                    aria-hidden="true"
-                  />
-                  <div className="p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`vg-badge rounded-full border px-2.5 py-0.5 text-xs font-bold ${band.badgeClasses}`}
-                      >
-                        {band.category}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {isCurrent && (
-                          <span className="vg-badge rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                            Current
-                          </span>
-                        )}
-                        <span className="font-mono text-xs font-extrabold text-slate-900">
-                          {band.rangeLabel}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="vg-muted-text mt-2 text-xs font-medium leading-snug text-slate-700">
-                      {band.healthGuidance}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Simple Senior Mode Plain-Language Callout */}
+        {seniorMode && (
+          <div className="atmos-card-soft mt-5 border-2 border-white/55 p-4 sm:p-5">
+            <p className="atmos-ink text-base font-extrabold">
+              Plain-Language Summary for Today:
+            </p>
+            <p className="atmos-ink mt-1 text-base font-medium leading-relaxed">
+              Air quality in {report.city} is <strong>{report.category}</strong> (AQI{" "}
+              {report.aqi}), {formatNumber(report.weather.temperatureC, 1)}°C (
+              {report.weather.conditionText}). Fine dust (PM2.5) is{" "}
+              <strong>{formatNumber(whoMultiplier, 1)} times</strong> the World Health
+              Organization daily safe limit.{" "}
+              <strong>Best time to open windows: {report.bestVentilationWindow}.</strong>{" "}
+              {report.healthAdvisory}
+            </p>
           </div>
         )}
+
+        {/* Command Metrics Strip: 3 Frosted Translucent Insight Tiles */}
+        <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {/* WHO 2021 Exceedance */}
+          <div className="atmos-card-soft p-4">
+            <div className="vg-muted-text atmos-muted text-[11px] font-bold uppercase tracking-wider">
+              WHO 2021 Guideline Exceedance
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span className="atmos-display-num atmos-ink text-2xl font-bold sm:text-3xl">
+                {formatNumber(whoMultiplier, 1)}x
+              </span>
+              <span className="atmos-muted text-xs font-semibold">
+                WHO 24h limit (15 µg/m³)
+              </span>
+            </div>
+            <p className="vg-muted-text atmos-muted mt-1.5 text-xs">
+              Driver:{" "}
+              <strong className="atmos-ink">
+                {POLLUTANT_META[report.dominantPollutant].name}
+              </strong>{" "}
+              ({getStandardLabel(report.standard)})
+            </p>
+          </div>
+
+          {/* Winter Inversion Trap Risk */}
+          <div className="atmos-card-soft p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="vg-muted-text atmos-muted text-[11px] font-bold uppercase tracking-wider">
+                Winter Inversion Trap Risk
+              </span>
+              <span
+                className={`vg-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${inversionMeta.classes}`}
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                {inversionMeta.label}
+              </span>
+            </div>
+            <p className="atmos-ink mt-2 text-xs font-medium leading-relaxed sm:text-sm">
+              {report.inversionReason}
+            </p>
+          </div>
+
+          {/* Best Ventilation Window */}
+          <div className="atmos-card-soft p-4">
+            <div className="atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-emerald-400"
+              />
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Best Ventilation Window
+            </div>
+            <p className="atmos-ink mt-1.5 font-mono text-base font-extrabold">
+              {report.bestVentilationWindow}
+            </p>
+            <p className="vg-muted-text atmos-muted mt-1 text-xs font-medium">
+              {ventilationHint}
+            </p>
+          </div>
+        </div>
+
+        {/* Live Weather & Extended Conditions One UI Bento Grid */}
+        <WeatherTelemetryCard report={report} highContrast={highContrast} />
+
+        {/* Current Pollutants / Air Quality Scale Segmented Tab Switcher */}
+        <div className="atmos-divider mt-6 border-t pt-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="atmos-ink text-xs font-extrabold uppercase tracking-wider sm:text-sm">
+              Measured Pollutants &amp; Severity Scale
+            </h3>
+
+            <div
+              role="tablist"
+              aria-label="Air quality pollutant and scale tabs"
+              className="atmos-pill-track max-w-full flex-wrap"
+            >
+              <button
+                id="aq-tab-pollutants"
+                type="button"
+                role="tab"
+                aria-selected={aqTab === "pollutants"}
+                aria-controls="aq-panel-pollutants"
+                data-active={aqTab === "pollutants" ? "true" : "false"}
+                onClick={() => setAqTab("pollutants")}
+                className="atmos-pill"
+              >
+                Current Pollutants
+              </button>
+              <button
+                id="aq-tab-scale"
+                type="button"
+                role="tab"
+                aria-selected={aqTab === "scale"}
+                aria-controls="aq-panel-scale"
+                data-active={aqTab === "scale" ? "true" : "false"}
+                onClick={() => setAqTab("scale")}
+                className="atmos-pill"
+              >
+                Air Quality Scale
+              </button>
+            </div>
+          </div>
+
+          {aqTab === "pollutants" ? (
+            <div
+              id="aq-panel-pollutants"
+              role="tabpanel"
+              aria-labelledby="aq-tab-pollutants"
+              className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+            >
+              {pollutantReadings.map((item) => {
+                const isGuideOpen = expandedPollutant === item.key;
+                const barAccent = highContrast
+                  ? item.accentHex
+                  : item.key === "pm25" || item.key === "pm10"
+                    ? "#FBBF24"
+                    : item.key === "dust" || item.key === "aerosolOpticalDepth"
+                      ? "#FB923C"
+                      : "#7DD3FC";
+                return (
+                  <div
+                    key={item.key}
+                    className={`atmos-card-soft overflow-hidden ${
+                      item.isDominant
+                        ? highContrast
+                          ? "ring-2 ring-black"
+                          : "ring-1 ring-white/60"
+                        : ""
+                    }`}
+                  >
+                    <div
+                      className="h-1 w-full"
+                      style={{ backgroundColor: barAccent }}
+                      aria-hidden="true"
+                    />
+                    <div className="p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="atmos-ink text-sm font-extrabold">
+                              {item.name}
+                            </span>
+                            {item.isDominant && (
+                              <span className="vg-badge rounded-full border border-sky-700 bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-950">
+                                Driver
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                            <span className="atmos-display-num atmos-ink text-2xl font-bold">
+                              {item.valueDisplay}
+                            </span>
+                            <span className="atmos-muted text-xs font-semibold">
+                              {item.unit}
+                            </span>
+                            {item.secondaryValueDisplay && (
+                              <span className="vg-muted-text atmos-muted font-mono text-[11px] font-medium">
+                                ({item.secondaryValueDisplay})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span
+                            className={`vg-badge rounded-full border px-2 py-0.5 text-[11px] font-bold ${item.badgeClasses}`}
+                          >
+                            {item.tierLabel}
+                          </span>
+                          {typeof item.subIndex === "number" && (
+                            <span className="vg-muted-text atmos-muted font-mono text-[11px] font-semibold">
+                              Sub-AQI {item.subIndex}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="atmos-divider mt-2.5 flex items-center justify-between gap-2 border-t pt-2">
+                        <span className="vg-muted-text atmos-muted text-xs font-semibold">
+                          {item.whoComparison}
+                        </span>
+                        <button
+                          type="button"
+                          aria-expanded={isGuideOpen}
+                          onClick={() =>
+                            setExpandedPollutant((prev) =>
+                              prev === item.key ? null : item.key,
+                            )
+                          }
+                          className="atmos-pill px-2.5 py-0.5 text-[11px]"
+                        >
+                          Guide
+                          {isGuideOpen ? (
+                            <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+
+                      {isGuideOpen && (
+                        <p className="vg-muted-text atmos-muted atmos-divider mt-2 border-t pt-2 text-xs font-medium leading-snug">
+                          <strong className="atmos-ink">{item.fullName}:</strong>{" "}
+                          {item.guide}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              id="aq-panel-scale"
+              role="tabpanel"
+              aria-labelledby="aq-tab-scale"
+              className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+            >
+              {scaleBands.map((band) => {
+                const isCurrent =
+                  report.aqi >= band.minAqi && report.aqi <= band.maxAqi;
+                const bandColor = resolveLuminousAccent(
+                  band.severityLevel,
+                  highContrast,
+                  band.accentHex,
+                );
+                return (
+                  <div
+                    key={band.rangeLabel}
+                    className={`atmos-card-soft overflow-hidden ${
+                      isCurrent
+                        ? highContrast
+                          ? "ring-2 ring-black"
+                          : "ring-2 ring-white"
+                        : ""
+                    }`}
+                  >
+                    <div
+                      className="h-1 w-full"
+                      style={{ backgroundColor: bandColor }}
+                      aria-hidden="true"
+                    />
+                    <div className="p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`vg-badge rounded-full border px-2.5 py-0.5 text-xs font-bold ${band.badgeClasses}`}
+                        >
+                          {band.category}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {isCurrent && (
+                            <span className="vg-badge rounded-full border border-white bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-950">
+                              Current
+                            </span>
+                          )}
+                          <span className="atmos-ink font-mono text-xs font-extrabold">
+                            {band.rangeLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="vg-muted-text atmos-muted mt-2 text-xs font-medium leading-snug">
+                        {band.healthGuidance}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 24-Hour Clean-Air Ventilation Window Chart, Scrubber & Hourly Accordion */}
-      <div className="mt-6">
-        <VentilationChart
-          hourlyForecast={report.hourlyForecast}
-          standard={report.standard}
-          bestVentilationWindow={report.bestVentilationWindow}
-        />
-      </div>
+      {/* 24-Hour Clean-Air Ventilation Window Chart, Scrubber & Hourly Cards */}
+      <VentilationChart
+        hourlyForecast={report.hourlyForecast}
+        standard={report.standard}
+        bestVentilationWindow={report.bestVentilationWindow}
+        highContrast={highContrast}
+      />
 
       {/* Multi-Horizon Washout, Day/Night Split, Sub-Day & 10-Day Forecast */}
-      <ExtendedForecastPanel report={report} />
+      <ExtendedForecastPanel report={report} highContrast={highContrast} />
 
       {/* Sun & Moon Astronomy + Health & Activity Risk Matrix */}
-      <AstronomyAndHealthPanel report={report} />
+      <AstronomyAndHealthPanel report={report} highContrast={highContrast} />
     </section>
   );
 }

@@ -29,6 +29,7 @@ import {
 
 interface AstronomyAndHealthPanelProps {
   report: AirQualityReport;
+  highContrast?: boolean;
 }
 
 function HealthCardIcon({
@@ -84,11 +85,34 @@ function computeSolarProgress(
   };
 }
 
+function resolveLuminousBarColor(barColorHex: string, highContrast: boolean): string {
+  if (highContrast) return "#000000";
+  switch (barColorHex) {
+    case "#047857":
+      return "#34D399";
+    case "#0F766E":
+      return "#5EEAD4";
+    case "#B45309":
+      return "#FBBF24";
+    case "#C2410C":
+      return "#FB923C";
+    case "#B91C1C":
+      return "#F87171";
+    case "#881337":
+      return "#FB7185";
+    default:
+      return "#94A3B8";
+  }
+}
+
 /**
- * Displays Sun & Moon Astronomy and an AccuWeather-inspired 8-card Health & Activity
- * overview grid paired with an expandable factor breakdown drawer.
+ * Displays translucent One UI Sun & Moon Astronomy cards and an 8-card Health & Activity
+ * overview matrix paired with an expandable factor breakdown drawer.
  */
-export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps) {
+export function AstronomyAndHealthPanel({
+  report,
+  highContrast = false,
+}: AstronomyAndHealthPanelProps) {
   const astronomy = report.astronomy;
   const healthCards = report.allergyHealth;
   const pollen = report.pollen;
@@ -142,29 +166,32 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
       )
     : [];
 
+  const warmIconTone = highContrast ? "text-black" : "text-amber-300";
+  const coolIconTone = highContrast ? "text-black" : "text-sky-200";
+
   return (
     <div
       id="astronomy-health-section"
       aria-labelledby="astronomy-health-heading"
-      className="mt-6 space-y-5 border-t border-slate-200 pt-6"
+      className="atmos-card space-y-5 p-5 sm:p-7"
     >
       <div className="flex items-center gap-2">
-        <Sun className="h-4 w-4 text-amber-700" aria-hidden="true" />
+        <Sun className={`h-4 w-4 ${warmIconTone}`} aria-hidden="true" />
         <h3
           id="astronomy-health-heading"
-          className="text-sm font-extrabold uppercase tracking-wider text-slate-900 sm:text-base"
+          className="atmos-ink text-sm font-extrabold uppercase tracking-wider sm:text-base"
         >
           Sun &amp; Moon Astronomy + Health &amp; Activity Outlook
         </h3>
       </div>
 
-      {/* Sun & Moon Astronomy Cards — clean flat hairline stat rows */}
+      {/* Sun & Moon Astronomy Cards */}
       {astronomy && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Solar Arc & Daylight */}
-          <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
-              <Sunrise className="h-4 w-4 text-amber-700" aria-hidden="true" />
+          <div className="atmos-card-soft p-4 sm:p-5">
+            <h4 className="atmos-ink flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider sm:text-sm">
+              <Sunrise className={`h-4 w-4 ${warmIconTone}`} aria-hidden="true" />
               Solar Arc &amp; Daylight
             </h4>
 
@@ -179,13 +206,15 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                   y1={cyCenter}
                   x2="240"
                   y2={cyCenter}
-                  stroke="#CBD5E1"
+                  stroke="currentColor"
+                  className="atmos-muted opacity-30"
                   strokeWidth="2"
                 />
                 <path
                   d={`M ${cxCenter - radius} ${cyCenter} A ${radius} ${radius} 0 0 1 ${cxCenter + radius} ${cyCenter}`}
                   fill="none"
-                  stroke="#94A3B8"
+                  stroke="currentColor"
+                  className="atmos-muted opacity-35"
                   strokeWidth="2.5"
                   strokeDasharray="5 5"
                 />
@@ -193,58 +222,74 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                   <path
                     d={`M ${cxCenter - radius} ${cyCenter} A ${radius} ${radius} 0 0 1 ${sunX.toFixed(1)} ${sunY.toFixed(1)}`}
                     fill="none"
-                    stroke="#B45309"
+                    stroke={highContrast ? "#000000" : "#FBBF24"}
                     strokeWidth="3.5"
                     strokeLinecap="round"
                   />
                 )}
-                <circle cx={cxCenter - radius} cy={cyCenter} r="4" fill="#0B4F9C" />
-                <circle cx={cxCenter + radius} cy={cyCenter} r="4" fill="#0B4F9C" />
+                <circle
+                  cx={cxCenter - radius}
+                  cy={cyCenter}
+                  r="4"
+                  fill={highContrast ? "#000000" : "#7DD3FC"}
+                />
+                <circle
+                  cx={cxCenter + radius}
+                  cy={cyCenter}
+                  r="4"
+                  fill={highContrast ? "#000000" : "#7DD3FC"}
+                />
                 <circle
                   cx={sunX}
                   cy={sunY}
                   r="8"
-                  fill={solar.isDaylight ? "#D97706" : "#334155"}
-                  stroke="#FFFFFF"
+                  fill={
+                    solar.isDaylight
+                      ? highContrast
+                        ? "#000000"
+                        : "#FBBF24"
+                      : "#475569"
+                  }
+                  stroke={highContrast ? "#FFFFFF" : "#FEF08A"}
                   strokeWidth="2.5"
                 />
               </svg>
 
               <div className="grid w-full grid-cols-2 gap-x-5 gap-y-2.5 text-xs">
-                <div className="border-b border-slate-100 pb-2">
-                  <span className="vg-muted-text flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-                    <Sunrise className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                <div className="atmos-divider border-b pb-2">
+                  <span className="vg-muted-text atmos-muted flex items-center gap-1 text-[11px] font-semibold">
+                    <Sunrise className={`h-3.5 w-3.5 ${warmIconTone}`} aria-hidden="true" />
                     Sunrise
                   </span>
-                  <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                  <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                     {formatClockTime(astronomy.sunriseIso)}
                   </span>
                 </div>
 
-                <div className="border-b border-slate-100 pb-2">
-                  <span className="vg-muted-text flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-                    <Sunset className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
+                <div className="atmos-divider border-b pb-2">
+                  <span className="vg-muted-text atmos-muted flex items-center gap-1 text-[11px] font-semibold">
+                    <Sunset className={`h-3.5 w-3.5 ${coolIconTone}`} aria-hidden="true" />
                     Sunset
                   </span>
-                  <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                  <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                     {formatClockTime(astronomy.sunsetIso)}
                   </span>
                 </div>
 
                 <div>
-                  <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
+                  <span className="vg-muted-text atmos-muted block text-[11px] font-semibold">
                     Daylight
                   </span>
-                  <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                  <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                     {formatDurationHoursMinutes(astronomy.daylightDurationSec)}
                   </span>
                 </div>
 
                 <div>
-                  <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
+                  <span className="vg-muted-text atmos-muted block text-[11px] font-semibold">
                     Sunshine
                   </span>
-                  <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                  <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                     {formatDurationHoursMinutes(astronomy.sunshineDurationSec)}
                   </span>
                 </div>
@@ -253,26 +298,26 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
           </div>
 
           {/* Lunar Phase & Moonrise/Moonset */}
-          <div className="vg-subcard flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
-              <Moon className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
+          <div className="atmos-card-soft flex flex-col justify-between p-4 sm:p-5">
+            <h4 className="atmos-ink flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider sm:text-sm">
+              <Moon className={`h-4 w-4 ${coolIconTone}`} aria-hidden="true" />
               Lunar Cycle &amp; Illumination
             </h4>
 
             <div className="my-3 flex items-center gap-4">
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-white"
+                className="atmos-hc-solid atmos-ink flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10"
                 aria-hidden="true"
               >
-                <Moon className="h-6 w-6 text-amber-300" />
+                <Moon className={`h-6 w-6 ${warmIconTone}`} />
               </div>
               <div>
-                <div className="text-base font-extrabold text-slate-900">
+                <div className="atmos-ink text-base font-extrabold">
                   {astronomy.moonPhaseLabel}
                 </div>
-                <div className="vg-muted-text text-xs font-semibold text-slate-600 sm:text-sm">
+                <div className="vg-muted-text atmos-muted text-xs font-semibold sm:text-sm">
                   Illumination{" "}
-                  <span className="font-mono font-extrabold text-slate-900">
+                  <span className="atmos-ink font-mono font-extrabold">
                     {typeof astronomy.moonIlluminationPct === "number"
                       ? `${Math.round(astronomy.moonIlluminationPct)}%`
                       : "—"}
@@ -281,20 +326,20 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 border-t border-slate-100 pt-2.5 text-xs">
+            <div className="atmos-divider grid grid-cols-2 gap-x-6 border-t pt-2.5 text-xs">
               <div>
-                <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
+                <span className="vg-muted-text atmos-muted block text-[11px] font-semibold">
                   Moonrise
                 </span>
-                <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                   {formatClockTime(astronomy.moonriseIso)}
                 </span>
               </div>
               <div>
-                <span className="vg-muted-text block text-[11px] font-semibold text-slate-600">
+                <span className="vg-muted-text atmos-muted block text-[11px] font-semibold">
                   Moonset
                 </span>
-                <span className="mt-0.5 block font-mono text-sm font-extrabold text-slate-900">
+                <span className="atmos-ink mt-0.5 block font-mono text-sm font-extrabold">
                   {formatClockTime(astronomy.moonsetIso)}
                 </span>
               </div>
@@ -303,10 +348,10 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
         </div>
       )}
 
-      {/* Health & Activity Risk Matrix — crisp AccuWeather-style overview cards */}
+      {/* Health & Activity Risk Matrix — 8 frosted cards */}
       {healthCards && healthCards.length > 0 && (
-        <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <h4 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+        <div className="atmos-card-soft p-4 sm:p-5">
+          <h4 className="atmos-ink mb-3.5 text-xs font-extrabold uppercase tracking-wider sm:text-sm">
             Health &amp; Activity Risk Matrix
           </h4>
 
@@ -314,6 +359,7 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
             {healthCards.map((card) => {
               const visual = getHealthCardVisualMeta(card);
               const isSelected = activeCard?.key === card.key;
+              const barColor = resolveLuminousBarColor(visual.barColorHex, highContrast);
               return (
                 <button
                   key={card.key}
@@ -321,17 +367,19 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                   aria-expanded={isSelected}
                   aria-controls="health-card-detail-drawer"
                   onClick={() => setSelectedKey(card.key)}
-                  className={`vg-subcard flex w-full flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
+                  className={`atmos-card-soft flex w-full flex-col gap-2.5 p-3.5 text-left transition ${
                     isSelected
-                      ? "border-2 border-[#0B4F9C] bg-blue-50/45"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+                      ? highContrast
+                        ? "ring-2 ring-black"
+                        : "ring-2 ring-white/85"
+                      : "hover:bg-white/10"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-xs font-extrabold text-slate-900 sm:text-sm">
+                    <span className="atmos-ink flex items-center gap-2 text-xs font-extrabold sm:text-sm">
                       <HealthCardIcon
                         cardKey={card.key}
-                        className="h-4 w-4 shrink-0 text-[#0B4F9C]"
+                        className={`h-4 w-4 shrink-0 ${coolIconTone}`}
                       />
                       {card.label}
                     </span>
@@ -342,16 +390,18 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                     </span>
                   </div>
 
-                  {/* AccuWeather-style 2px horizontal severity bar */}
+                  {/* 2.5px horizontal severity bar */}
                   <div
-                    className="h-[2px] w-full overflow-hidden rounded-full bg-slate-200"
+                    className={`h-[3px] w-full overflow-hidden rounded-full ${
+                      highContrast ? "bg-slate-200" : "bg-white/20"
+                    }`}
                     aria-hidden="true"
                   >
                     <div
                       className="h-full rounded-full"
                       style={{
                         width: `${visual.fillPct}%`,
-                        backgroundColor: visual.barColorHex,
+                        backgroundColor: barColor,
                       }}
                     />
                   </div>
@@ -364,15 +414,15 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
           {activeCard && (
             <div
               id="health-card-detail-drawer"
-              className="vg-subcard mt-3.5 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+              className="atmos-card-soft mt-4 p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <HealthCardIcon
                     cardKey={activeCard.key}
-                    className="h-4 w-4 text-[#0B4F9C]"
+                    className={`h-4 w-4 ${coolIconTone}`}
                   />
-                  <h5 className="text-sm font-extrabold text-slate-900">
+                  <h5 className="atmos-ink text-sm font-extrabold">
                     {activeCard.label} — Factor Breakdown
                   </h5>
                   <span
@@ -381,40 +431,40 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                     {activeCard.tier}
                   </span>
                 </div>
-                <span className="vg-muted-text font-mono text-xs font-bold text-slate-700">
+                <span className="vg-muted-text atmos-muted font-mono text-xs font-bold">
                   {activeCard.available === false
                     ? "N/A"
                     : `${Math.round(activeCard.score)}/100`}
                 </span>
               </div>
 
-              <p className="mt-2 text-xs font-medium leading-relaxed text-slate-800 sm:text-sm">
+              <p className="atmos-ink mt-2 text-xs font-medium leading-relaxed sm:text-sm">
                 {activeCard.reason}
               </p>
               {activeCard.note && (
-                <p className="vg-muted-text mt-1 text-xs font-medium text-slate-600">
+                <p className="vg-muted-text atmos-muted mt-1 text-xs font-medium">
                   {activeCard.note}
                 </p>
               )}
 
               {/* Pollen species breakdown when Pollen & Allergens is selected */}
               {activeCard.key === "pollen" && pollen && (
-                <div className="mt-3 border-t border-slate-200 pt-3">
+                <div className="atmos-divider mt-3 border-t pt-3">
                   {pollen.available && pollenSpecies.length > 0 ? (
                     <div className="grid grid-cols-2 gap-x-5 gap-y-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
                       {pollenSpecies.map((item) => (
                         <div key={item.name}>
-                          <span className="vg-muted-text block font-semibold text-slate-600">
+                          <span className="vg-muted-text atmos-muted block font-semibold">
                             {item.name}
                           </span>
-                          <span className="font-mono font-extrabold text-slate-900">
+                          <span className="atmos-ink font-mono font-extrabold">
                             {item.value.toFixed(1)} grains/m³
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="vg-muted-text text-xs font-semibold text-slate-700">
+                    <p className="vg-muted-text atmos-muted text-xs font-semibold">
                       {pollen.note}
                     </p>
                   )}
@@ -424,12 +474,12 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
               {/* 5-Day Outlook */}
               {multiDayBars.length > 0 &&
                 !(activeCard.key === "pollen" && pollen?.available === false) && (
-                  <div className="mt-3 border-t border-slate-200 pt-3">
+                  <div className="atmos-divider mt-3 border-t pt-3">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-slate-900">
+                      <span className="atmos-ink font-bold">
                         5-Day Outlook ({activeCard.label})
                       </span>
-                      <span className="vg-muted-text text-[11px] font-medium text-slate-600">
+                      <span className="vg-muted-text atmos-muted text-[11px] font-medium">
                         Days 1–5 forecast
                       </span>
                     </div>
@@ -440,32 +490,38 @@ export function AstronomyAndHealthPanel({ report }: AstronomyAndHealthPanelProps
                           score: bar.score,
                           tier: bar.tier,
                         });
+                        const barColor = resolveLuminousBarColor(
+                          barVisual.barColorHex,
+                          highContrast,
+                        );
                         return (
                           <div
                             key={bar.dateIso}
-                            className="vg-subcard rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+                            className="atmos-card-soft p-2.5 text-xs"
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-bold text-slate-900">
+                              <span className="atmos-ink font-bold">
                                 {bar.dayLabel}
                               </span>
-                              <span className="font-mono font-bold text-slate-800">
+                              <span className="atmos-ink font-mono font-bold">
                                 {bar.score}
                               </span>
                             </div>
                             <div
-                              className="my-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
+                              className={`my-1.5 h-1.5 w-full overflow-hidden rounded-full ${
+                                highContrast ? "bg-slate-200" : "bg-white/20"
+                              }`}
                               aria-hidden="true"
                             >
                               <div
                                 className="h-full rounded-full"
                                 style={{
                                   width: `${barVisual.fillPct}%`,
-                                  backgroundColor: barVisual.barColorHex,
+                                  backgroundColor: barColor,
                                 }}
                               />
                             </div>
-                            <div className="vg-muted-text text-[11px] font-semibold text-slate-600">
+                            <div className="vg-muted-text atmos-muted text-[11px] font-semibold">
                               {bar.tier}
                             </div>
                           </div>

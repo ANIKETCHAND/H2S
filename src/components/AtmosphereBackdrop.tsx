@@ -25,9 +25,9 @@ const TONE_PALETTES: Record<AtmosphereTone, TonePaletteConfig> = {
     bottomFadeGradient:
       "linear-gradient(180deg, rgba(46, 115, 142, 0) 0%, rgba(46, 115, 142, 0.34) 48%, #2E738E 78%, #1E5B75 100%)",
     scrimGradient:
-      "linear-gradient(90deg, rgba(11, 29, 52, 0.34) 0%, rgba(11, 29, 52, 0.14) 55%, rgba(11, 29, 52, 0.04) 100%)",
+      "linear-gradient(90deg, rgba(12, 52, 98, 0.36) 0%, rgba(12, 52, 98, 0.12) 52%, rgba(12, 52, 98, 0) 100%)",
     imageFilter: "none",
-    imageOpacityClass: "opacity-95",
+    imageOpacityClass: "opacity-100",
   },
   haze: {
     imageSrc: "/images/atmosphere-haze.jpg",
@@ -45,9 +45,9 @@ const TONE_PALETTES: Record<AtmosphereTone, TonePaletteConfig> = {
     imageSrc: "/images/atmosphere-haze.jpg",
     baseColor: "#4A391C",
     skyGradient:
-      "linear-gradient(180deg, #9A7236 0%, #B88B44 40%, #7E6332 76%, #5A4622 100%)",
+      "linear-gradient(180deg, #9A7236 0%, #B88B44 40%, #7E6332 76%, #4A391C 100%)",
     bottomFadeGradient:
-      "linear-gradient(180deg, rgba(90, 70, 34, 0) 0%, rgba(90, 70, 34, 0.52) 48%, #634C26 78%, #5A4622 100%)",
+      "linear-gradient(180deg, rgba(90, 70, 34, 0) 0%, rgba(90, 70, 34, 0.52) 48%, #634C26 78%, #4A391C 100%)",
     scrimGradient:
       "linear-gradient(90deg, rgba(38, 26, 10, 0.46) 0%, rgba(38, 26, 10, 0.22) 55%, rgba(38, 26, 10, 0.08) 100%)",
     imageFilter: "saturate(0.86) contrast(1.06) brightness(0.9)",
@@ -129,10 +129,14 @@ function BackdropLayers({
       className="atmos-backdrop-media pointer-events-none absolute inset-0 overflow-hidden"
       style={{
         backgroundColor: palette.baseColor,
-        backgroundImage: palette.skyGradient,
       }}
     >
-      <div className={bandClass}>
+      <div
+        className={bandClass}
+        style={{
+          backgroundImage: palette.skyGradient,
+        }}
+      >
         {showImage && (
           <Image
             src={palette.imageSrc}

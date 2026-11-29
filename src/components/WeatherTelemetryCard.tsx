@@ -27,40 +27,36 @@ import {
 
 interface WeatherTelemetryCardProps {
   report: AirQualityReport;
+  highContrast?: boolean;
 }
 
 /**
- * Displays live Google Weather or Open-Meteo atmospheric metrics in a calm,
- * AccuWeather-inspired hairline-divided primary + secondary layout.
+ * Displays live Google Weather or Open-Meteo atmospheric metrics in a serene
+ * One UI 2x3 frosted-glass tile grid with secondary dispersion & comfort telemetry.
  */
-export function WeatherTelemetryCard({ report }: WeatherTelemetryCardProps) {
+export function WeatherTelemetryCard({
+  report,
+  highContrast = false,
+}: WeatherTelemetryCardProps) {
   const { weather } = report;
   const badge = getWeatherSourceBadge(weather.weatherSource);
   const currentBlh = report.hourlyForecast[0]?.boundaryLayerHeightM;
   const tendency = formatPressureTendency(weather.pressureTendency);
-
-  const hasExtendedDetails =
-    typeof weather.feelsLikeShadeC === "number" ||
-    typeof weather.windGustsKmh === "number" ||
-    typeof weather.dewPointC === "number" ||
-    typeof weather.indoorHumidityEstPct === "number" ||
-    typeof weather.cloudCoverPct === "number" ||
-    typeof weather.visibilityKm === "number" ||
-    weather.cloudCeilingM !== undefined ||
-    typeof weather.solarBrightnessIndex === "number";
+  const iconTone = highContrast ? "text-black" : "text-sky-200";
+  const warmIconTone = highContrast ? "text-black" : "text-amber-300";
 
   return (
     <div
       aria-label="Live atmospheric and weather telemetry"
-      className="vg-subcard mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      className="atmos-card-soft mt-5 p-4 sm:p-5"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+      <div className="atmos-divider mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Cloud className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 sm:text-sm">
+          <Cloud className={`h-4 w-4 ${iconTone}`} aria-hidden="true" />
+          <h3 className="atmos-ink text-xs font-extrabold uppercase tracking-wider sm:text-sm">
             Atmospheric &amp; Weather Conditions
           </h3>
-          <span className="vg-badge rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-900">
+          <span className="vg-badge atmos-hc-solid atmos-ink rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs font-bold">
             {weather.conditionText}
           </span>
         </div>
@@ -72,221 +68,225 @@ export function WeatherTelemetryCard({ report }: WeatherTelemetryCardProps) {
         </span>
       </div>
 
-      {/* Primary 8 conditions — clean hairline grid without nested box borders */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-        <div className="border-b border-slate-100 pb-2.5">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Thermometer className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-            Temperature
+      {/* Primary 2x3 One UI Frosted Metric Bento Tiles */}
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
+        {/* 1. Feels Like + Temperature */}
+        <div className="atmos-card-soft flex min-w-0 flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Thermometer className={`h-3.5 w-3.5 ${warmIconTone}`} aria-hidden="true" />
+              Feels Like
+            </div>
+            <div className="atmos-display-num atmos-ink mt-1.5 text-2xl font-bold sm:text-3xl">
+              {formatNumber(weather.feelsLikeC, 1)} °C
+            </div>
           </div>
-          <div className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-            {formatNumber(weather.temperatureC, 1)} °C
-          </div>
-        </div>
-
-        <div className="border-b border-slate-100 pb-2.5">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Thermometer className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
-            Feels Like
-          </div>
-          <div className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-            {formatNumber(weather.feelsLikeC, 1)} °C
-          </div>
-        </div>
-
-        <div className="border-b border-slate-100 pb-2.5">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Droplets className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-            Humidity
-          </div>
-          <div className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-            {Math.round(weather.humidityPct)}%
-          </div>
-        </div>
-
-        <div className="border-b border-slate-100 pb-2.5">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Wind className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-            Wind &amp; Compass
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-extrabold text-slate-900 sm:text-base">
-            <span
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50"
-              title={`Wind from ${weather.windCompass} (${Math.round(weather.windDirectionDeg)}°)`}
-            >
-              <Compass
-                className="h-3.5 w-3.5 text-[#0B4F9C]"
-                style={{ transform: `rotate(${Math.round(weather.windDirectionDeg)}deg)` }}
-                aria-hidden="true"
-              />
+          <div className="atmos-divider mt-2.5 flex items-baseline justify-between gap-2 border-t pt-2 text-xs">
+            <span className="vg-muted-text atmos-muted font-semibold">
+              Temperature
             </span>
-            <span>
-              {formatNumber(weather.windSpeedKmh, 1)} km/h {weather.windCompass}
+            <span className="atmos-ink font-mono font-bold">
+              {formatNumber(weather.temperatureC, 1)} °C
             </span>
           </div>
         </div>
 
-        <div className="border-b border-slate-100 pb-2.5 sm:border-b-0 sm:pb-0">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Gauge className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
-            Pressure
+        {/* 2. RealFeel Shade + UV Index */}
+        <div className="atmos-card-soft flex flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Sun className={`h-3.5 w-3.5 ${warmIconTone}`} aria-hidden="true" />
+              {typeof weather.feelsLikeShadeC === "number"
+                ? "RealFeel Shade"
+                : "Solar UV"}
+            </div>
+            <div className="atmos-display-num atmos-ink mt-1.5 text-2xl font-bold sm:text-3xl">
+              {typeof weather.feelsLikeShadeC === "number"
+                ? `${formatNumber(weather.feelsLikeShadeC, 1)} °C`
+                : `UV ${formatNumber(weather.uvIndex, 1)}`}
+            </div>
           </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="font-mono text-base font-extrabold text-slate-900 sm:text-lg">
-              {Math.round(weather.pressureHpa)} hPa
+          <div className="atmos-divider mt-2.5 flex flex-wrap items-baseline justify-between gap-2 border-t pt-2 text-xs">
+            <span className="vg-muted-text atmos-muted font-semibold">
+              UV Index
             </span>
-            {weather.pressureTendency && (
-              <span className="vg-muted-text text-[11px] font-semibold text-slate-600">
-                {tendency.display}
+            <span className="atmos-ink font-mono font-bold">
+              {formatNumber(weather.uvIndex, 1)}
+              {typeof weather.uvIndexMax === "number"
+                ? ` · Max ${formatNumber(weather.uvIndexMax, 1)}`
+                : ""}
+            </span>
+          </div>
+        </div>
+
+        {/* 3. Wind & Compass + Wind Gusts */}
+        <div className="atmos-card-soft flex flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Wind className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
+              Wind &amp; Compass
+            </div>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span
+                className="atmos-hc-solid inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10"
+                title={`Wind from ${weather.windCompass} (${Math.round(weather.windDirectionDeg)}°)`}
+              >
+                <Compass
+                  className={`h-4 w-4 ${iconTone}`}
+                  style={{ transform: `rotate(${Math.round(weather.windDirectionDeg)}deg)` }}
+                  aria-hidden="true"
+                />
               </span>
-            )}
+              <span className="atmos-display-num atmos-ink text-lg font-bold sm:text-xl">
+                {formatNumber(weather.windSpeedKmh, 1)} km/h {weather.windCompass}
+              </span>
+            </div>
           </div>
+          {typeof weather.windGustsKmh === "number" && (
+            <div className="atmos-divider mt-2.5 flex items-baseline justify-between gap-2 border-t pt-2 text-xs">
+              <span className="vg-muted-text atmos-muted font-semibold">
+                Wind Gusts
+              </span>
+              <span className="atmos-ink font-mono font-bold">
+                {formatNumber(weather.windGustsKmh, 1)} km/h
+              </span>
+            </div>
+          )}
         </div>
 
-        <div className="border-b border-slate-100 pb-2.5 sm:border-b-0 sm:pb-0">
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <CloudRain className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
+        {/* 4. Humidity + Dew Point */}
+        <div className="atmos-card-soft flex flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Droplets className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
+              Humidity
+            </div>
+            <div className="atmos-display-num atmos-ink mt-1.5 text-2xl font-bold sm:text-3xl">
+              {Math.round(weather.humidityPct)}%
+            </div>
+          </div>
+          {typeof weather.dewPointC === "number" && (
+            <div className="atmos-divider mt-2.5 flex items-baseline justify-between gap-2 border-t pt-2 text-xs">
+              <span className="vg-muted-text atmos-muted flex items-center gap-1 font-semibold">
+                <Droplet className="h-3 w-3" aria-hidden="true" />
+                Dew Point
+              </span>
+              <span className="atmos-ink font-mono font-bold">
+                {formatNumber(weather.dewPointC, 1)} °C
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* 5. Pressure + Cloud Ceiling */}
+        <div className="atmos-card-soft flex flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Gauge className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
+              Pressure
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+              <span className="atmos-display-num atmos-ink text-xl font-bold sm:text-2xl">
+                {Math.round(weather.pressureHpa)} hPa
+              </span>
+              {weather.pressureTendency && (
+                <span className="vg-muted-text atmos-muted text-xs font-semibold">
+                  {tendency.display}
+                </span>
+              )}
+            </div>
+          </div>
+          {weather.cloudCeilingM !== undefined && (
+            <div className="atmos-divider mt-2.5 flex items-baseline justify-between gap-2 border-t pt-2 text-xs">
+              <span className="vg-muted-text atmos-muted flex items-center gap-1 font-semibold">
+                <CloudFog className="h-3 w-3" aria-hidden="true" />
+                Cloud Ceiling
+              </span>
+              <span className="atmos-ink font-mono font-bold">
+                {formatCloudCeiling(weather.cloudCeilingM)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* 6. Visibility + Cloud Cover */}
+        <div className="atmos-card-soft flex flex-col justify-between p-3.5">
+          <div>
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Eye className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
+              {typeof weather.visibilityKm === "number" ? "Visibility" : "Sky Clarity"}
+            </div>
+            <div className="atmos-display-num atmos-ink mt-1.5 text-2xl font-bold sm:text-3xl">
+              {typeof weather.visibilityKm === "number"
+                ? `${formatNumber(weather.visibilityKm, 1)} km`
+                : `${Math.round(weather.cloudCoverPct ?? 0)}%`}
+            </div>
+          </div>
+          {typeof weather.cloudCoverPct === "number" && (
+            <div className="atmos-divider mt-2.5 flex items-baseline justify-between gap-2 border-t pt-2 text-xs">
+              <span className="vg-muted-text atmos-muted font-semibold">
+                Cloud Cover
+              </span>
+              <span className="atmos-ink font-mono font-bold">
+                {Math.round(weather.cloudCoverPct)}%
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Compact Secondary Dispersion & Indoor Comfort Row */}
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="atmos-card-soft px-3.5 py-2.5">
+          <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-semibold">
+            <CloudRain className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
             Precipitation
           </div>
-          <div className="mt-1 font-mono text-base font-extrabold text-slate-900 sm:text-lg">
+          <div className="atmos-ink mt-1 font-mono text-sm font-extrabold">
             {Math.round(weather.precipitationProbPct)}%
           </div>
         </div>
 
-        <div>
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Layers className="h-3.5 w-3.5 text-amber-800" aria-hidden="true" />
+        <div className="atmos-card-soft px-3.5 py-2.5">
+          <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-semibold">
+            <Layers className={`h-3.5 w-3.5 ${warmIconTone}`} aria-hidden="true" />
             Boundary Layer
           </div>
-          <div className="mt-1 font-mono text-base font-extrabold text-slate-900 sm:text-lg">
+          <div className="atmos-ink mt-1 font-mono text-sm font-extrabold">
             {typeof currentBlh === "number" ? `${Math.round(currentBlh)} m` : "Est."}
           </div>
         </div>
 
-        <div>
-          <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Sun className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-            UV Index
-          </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="font-mono text-base font-extrabold text-slate-900 sm:text-lg">
-              {formatNumber(weather.uvIndex, 1)}
-            </span>
-            {typeof weather.uvIndexMax === "number" && (
-              <span className="vg-muted-text text-[11px] font-semibold text-slate-600">
-                Max {formatNumber(weather.uvIndexMax, 1)}
+        {typeof weather.indoorHumidityEstPct === "number" && (
+          <div className="atmos-card-soft px-3.5 py-2.5">
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-semibold">
+              <Home className={`h-3.5 w-3.5 ${iconTone}`} aria-hidden="true" />
+              Indoor Comfort
+            </div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+              <span className="atmos-ink font-mono text-sm font-extrabold">
+                {Math.round(weather.indoorHumidityEstPct)}% ·{" "}
+                {weather.indoorComfortLabel ?? "Ideal"}
               </span>
-            )}
+              <span className="vg-muted-text atmos-muted text-[11px] font-medium">
+                Est. @ 21°C
+              </span>
+            </div>
           </div>
-        </div>
+        )}
+
+        {typeof weather.solarBrightnessIndex === "number" && (
+          <div className="atmos-card-soft px-3.5 py-2.5">
+            <div className="vg-muted-text atmos-muted flex items-center gap-1.5 text-[11px] font-semibold">
+              <Sparkles className={`h-3.5 w-3.5 ${warmIconTone}`} aria-hidden="true" />
+              Solar Brightness
+            </div>
+            <div className="atmos-ink mt-1 font-mono text-sm font-extrabold">
+              {formatNumber(weather.solarBrightnessIndex, 1)} / 10
+            </div>
+          </div>
+        )}
       </div>
-
-      {/* Secondary atmospheric & comfort metrics — compact hairline strip */}
-      {hasExtendedDetails && (
-        <div className="mt-3.5 grid grid-cols-2 gap-x-6 gap-y-2.5 border-t border-slate-200 pt-3.5 sm:grid-cols-4">
-          {typeof weather.feelsLikeShadeC === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Sun className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-                RealFeel Shade
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatNumber(weather.feelsLikeShadeC, 1)} °C
-              </div>
-            </div>
-          )}
-
-          {typeof weather.windGustsKmh === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Wind className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-                Wind Gusts
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatNumber(weather.windGustsKmh, 1)} km/h
-              </div>
-            </div>
-          )}
-
-          {typeof weather.dewPointC === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Droplet className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-                Dew Point
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatNumber(weather.dewPointC, 1)} °C
-              </div>
-            </div>
-          )}
-
-          {typeof weather.indoorHumidityEstPct === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Home className="h-3.5 w-3.5 text-teal-800" aria-hidden="true" />
-                Indoor Comfort
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                <span className="font-mono text-sm font-bold text-slate-900">
-                  {Math.round(weather.indoorHumidityEstPct)}% ·{" "}
-                  {weather.indoorComfortLabel ?? "Ideal"}
-                </span>
-                <span className="vg-muted-text text-[11px] font-medium text-slate-600">
-                  Est. @ 21°C
-                </span>
-              </div>
-            </div>
-          )}
-
-          {typeof weather.cloudCoverPct === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Cloud className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-                Cloud Cover
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {Math.round(weather.cloudCoverPct)}%
-              </div>
-            </div>
-          )}
-
-          {typeof weather.visibilityKm === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Eye className="h-3.5 w-3.5 text-[#0B4F9C]" aria-hidden="true" />
-                Visibility
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatNumber(weather.visibilityKm, 1)} km
-              </div>
-            </div>
-          )}
-
-          {weather.cloudCeilingM !== undefined && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <CloudFog className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-                Cloud Ceiling
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatCloudCeiling(weather.cloudCeilingM)}
-              </div>
-            </div>
-          )}
-
-          {typeof weather.solarBrightnessIndex === "number" && (
-            <div>
-              <div className="vg-muted-text flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-                Solar Brightness
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {formatNumber(weather.solarBrightnessIndex, 1)} / 10
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

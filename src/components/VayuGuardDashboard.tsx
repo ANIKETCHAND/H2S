@@ -16,7 +16,7 @@ import type {
   SessionStatusResponse,
   UserSession,
 } from "@/types/contracts";
-import { getErrorMessage } from "@/utils";
+import { getErrorMessage, resolveAtmosphereToneFromReport } from "@/utils";
 import {
   ApiClientError,
   createProfile,
@@ -34,6 +34,7 @@ import {
   signOutSession,
   updateProfile,
 } from "@/components/api";
+import { AtmosphereBackdrop } from "@/components/AtmosphereBackdrop";
 import { TopUtilityBar } from "@/components/TopUtilityBar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AirQualityBanner } from "@/components/AirQualityBanner";
@@ -479,168 +480,183 @@ export function VayuGuardDashboard() {
     }
   };
 
+  const tone = resolveAtmosphereToneFromReport(report);
+
   return (
     <div
+      data-atmos-tone={tone}
       data-contrast={highContrast ? "high" : "standard"}
       data-senior={seniorMode ? "true" : "false"}
-      className="vg-root vg-command-bg min-h-screen text-slate-900"
+      className="vg-root atmos-surface relative min-h-screen"
     >
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
+      <AtmosphereBackdrop tone={tone} fixed highContrast={highContrast} />
 
-      <TopUtilityBar
-        currentCity={currentCity}
-        standard={standard}
-        highContrast={highContrast}
-        seniorMode={seniorMode}
-        isLoadingCity={isLoadingCity}
-        cityError={cityError}
-        health={health}
-        session={session}
-        onSearchCity={handleSearchCity}
-        onUseCurrentLocation={handleUseCurrentLocation}
-        onChangeStandard={handleChangeStandard}
-        onToggleHighContrast={toggleHighContrast}
-        onToggleSeniorMode={toggleSeniorMode}
-        onDismissError={() => setCityError(null)}
-        onOpenSignIn={() => setAuthModalOpen(true)}
-        onSignOut={() => void handleSignOut()}
-        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-      />
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
 
-      {/* Sticky Quick-Jump Segmented Section Pills */}
-      <nav
-        aria-label="Workspace section quick navigation"
-        className="vg-glass-bar sticky top-0 z-20 border-b border-slate-200/80"
-      >
-        <div className="mx-auto flex max-w-7xl items-center px-4 py-2 sm:px-6 lg:px-8">
-          <div
-            role="region"
-            tabIndex={0}
-            aria-label="Workspace quick-jump pills"
-            className="w-full overflow-x-auto py-0.5"
-          >
-            <div className="vg-pill-track">
-              {DASHBOARD_SECTION_PILLS.map((pill) => {
-                const isActive = activeJumpSection === pill.id;
-                return (
-                  <a
-                    key={pill.id}
-                    href={`#${pill.id}`}
-                    data-active={isActive ? "true" : "false"}
-                    onClick={() => setActiveJumpSection(pill.id)}
-                    className="vg-pill-item"
-                  >
-                    {pill.label}
-                  </a>
-                );
-              })}
+        <TopUtilityBar
+          currentCity={currentCity}
+          standard={standard}
+          highContrast={highContrast}
+          seniorMode={seniorMode}
+          isLoadingCity={isLoadingCity}
+          cityError={cityError}
+          health={health}
+          session={session}
+          onSearchCity={handleSearchCity}
+          onUseCurrentLocation={handleUseCurrentLocation}
+          onChangeStandard={handleChangeStandard}
+          onToggleHighContrast={toggleHighContrast}
+          onToggleSeniorMode={toggleSeniorMode}
+          onDismissError={() => setCityError(null)}
+          onOpenSignIn={() => setAuthModalOpen(true)}
+          onSignOut={() => void handleSignOut()}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        />
+
+        {/* Sticky Frosted Quick-Jump Segmented Section Pills */}
+        <nav
+          aria-label="Workspace section quick navigation"
+          className="atmos-glass-bar sticky top-0 z-20 border-b"
+        >
+          <div className="mx-auto flex max-w-7xl items-center px-4 py-2 sm:px-6 lg:px-8">
+            <div
+              role="region"
+              tabIndex={0}
+              aria-label="Workspace quick-jump pills"
+              className="w-full overflow-x-auto py-0.5"
+            >
+              <div className="atmos-pill-track">
+                {DASHBOARD_SECTION_PILLS.map((pill) => {
+                  const isActive = activeJumpSection === pill.id;
+                  return (
+                    <a
+                      key={pill.id}
+                      href={`#${pill.id}`}
+                      data-active={isActive ? "true" : "false"}
+                      onClick={() => setActiveJumpSection(pill.id)}
+                      className="atmos-pill"
+                    >
+                      {pill.label}
+                    </a>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
+        </nav>
 
-      <main
-        id="main-content"
-        className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 lg:px-8"
-      >
-        <AirQualityBanner
-          report={report}
-          isLoading={isLoadingCity}
-          seniorMode={seniorMode}
-        />
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8"
+        >
+          <AirQualityBanner
+            report={report}
+            isLoading={isLoadingCity}
+            seniorMode={seniorMode}
+            highContrast={highContrast}
+          />
 
-        <ProfileManager
-          profiles={profiles}
-          activeProfileId={activeProfileId}
-          currentReport={report}
+          <ProfileManager
+            profiles={profiles}
+            activeProfileId={activeProfileId}
+            currentReport={report}
+            standard={standard}
+            isSaving={isSavingProfile}
+            errorMessage={profileError}
+            onSelectProfile={handleSelectProfile}
+            onCreateProfile={handleCreateProfile}
+            onUpdateProfile={handleUpdateProfile}
+            onDeleteProfile={handleDeleteProfile}
+          />
+
+          <SmogActionPlanPanel
+            profile={activeProfile}
+            report={report}
+            plan={plan}
+            isGenerating={isGeneratingPlan}
+            isLoggingAction={isLoggingAction}
+            errorMessage={planError}
+            seniorMode={seniorMode}
+            onGeneratePlan={() => void handleGeneratePlan()}
+            onLogAction={handleLogAction}
+            onTestInSimulator={handleTestInSimulator}
+          />
+
+          <ImpactSimulatorPanel
+            profile={activeProfile}
+            ambientPm25={report ? report.pollutants.pm25 : null}
+            communitySummary={communitySummary}
+            isLogging={isLoggingAction}
+            logError={logError}
+            externalPresetRequest={externalPresetRequest}
+            onLogAction={handleLogAction}
+            onDeleteLog={handleDeleteLog}
+          />
+
+          <SmogCopilotChat
+            profile={activeProfile}
+            report={report}
+            messages={chatMessages}
+            followUps={chatFollowUps}
+            lastTelemetry={chatTelemetry}
+            isSending={isSendingChat}
+            errorMessage={chatError}
+            onSendMessage={handleSendChat}
+          />
+        </main>
+
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+          currentCity={currentCity}
           standard={standard}
-          isSaving={isSavingProfile}
-          errorMessage={profileError}
-          onSelectProfile={handleSelectProfile}
-          onCreateProfile={handleCreateProfile}
-          onUpdateProfile={handleUpdateProfile}
-          onDeleteProfile={handleDeleteProfile}
-        />
-
-        <SmogActionPlanPanel
-          profile={activeProfile}
-          report={report}
-          plan={plan}
-          isGenerating={isGeneratingPlan}
-          isLoggingAction={isLoggingAction}
-          errorMessage={planError}
+          highContrast={highContrast}
           seniorMode={seniorMode}
+          canGeneratePlan={Boolean(activeProfile && report && !isGeneratingPlan)}
+          onSelectCity={handleSearchCity}
+          onUseCurrentLocation={handleUseCurrentLocation}
+          onChangeStandard={handleChangeStandard}
           onGeneratePlan={() => void handleGeneratePlan()}
-          onLogAction={handleLogAction}
-          onTestInSimulator={handleTestInSimulator}
+          onToggleHighContrast={toggleHighContrast}
+          onToggleSeniorMode={toggleSeniorMode}
         />
 
-        <ImpactSimulatorPanel
-          profile={activeProfile}
-          ambientPm25={report ? report.pollutants.pm25 : null}
-          communitySummary={communitySummary}
-          isLogging={isLoggingAction}
-          logError={logError}
-          externalPresetRequest={externalPresetRequest}
-          onLogAction={handleLogAction}
-          onDeleteLog={handleDeleteLog}
+        <AuthModal
+          open={authModalOpen}
+          session={session}
+          redirectTo="/dashboard"
+          onClose={() => setAuthModalOpen(false)}
+          onSignedIn={handleSignedIn}
+          onSignedOut={() => {
+            setSession((prev) => ({
+              authenticated: false,
+              user: null,
+              googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
+            }));
+          }}
         />
 
-        <SmogCopilotChat
-          profile={activeProfile}
-          report={report}
-          messages={chatMessages}
-          followUps={chatFollowUps}
-          lastTelemetry={chatTelemetry}
-          isSending={isSendingChat}
-          errorMessage={chatError}
-          onSendMessage={handleSendChat}
-        />
-      </main>
-
-      <CommandPalette
-        open={commandPaletteOpen}
-        onOpenChange={setCommandPaletteOpen}
-        currentCity={currentCity}
-        standard={standard}
-        highContrast={highContrast}
-        seniorMode={seniorMode}
-        canGeneratePlan={Boolean(activeProfile && report && !isGeneratingPlan)}
-        onSelectCity={handleSearchCity}
-        onUseCurrentLocation={handleUseCurrentLocation}
-        onChangeStandard={handleChangeStandard}
-        onGeneratePlan={() => void handleGeneratePlan()}
-        onToggleHighContrast={toggleHighContrast}
-        onToggleSeniorMode={toggleSeniorMode}
-      />
-
-      <AuthModal
-        open={authModalOpen}
-        session={session}
-        redirectTo="/dashboard"
-        onClose={() => setAuthModalOpen(false)}
-        onSignedIn={handleSignedIn}
-        onSignedOut={() => {
-          setSession((prev) => ({
-            authenticated: false,
-            user: null,
-            googleOAuthConfigured: prev?.googleOAuthConfigured ?? false,
-          }));
-        }}
-      />
-
-      <footer className="vg-card mt-12 border-t border-slate-200 bg-white py-5">
-        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p className="font-semibold text-slate-900">
-            VayuGuard · Urban Air Quality &amp; Winter Smog Command
-          </p>
-          <p className="vg-muted-text">
-            WHO 2021 · US EPA 2024 · India CPCB NAQI · EPA Exposure Handbook
-          </p>
-        </div>
-      </footer>
+        <footer className="atmos-glass-bar mt-10 border-t py-5">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="atmos-ink font-semibold">
+                VayuGuard · Urban Air Quality &amp; Winter Smog Command
+              </p>
+              {report && (
+                <span className="vg-senior-hide atmos-muted font-mono text-[11px]">
+                  {report.city} · {tone.toUpperCase()} canvas
+                </span>
+              )}
+            </div>
+            <p className="vg-muted-text atmos-muted">
+              WHO 2021 · US EPA 2024 · India CPCB NAQI · EPA Exposure Handbook
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

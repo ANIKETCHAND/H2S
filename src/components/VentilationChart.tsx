@@ -13,6 +13,7 @@ import {
 import type { AqiStandard, HourlyForecastPoint } from "@/types/contracts";
 import {
   WHO_PM25_24H_GUIDELINE,
+  clamp,
   computeActivitySafetyMatrix,
   formatNumber,
   getInversionMeta,
@@ -23,14 +24,51 @@ interface VentilationChartProps {
   hourlyForecast: HourlyForecastPoint[];
   standard: AqiStandard;
   bestVentilationWindow: string;
+  highContrast?: boolean;
 }
 
 type ChartMode = "pm25" | "weather";
+
+function buildSmoothBezierPath<T extends { x: number }>(
+  coords: T[],
+  getY: (item: T) => number,
+  minY: number,
+  maxY: number,
+): string {
+  if (coords.length === 0) return "";
+  const first = coords[0];
+  if (!first) return "";
+  if (coords.length === 1) {
+    return `M${first.x.toFixed(1)},${getY(first).toFixed(1)}`;
+  }
+
+  let path = `M${first.x.toFixed(1)},${getY(first).toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[Math.max(0, i - 1)] ?? first;
+    const p1 = coords[i] ?? first;
+    const p2 = coords[i + 1] ?? first;
+    const p3 = coords[Math.min(coords.length - 1, i + 2)] ?? p2;
+
+    const y0 = getY(p0);
+    const y1 = getY(p1);
+    const y2 = getY(p2);
+    const y3 = getY(p3);
+
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = clamp(y1 + (y2 - y0) / 6, minY, maxY);
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = clamp(y2 - (y3 - y1) / 6, minY, maxY);
+
+    path += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${y2.toFixed(1)}`;
+  }
+  return path;
+}
 
 export function VentilationChart({
   hourlyForecast,
   standard,
   bestVentilationWindow,
+  highContrast = false,
 }: VentilationChartProps) {
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [chartMode, setChartMode] = useState<ChartMode>("pm25");
@@ -42,13 +80,14 @@ export function VentilationChart({
 
   const chartMetrics = useMemo(() => {
     const width = 760;
-    const height = 220;
+    const height = 228;
     const padLeft = 46;
-    const padRight = 40;
-    const padTop = 24;
+    const padRight = 44;
+    const padTop = 26;
     const padBottom = 36;
     const plotWidth = width - padLeft - padRight;
     const plotHeight = height - padTop - padBottom;
+    const bottomY = padTop + plotHeight;
 
     // PM2.5 + Inversion bounds
     const maxPm25 = Math.max(
@@ -80,24 +119,15 @@ export function VentilationChart({
       return { point, index, x, yPm, yTemp, yWind, yHum };
     });
 
-    const buildLine = (selector: (c: (typeof coords)[number]) => number) =>
-      coords
-        .map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x.toFixed(1)},${selector(c).toFixed(1)}`)
-        .join(" ");
-
-    const pmLinePath = buildLine((c) => c.yPm);
+    const pmLinePath = buildSmoothBezierPath(coords, (c) => c.yPm, padTop, bottomY);
     const pmAreaPath =
       coords.length > 0
-        ? `${pmLinePath} L${coords[coords.length - 1]?.x.toFixed(1) ?? padLeft},${(
-            padTop + plotHeight
-          ).toFixed(1)} L${coords[0]?.x.toFixed(1) ?? padLeft},${(
-            padTop + plotHeight
-          ).toFixed(1)} Z`
+        ? `${pmLinePath} L${coords[coords.length - 1]?.x.toFixed(1) ?? padLeft},${bottomY.toFixed(1)} L${coords[0]?.x.toFixed(1) ?? padLeft},${bottomY.toFixed(1)} Z`
         : "";
 
-    const tempLinePath = buildLine((c) => c.yTemp);
-    const windLinePath = buildLine((c) => c.yWind);
-    const humLinePath = buildLine((c) => c.yHum);
+    const tempLinePath = buildSmoothBezierPath(coords, (c) => c.yTemp, padTop, bottomY);
+    const windLinePath = buildSmoothBezierPath(coords, (c) => c.yWind, padTop, bottomY);
+    const humLinePath = buildSmoothBezierPath(coords, (c) => c.yHum, padTop, bottomY);
 
     const whoY = padTop + plotHeight - (WHO_PM25_24H_GUIDELINE / yMax) * plotHeight;
 
@@ -128,7 +158,7 @@ export function VentilationChart({
     return (
       <div
         id="ventilation-section"
-        className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-700"
+        className="atmos-card atmos-muted p-5 text-sm font-medium"
       >
         Hourly forecast data is currently unavailable for this location.
       </div>
@@ -142,19 +172,31 @@ export function VentilationChart({
     ? computeActivitySafetyMatrix(activePoint, standard)
     : null;
 
+  const tempStroke = highContrast ? "#B91C1C" : "#FBBF24";
+  const windStroke = highContrast ? "#0B4F9C" : "#7DD3FC";
+  const humStroke = highContrast ? "#0F766E" : "#5EEAD4";
+
   return (
-    <div
-      id="ventilation-section"
-      className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5"
-    >
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 sm:text-base">
-            <Wind className="h-4 w-4 text-[#0B4F9C]" aria-hidden="true" />
+    <div id="ventilation-section" className="atmos-card p-5 sm:p-7">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="atmos-ink flex items-center gap-2 text-base font-extrabold sm:text-lg">
+            <Wind
+              className={`h-4 w-4 ${highContrast ? "text-black" : "text-amber-300"}`}
+              aria-hidden="true"
+            />
             24-Hour Clean-Air Ventilation Window Chart
           </h3>
+          {activePoint && (
+            <p className="atmos-ink text-xs font-medium sm:text-sm">
+              You can see{" "}
+              <strong className="font-bold">{bestVentilationWindow}</strong>{" "}
+              provides the cleanest dispersion window today ({activePoint.hourLabel}:{" "}
+              {formatNumber(activePoint.pm25, 1)} µg/m³ PM2.5).
+            </p>
+          )}
           {chartMode === "pm25" && (
-            <p className="vg-muted-text mt-0.5 text-xs font-medium text-slate-600">
+            <p className="vg-muted-text atmos-muted text-xs font-medium">
               Green bands = safer airing ({bestVentilationWindow}) · Dashed = WHO 15 µg/m³
             </p>
           )}
@@ -165,17 +207,13 @@ export function VentilationChart({
           <div
             role="group"
             aria-label="Hourly chart metric mode"
-            className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
+            className="atmos-pill-track max-w-full flex-wrap"
           >
             <button
               type="button"
               aria-pressed={chartMode === "pm25"}
               onClick={() => setChartMode("pm25")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                chartMode === "pm25"
-                  ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-700 hover:bg-slate-100"
-              }`}
+              className="atmos-pill"
             >
               <Wind className="h-3.5 w-3.5" aria-hidden="true" />
               PM2.5 &amp; Inversion
@@ -184,11 +222,7 @@ export function VentilationChart({
               type="button"
               aria-pressed={chartMode === "weather"}
               onClick={() => setChartMode("weather")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                chartMode === "weather"
-                  ? "bg-[#0B4F9C] text-white"
-                  : "text-slate-700 hover:bg-slate-100"
-              }`}
+              className="atmos-pill"
             >
               <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
               Temp, Wind &amp; Humidity
@@ -200,7 +234,7 @@ export function VentilationChart({
             aria-expanded={showHourlyCards}
             aria-controls="hourly-cards-accordion-region"
             onClick={() => setShowHourlyCards((prev) => !prev)}
-            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+            className="atmos-pill"
           >
             <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
             {showHourlyCards ? "Hide Hourly Cards View" : "Show Hourly Cards View"}
@@ -216,7 +250,7 @@ export function VentilationChart({
             aria-expanded={showTable}
             aria-controls="hourly-forecast-table-region"
             onClick={() => setShowTable((prev) => !prev)}
-            className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-100"
+            className="atmos-pill"
           >
             <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
             {showTable ? "Hide Hourly Data Table" : "Show Hourly Data Table"}
@@ -224,40 +258,40 @@ export function VentilationChart({
         </div>
       </div>
 
-      {/* Selected hour readout + hairline Activity Safety Matrix */}
+      {/* Selected hour readout + frosted Activity Safety Matrix */}
       {activePoint && safetyMatrix && (
         <div
           aria-live="polite"
-          className="vg-subcard mb-3 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs sm:text-sm"
+          className="atmos-card-soft mb-4 space-y-3 p-4 text-xs sm:text-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-mono font-extrabold text-slate-900">
+              <span className="atmos-ink font-mono text-sm font-extrabold">
                 {activePoint.hourLabel}
               </span>
-              <span className="font-semibold text-slate-900">
+              <span className="atmos-ink font-bold">
                 PM2.5 {formatNumber(activePoint.pm25, 1)} µg/m³
               </span>
-              <span className="vg-muted-text text-slate-600">
+              <span className="vg-muted-text atmos-muted">
                 AQI ({getStandardLabel(standard)}) {activePoint.aqi}
               </span>
               {typeof activePoint.temperatureC === "number" && (
-                <span className="vg-muted-text text-slate-600">
+                <span className="vg-muted-text atmos-muted">
                   {formatNumber(activePoint.temperatureC, 1)}°C
                 </span>
               )}
               {typeof activePoint.feelsLikeC === "number" && (
-                <span className="vg-muted-text text-slate-600">
+                <span className="vg-muted-text atmos-muted">
                   RealFeel {formatNumber(activePoint.feelsLikeC, 1)}°C
                 </span>
               )}
               {typeof activePoint.humidityPct === "number" && (
-                <span className="vg-muted-text text-slate-600">
+                <span className="vg-muted-text atmos-muted">
                   RH {Math.round(activePoint.humidityPct)}%
                 </span>
               )}
               {typeof activePoint.windGustsKmh === "number" && (
-                <span className="vg-muted-text text-slate-600">
+                <span className="vg-muted-text atmos-muted">
                   Gusts {formatNumber(activePoint.windGustsKmh, 1)} km/h
                 </span>
               )}
@@ -275,52 +309,56 @@ export function VentilationChart({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-slate-100 pt-2.5 sm:grid-cols-4">
+          <div className="atmos-divider grid grid-cols-2 gap-x-6 gap-y-2.5 border-t pt-3 sm:grid-cols-4">
             <div>
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
+              <span className="vg-muted-text atmos-muted block text-[11px] font-bold uppercase tracking-wider">
                 Windows
               </span>
-              <span
-                className={`mt-0.5 block text-xs font-extrabold ${
-                  safetyMatrix.windowsSafe ? "text-emerald-900" : "text-amber-900"
-                }`}
-              >
+              <span className="atmos-ink mt-0.5 flex items-center gap-1.5 text-xs font-extrabold">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    safetyMatrix.windowsSafe ? "bg-emerald-400" : "bg-amber-400"
+                  }`}
+                />
                 {safetyMatrix.windowsAction}
               </span>
             </div>
 
             <div>
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
+              <span className="vg-muted-text atmos-muted block text-[11px] font-bold uppercase tracking-wider">
                 Walk / Jog
               </span>
-              <span
-                className={`mt-0.5 block text-xs font-extrabold ${
-                  safetyMatrix.walkJogLevel === "ok"
-                    ? "text-emerald-900"
-                    : safetyMatrix.walkJogLevel === "caution"
-                      ? "text-amber-900"
-                      : "text-red-900"
-                }`}
-              >
+              <span className="atmos-ink mt-0.5 flex items-center gap-1.5 text-xs font-extrabold">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    safetyMatrix.walkJogLevel === "ok"
+                      ? "bg-emerald-400"
+                      : safetyMatrix.walkJogLevel === "caution"
+                        ? "bg-amber-400"
+                        : "bg-rose-400"
+                  }`}
+                />
                 {safetyMatrix.walkJogAdvice}
               </span>
             </div>
 
             <div>
-              <span className="vg-muted-text flex items-center gap-1 text-[11px] font-bold uppercase text-slate-600">
-                <Shield className="h-3 w-3 text-[#0B4F9C]" aria-hidden="true" />
+              <span className="vg-muted-text atmos-muted flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider">
+                <Shield className="h-3 w-3" aria-hidden="true" />
                 Mask Grade
               </span>
-              <span className="mt-0.5 block text-xs font-extrabold text-slate-900">
+              <span className="atmos-ink mt-0.5 block text-xs font-extrabold">
                 {safetyMatrix.maskGrade}
               </span>
             </div>
 
             <div>
-              <span className="vg-muted-text block text-[11px] font-bold uppercase text-slate-600">
+              <span className="vg-muted-text atmos-muted block text-[11px] font-bold uppercase tracking-wider">
                 BLH &amp; Wind
               </span>
-              <span className="mt-0.5 block font-mono text-xs font-extrabold text-slate-900">
+              <span className="atmos-ink mt-0.5 block font-mono text-xs font-extrabold">
                 {safetyMatrix.dispersionSummary}
               </span>
             </div>
@@ -329,10 +367,10 @@ export function VentilationChart({
       )}
 
       {/* Interactive 24h Scrubber */}
-      <div className="mb-3 flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4">
+      <div className="atmos-card-soft mb-4 flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-4">
         <label
           htmlFor={scrubberId}
-          className="text-xs font-bold whitespace-nowrap text-slate-900"
+          className="atmos-ink text-xs font-bold whitespace-nowrap"
         >
           Scrub 24h Window ({activePoint?.hourLabel ?? "00:00"}):
         </label>
@@ -344,34 +382,46 @@ export function VentilationChart({
           step={1}
           value={safeIndex}
           onChange={(e) => setSelectedIndex(Number(e.target.value))}
-          className="w-full accent-[#0B4F9C]"
+          className={`w-full ${highContrast ? "accent-black" : "accent-amber-300"}`}
         />
       </div>
 
       {/* Weather mode legend */}
       {chartMode === "weather" && (
-        <div className="mb-2 flex flex-wrap items-center gap-4 text-xs font-bold text-slate-800">
+        <div className="atmos-ink mb-3 flex flex-wrap items-center gap-4 text-xs font-bold">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-4 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+            <span
+              className="inline-block h-2 w-4 rounded-full"
+              style={{ backgroundColor: tempStroke }}
+              aria-hidden="true"
+            />
             Temp (°C)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-4 rounded-full bg-[#0B4F9C]" aria-hidden="true" />
+            <span
+              className="inline-block h-2 w-4 rounded-full"
+              style={{ backgroundColor: windStroke }}
+              aria-hidden="true"
+            />
             Wind (km/h)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-4 rounded-full bg-[#0F766E]" aria-hidden="true" />
+            <span
+              className="inline-block h-2 w-4 rounded-full"
+              style={{ backgroundColor: humStroke }}
+              aria-hidden="true"
+            />
             Humidity (%)
           </span>
         </div>
       )}
 
-      {/* Responsive SVG chart */}
+      {/* Responsive Samsung One UI Smooth Bezier SVG Chart */}
       <div
         role="region"
         tabIndex={0}
         aria-label="24-hour PM2.5 and ventilation window chart scroll container"
-        className="w-full overflow-x-auto"
+        className="atmos-card-soft w-full overflow-x-auto p-3"
       >
         <svg
           viewBox={`0 0 ${chartMetrics.width} ${chartMetrics.height}`}
@@ -384,9 +434,15 @@ export function VentilationChart({
           className="h-auto w-full min-w-[560px]"
         >
           <defs>
-            <linearGradient id="vgPmAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0B4F9C" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#0B4F9C" stopOpacity="0.02" />
+            <linearGradient id="vgOneUiWarmStroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FDE047" />
+              <stop offset="55%" stopColor="#FBBF24" />
+              <stop offset="100%" stopColor="#FB923C" />
+            </linearGradient>
+            <linearGradient id="vgOneUiWarmArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FBBF24" stopOpacity="0.30" />
+              <stop offset="70%" stopColor="#FB923C" stopOpacity="0.10" />
+              <stop offset="100%" stopColor="#FB923C" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -411,7 +467,8 @@ export function VentilationChart({
                   y1={y}
                   x2={chartMetrics.width - chartMetrics.padRight}
                   y2={y}
-                  stroke="#E2E8F0"
+                  stroke="currentColor"
+                  className="atmos-ink opacity-15"
                   strokeWidth="1"
                 />
                 <text
@@ -419,7 +476,8 @@ export function VentilationChart({
                   y={y + 4}
                   textAnchor="end"
                   fontSize="11"
-                  fill="#334155"
+                  fill="currentColor"
+                  className="atmos-muted"
                   fontFamily="var(--font-mono)"
                 >
                   {chartMode === "pm25" ? leftVal : `${leftVal}°`}
@@ -430,7 +488,8 @@ export function VentilationChart({
                     y={y + 4}
                     textAnchor="start"
                     fontSize="10.5"
-                    fill="#334155"
+                    fill="currentColor"
+                    className="atmos-muted"
                     fontFamily="var(--font-mono)"
                   >
                     {rightVal}%
@@ -440,7 +499,7 @@ export function VentilationChart({
             );
           })}
 
-          {/* Green shaded bands for clean-air ventilation windows */}
+          {/* Clean-air ventilation window bands */}
           {chartMode === "pm25" &&
             chartMetrics.coords.map((coord, idx) => {
               if (!coord.point.ventilationWindowOpen) return null;
@@ -460,8 +519,8 @@ export function VentilationChart({
                   y={chartMetrics.padTop}
                   width={bandW}
                   height={chartMetrics.plotHeight}
-                  fill="#10B981"
-                  fillOpacity="0.16"
+                  fill={highContrast ? "#10B981" : "#34D399"}
+                  fillOpacity={highContrast ? "0.14" : "0.18"}
                 />
               );
             })}
@@ -474,7 +533,7 @@ export function VentilationChart({
                 y1={chartMetrics.whoY}
                 x2={chartMetrics.width - chartMetrics.padRight}
                 y2={chartMetrics.whoY}
-                stroke="#047857"
+                stroke={highContrast ? "#047857" : "#6EE7B7"}
                 strokeWidth="1.5"
                 strokeDasharray="6 4"
               />
@@ -484,18 +543,22 @@ export function VentilationChart({
                 textAnchor="end"
                 fontSize="10.5"
                 fontWeight="700"
-                fill="#065F46"
+                fill="currentColor"
+                className="atmos-ink"
               >
                 WHO 24h (15 µg/m³)
               </text>
 
-              {/* PM2.5 curve area and stroke */}
-              <path d={chartMetrics.pmAreaPath} fill="url(#vgPmAreaGrad)" />
+              {/* Smooth Samsung Weather Yellow-to-Orange Bezier Curve & Glow Wash */}
+              <path
+                d={chartMetrics.pmAreaPath}
+                fill={highContrast ? "rgba(0,0,0,0.08)" : "url(#vgOneUiWarmArea)"}
+              />
               <path
                 d={chartMetrics.pmLinePath}
                 fill="none"
-                stroke="#0B4F9C"
-                strokeWidth="2.5"
+                stroke={highContrast ? "#000000" : "url(#vgOneUiWarmStroke)"}
+                strokeWidth="3.2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -505,24 +568,24 @@ export function VentilationChart({
               <path
                 d={chartMetrics.humLinePath}
                 fill="none"
-                stroke="#0F766E"
-                strokeWidth="2"
+                stroke={humStroke}
+                strokeWidth="2.2"
                 strokeDasharray="5 4"
                 strokeLinecap="round"
               />
               <path
                 d={chartMetrics.windLinePath}
                 fill="none"
-                stroke="#0B4F9C"
-                strokeWidth="2.5"
+                stroke={windStroke}
+                strokeWidth="2.6"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
               <path
                 d={chartMetrics.tempLinePath}
                 fill="none"
-                stroke="#B91C1C"
-                strokeWidth="2.5"
+                stroke={tempStroke}
+                strokeWidth="3"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -536,7 +599,8 @@ export function VentilationChart({
               y1={chartMetrics.padTop}
               x2={activeCoord.x}
               y2={chartMetrics.padTop + chartMetrics.plotHeight}
-              stroke="#0F172A"
+              stroke="currentColor"
+              className="atmos-ink opacity-45"
               strokeWidth="1.5"
               strokeDasharray="3 3"
             />
@@ -547,15 +611,13 @@ export function VentilationChart({
             const isSelected = idx === safeIndex;
             const showLabel = idx % 3 === 0 || idx === points.length - 1;
             const nodeY = chartMode === "pm25" ? coord.yPm : coord.yTemp;
-            const nodeColor =
-              chartMode === "pm25"
+            const nodeColor = highContrast
+              ? "#000000"
+              : chartMode === "pm25"
                 ? coord.point.ventilationWindowOpen
-                  ? "#047857"
-                  : coord.point.inversionRisk === "severe" ||
-                      coord.point.inversionRisk === "high"
-                    ? "#B45309"
-                    : "#0B4F9C"
-                : "#B91C1C";
+                  ? "#6EE7B7"
+                  : "#FBBF24"
+                : tempStroke;
             return (
               <g key={coord.point.timestampIso + idx}>
                 {showLabel && (
@@ -564,7 +626,8 @@ export function VentilationChart({
                     y={chartMetrics.height - 10}
                     textAnchor="middle"
                     fontSize="11"
-                    fill="#334155"
+                    fill="currentColor"
+                    className="atmos-muted"
                     fontFamily="var(--font-mono)"
                   >
                     {coord.point.hourLabel}
@@ -573,10 +636,10 @@ export function VentilationChart({
                 <circle
                   cx={coord.x}
                   cy={nodeY}
-                  r={isSelected ? 6 : 3.75}
+                  r={isSelected ? 6.5 : 3.5}
                   fill={nodeColor}
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
+                  stroke={highContrast ? "#FFFFFF" : "#0F172A"}
+                  strokeWidth={isSelected ? "2.5" : "1.5"}
                   className="cursor-pointer"
                   onClick={() => setSelectedIndex(idx)}
                   onMouseEnter={() => setSelectedIndex(idx)}
@@ -589,7 +652,7 @@ export function VentilationChart({
 
       {/* Keyboard-accessible hour inspector buttons */}
       <div
-        className="mt-2.5 flex flex-wrap gap-1"
+        className="mt-3 flex flex-wrap gap-1.5"
         role="group"
         aria-label="Inspect forecast hour"
       >
@@ -601,14 +664,14 @@ export function VentilationChart({
               type="button"
               aria-pressed={isSelected}
               onClick={() => setSelectedIndex(idx)}
-              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
-                isSelected
-                  ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                  : point.ventilationWindowOpen
-                    ? "border-emerald-700/60 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
+              className="atmos-pill px-2.5 py-1 font-mono text-[11px]"
             >
+              {point.ventilationWindowOpen && !isSelected && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                />
+              )}
               {point.hourLabel}
             </button>
           );
@@ -632,14 +695,16 @@ export function VentilationChart({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedIndex(idx)}
-                className={`vg-subcard flex flex-col justify-between rounded-xl border p-3 text-left transition ${
+                className={`atmos-card-soft flex flex-col justify-between p-3.5 text-left transition ${
                   isSelected
-                    ? "border-2 border-[#0B4F9C] bg-blue-50/50"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
+                    ? highContrast
+                      ? "ring-2 ring-black"
+                      : "ring-2 ring-amber-300"
+                    : ""
                 }`}
               >
-                <div className="flex w-full items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <span className="font-mono text-sm font-extrabold text-slate-900">
+                <div className="atmos-divider flex w-full items-center justify-between gap-2 border-b pb-2">
+                  <span className="atmos-ink font-mono text-sm font-extrabold">
                     {point.hourLabel}
                   </span>
                   <span
@@ -649,26 +714,26 @@ export function VentilationChart({
                   </span>
                 </div>
 
-                <div className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">Temp </span>
-                    <span className="font-mono font-bold text-slate-900">
+                <div className="mt-2.5 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">Temp </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.temperatureC === "number"
                         ? `${formatNumber(point.temperatureC, 1)}°C`
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">RealFeel </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">RealFeel </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.feelsLikeC === "number"
                         ? `${formatNumber(point.feelsLikeC, 1)}°C`
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">Wind </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">Wind </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.windSpeedKmh === "number"
                         ? formatNumber(point.windSpeedKmh, 0)
                         : "—"}
@@ -677,41 +742,41 @@ export function VentilationChart({
                         : " km/h"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">Dew Pt </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">Dew Pt </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.dewPointC === "number"
                         ? `${formatNumber(point.dewPointC, 1)}°C`
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">UV </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">UV </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.uvIndex === "number"
                         ? formatNumber(point.uvIndex, 1)
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">Clouds </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">Clouds </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.cloudCoverPct === "number"
                         ? `${Math.round(point.cloudCoverPct)}%`
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">Vis </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">Vis </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.visibilityKm === "number"
                         ? `${formatNumber(point.visibilityKm, 1)} km`
                         : "—"}
                     </span>
                   </div>
-                  <div className="text-slate-800">
-                    <span className="vg-muted-text font-semibold text-slate-600">RH </span>
-                    <span className="font-mono font-bold text-slate-900">
+                  <div>
+                    <span className="vg-muted-text atmos-muted font-semibold">RH </span>
+                    <span className="atmos-ink font-mono font-bold">
                       {typeof point.humidityPct === "number"
                         ? `${Math.round(point.humidityPct)}%`
                         : "—"}
@@ -731,59 +796,59 @@ export function VentilationChart({
           role="region"
           tabIndex={0}
           aria-label="24-hour hourly forecast table container"
-          className="mt-4 overflow-x-auto rounded-lg border border-slate-200"
+          className="atmos-card-soft mt-4 overflow-x-auto"
         >
           <table
             aria-label="24-hour hourly air quality and ventilation forecast"
-            className="w-full border-collapse bg-white text-left text-xs sm:text-sm"
+            className="w-full border-collapse text-left text-xs sm:text-sm"
           >
-            <thead className="bg-slate-50 text-slate-900">
+            <thead className="atmos-ink bg-white/10">
               <tr>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   Hour
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   AQI
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   PM2.5 (µg/m³)
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   PM10 (µg/m³)
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   Inversion Risk
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   Wind / BLH
                 </th>
-                <th scope="col" className="border-b border-slate-200 px-3 py-2 font-bold">
+                <th scope="col" className="atmos-divider border-b px-3 py-2.5 font-bold">
                   Ventilation
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="atmos-divider divide-y">
               {points.map((point, idx) => {
                 const invMeta = getInversionMeta(point.inversionRisk);
                 return (
                   <tr
                     key={`row-${point.timestampIso}-${idx}`}
-                    className="odd:bg-white even:bg-slate-50/40"
+                    className="atmos-divider odd:bg-transparent even:bg-white/[0.04]"
                   >
-                    <td className="px-3 py-2 font-mono font-semibold text-slate-900">
+                    <td className="atmos-ink px-3 py-2 font-mono font-semibold">
                       {point.hourLabel}
                     </td>
-                    <td className="px-3 py-2 font-mono font-bold text-slate-900">
+                    <td className="atmos-ink px-3 py-2 font-mono font-bold">
                       {point.aqi}
                     </td>
-                    <td className="px-3 py-2 font-mono text-slate-900">
+                    <td className="atmos-ink px-3 py-2 font-mono">
                       {formatNumber(point.pm25, 1)}
                     </td>
-                    <td className="px-3 py-2 font-mono text-slate-900">
+                    <td className="atmos-ink px-3 py-2 font-mono">
                       {formatNumber(point.pm10, 1)}
                     </td>
-                    <td className="px-3 py-2 text-slate-900">{invMeta.label}</td>
-                    <td className="px-3 py-2 font-mono text-slate-800">
+                    <td className="atmos-ink px-3 py-2">{invMeta.label}</td>
+                    <td className="atmos-muted px-3 py-2 font-mono">
                       {typeof point.windSpeedKmh === "number"
                         ? `${formatNumber(point.windSpeedKmh, 1)} km/h`
                         : "—"}
@@ -792,11 +857,15 @@ export function VentilationChart({
                         : ""}
                     </td>
                     <td className="px-3 py-2 font-semibold">
-                      {point.ventilationWindowOpen ? (
-                        <span className="text-emerald-900">Open Window</span>
-                      ) : (
-                        <span className="text-amber-900">Keep Sealed</span>
-                      )}
+                      <span
+                        className={`vg-badge inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                          point.ventilationWindowOpen
+                            ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                            : "border-amber-700 bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        {point.ventilationWindowOpen ? "Open Window" : "Keep Sealed"}
+                      </span>
                     </td>
                   </tr>
                 );

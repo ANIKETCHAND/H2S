@@ -307,24 +307,24 @@ export function ImpactSimulatorPanel({
     <section
       id="impact-simulator-section"
       aria-labelledby="impact-simulator-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
+      className="atmos-card scroll-mt-16 p-5 sm:p-7"
     >
-      <div className="border-b border-slate-100 pb-4">
+      <div className="atmos-divider border-b pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2
               id="impact-simulator-heading"
-              className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
+              className="atmos-ink flex items-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl"
             >
-              <Sliders className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
+              <Sliders className="h-5 w-5 shrink-0" aria-hidden="true" />
               Interactive Direct Impact Simulator &amp; Community Tracker
             </h2>
-            <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+            <p className="atmos-muted mt-1 text-xs sm:text-sm">
               Model masks, indoor filtration, and clean habits, then log actions.
             </p>
           </div>
           {externalPresetRequest && (
-            <span className="vg-badge inline-flex items-center gap-1 rounded-full border border-blue-700/40 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-900">
+            <span className="vg-badge atmos-hc-solid inline-flex items-center gap-1 rounded-full border border-sky-300/45 bg-sky-950/75 px-3 py-1 text-xs font-bold text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Testing: {externalPresetRequest.label}
             </span>
@@ -335,9 +335,9 @@ export function ImpactSimulatorPanel({
         <div
           role="group"
           aria-label="Impact simulator scenario presets"
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-3.5 flex flex-wrap items-center gap-2"
         >
-          <span className="vg-muted-text text-xs font-semibold text-slate-600">
+          <span className="atmos-muted text-xs font-semibold">
             Presets:
           </span>
           {SCENARIO_PRESETS.map((preset) => {
@@ -349,11 +349,9 @@ export function ImpactSimulatorPanel({
                 aria-pressed={isSelected}
                 title={preset.summary}
                 onClick={() => applyScenarioPreset(preset)}
-                className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
-                  isSelected
-                    ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-900 hover:bg-blue-50 hover:text-[#0B4F9C]"
-                }`}
+                className={`${
+                  isSelected ? "atmos-pill-active" : "atmos-pill"
+                } whitespace-normal px-3.5 py-1.5 text-left text-xs`}
               >
                 {preset.label}
               </button>
@@ -366,14 +364,14 @@ export function ImpactSimulatorPanel({
         {/* Left: Simulator Controls */}
         <div className="space-y-4 lg:col-span-5">
           {/* Mask Selector */}
-          <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+          <div className="atmos-card-soft p-4">
+            <span className="atmos-muted block text-xs font-bold uppercase tracking-wider">
               Outdoor Mask Protection
             </span>
             <div
               role="radiogroup"
               aria-label="Outdoor mask filtration level"
-              className="mt-2.5 grid grid-cols-3 gap-2"
+              className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3"
             >
               {(["none", "surgical", "n95_kn95"] as MaskType[]).map((maskKey) => {
                 const isSelected = controls.maskType === maskKey;
@@ -388,18 +386,14 @@ export function ImpactSimulatorPanel({
                       setActivePresetId(null);
                       updateControls((prev) => ({ ...prev, maskType: maskKey }));
                     }}
-                    className={`rounded-lg border p-2 text-left transition ${
+                    className={`rounded-2xl border p-2.5 text-left transition ${
                       isSelected
-                        ? "border-[#0B4F9C] bg-[#0B4F9C] text-white"
-                        : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
+                        ? "border-white bg-white text-slate-900 shadow-sm"
+                        : "atmos-card-soft border-white/20 hover:border-white/45 hover:bg-white/10"
                     }`}
                   >
                     <div className="text-xs font-extrabold">{meta.label}</div>
-                    <div
-                      className={`text-[11px] ${
-                        isSelected ? "text-blue-100" : "text-slate-600"
-                      }`}
-                    >
+                    <div className="mt-0.5 text-[11px] font-medium">
                       {meta.protection}
                     </div>
                   </button>
@@ -409,8 +403,8 @@ export function ImpactSimulatorPanel({
           </div>
 
           {/* Toggle Switches */}
-          <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+          <div className="atmos-card-soft p-4">
+            <span className="atmos-muted block text-xs font-bold uppercase tracking-wider">
               Indoor &amp; Lifestyle Interventions
             </span>
             <div className="mt-2.5 space-y-2">
@@ -423,22 +417,24 @@ export function ImpactSimulatorPanel({
                     role="switch"
                     aria-checked={checked}
                     onClick={() => toggleControl(item.key)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition ${
+                    className={`atmos-hc-solid flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-white transition ${
                       checked
-                        ? "border-emerald-700/50 bg-emerald-50/70 text-slate-900"
-                        : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
+                        ? "border-emerald-300/65 bg-emerald-950/60 hover:bg-emerald-950/75"
+                        : "border-white/20 bg-slate-950/35 hover:border-white/40 hover:bg-white/12"
                     }`}
                   >
-                    <div>
-                      <div className="text-sm font-bold">{item.label}</div>
-                      <div className="vg-muted-text text-xs text-slate-600">
+                    <div className="min-w-0">
+                      <div className="atmos-ink text-sm font-bold">{item.label}</div>
+                      <div className="atmos-muted text-xs">
                         {item.detail}
                       </div>
                     </div>
                     <span
                       aria-hidden="true"
-                      className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
-                        checked ? "bg-emerald-700" : "bg-slate-400"
+                      className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition ${
+                        checked
+                          ? "border-emerald-200/70 bg-emerald-500"
+                          : "border-white/30 bg-slate-600/80"
                       }`}
                     >
                       <span
@@ -453,10 +449,10 @@ export function ImpactSimulatorPanel({
             </div>
 
             {/* Commute Days Slider */}
-            <div className="mt-4 border-t border-slate-200 pt-3">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+            <div className="atmos-divider mt-4 border-t pt-3">
+              <div className="atmos-ink flex items-center justify-between text-xs font-bold">
                 <label htmlFor={commuteDaysId}>Commute Days per Week</label>
-                <span className="font-mono text-sm text-[#0B4F9C]">
+                <span className="font-mono text-sm font-extrabold">
                   {formatCountLabel(controls.commuteDaysPerWeek, "day")}/wk
                 </span>
               </div>
@@ -474,7 +470,7 @@ export function ImpactSimulatorPanel({
                     commuteDaysPerWeek: Number(e.target.value),
                   }));
                 }}
-                className="mt-1.5 w-full accent-[#0B4F9C]"
+                className="mt-2 w-full accent-sky-400"
               />
             </div>
           </div>
@@ -485,7 +481,7 @@ export function ImpactSimulatorPanel({
           {simError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-semibold text-red-950"
+              className="atmos-hc-alert flex items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{simError}</span>
@@ -494,7 +490,7 @@ export function ImpactSimulatorPanel({
 
           {!simulation && !simError && (
             <div
-              className="vg-subcard rounded-xl border border-slate-300 bg-slate-50/70 p-4 text-xs text-slate-700"
+              className="atmos-card-soft atmos-muted p-4 text-xs"
               aria-live="polite"
             >
               Calculating live indoor PM2.5 and per-member inhalation impact...
@@ -504,29 +500,29 @@ export function ImpactSimulatorPanel({
           {simulation && (
             <>
               {/* Before / After Indoor PM2.5 + Key Metrics */}
-              <div className="vg-subcard rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <div className="atmos-card-soft p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
+                  <h3 className="atmos-ink text-sm font-extrabold sm:text-base">
                     Simulated Daily Exposure &amp; Emissions Impact
                   </h3>
-                  <span className="vg-badge rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-900">
+                  <span className="vg-badge atmos-hc-solid rounded-full border border-emerald-300/55 bg-emerald-950/75 px-3 py-0.5 font-mono text-xs font-extrabold text-white">
                     -{formatNumber(simulation.indoorReductionPct, 0)}% Indoor PM2.5
                     {isSimulating ? " · Updating" : ""}
                   </span>
                 </div>
 
                 {/* Visual Before / After Indoor PM2.5 Bars */}
-                <div className="mt-3 space-y-2 text-xs font-semibold">
+                <div className="mt-3.5 space-y-2.5 text-xs font-semibold">
                   <div>
-                    <div className="flex justify-between text-slate-800">
-                      <span>Baseline Indoor PM2.5</span>
+                    <div className="atmos-ink flex justify-between">
+                      <span className="atmos-muted">Baseline Indoor PM2.5</span>
                       <span className="font-mono font-bold">
                         {formatNumber(simulation.indoorPm25BaselineUgM3, 1)} µg/m³
                       </span>
                     </div>
-                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="atmos-hc-solid mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/50">
                       <div
-                        className="h-full rounded-full bg-amber-600"
+                        className="h-full rounded-full bg-amber-500"
                         style={{
                           width: `${Math.min(
                             100,
@@ -542,15 +538,15 @@ export function ImpactSimulatorPanel({
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-slate-900">
+                    <div className="atmos-ink flex justify-between">
                       <span>Mitigated Indoor PM2.5</span>
-                      <span className="font-mono font-bold text-emerald-900">
+                      <span className="font-mono font-bold">
                         {formatNumber(simulation.indoorPm25MitigatedUgM3, 1)} µg/m³
                       </span>
                     </div>
-                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="atmos-hc-solid mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/50">
                       <div
-                        className="h-full rounded-full bg-emerald-700 transition-all"
+                        className="h-full rounded-full bg-emerald-500 transition-all"
                         style={{
                           width: `${Math.min(
                             100,
@@ -571,52 +567,52 @@ export function ImpactSimulatorPanel({
 
                 {/* 4 Quantitative Impact Cards */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
+                  <div className="atmos-card-soft p-3">
+                    <div className="atmos-muted text-[11px] font-bold uppercase tracking-wide">
                       Dose Avoided
                     </div>
-                    <div className="mt-1 font-mono text-lg font-black text-slate-900">
+                    <div className="atmos-display-num atmos-ink mt-1 font-mono text-lg font-bold">
                       {formatNumber(simulation.impact.pm25DoseSavedUg, 0)} µg
                     </div>
-                    <div className="text-[11px] text-slate-600">PM2.5 / day</div>
+                    <div className="atmos-muted text-[11px]">PM2.5 / day</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
+                  <div className="atmos-card-soft p-3">
+                    <div className="atmos-muted text-[11px] font-bold uppercase tracking-wide">
                       Cigarette Equiv.
                     </div>
-                    <div className="mt-1 font-mono text-lg font-black text-slate-900">
+                    <div className="atmos-display-num atmos-ink mt-1 font-mono text-lg font-bold">
                       {formatNumber(simulation.impact.cigaretteEquivalentReduced, 1)}
                     </div>
-                    <div className="text-[11px] text-slate-600">cigs / day avoided</div>
+                    <div className="atmos-muted text-[11px]">cigs / day avoided</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
+                  <div className="atmos-card-soft p-3">
+                    <div className="atmos-muted text-[11px] font-bold uppercase tracking-wide">
                       CO2e Saved
                     </div>
-                    <div className="mt-1 font-mono text-lg font-black text-emerald-900">
+                    <div className="atmos-display-num atmos-ink mt-1 font-mono text-lg font-bold">
                       {formatNumber(simulation.impact.co2eSavedKg, 1)} kg
                     </div>
-                    <div className="text-[11px] text-slate-600">weekly footprint</div>
+                    <div className="atmos-muted text-[11px]">weekly footprint</div>
                   </div>
 
-                  <div className="vg-subcard vg-bento-card rounded-xl border border-slate-200 bg-white p-3">
-                    <div className="vg-muted-text text-[11px] font-bold uppercase text-slate-600">
+                  <div className="atmos-card-soft p-3">
+                    <div className="atmos-muted text-[11px] font-bold uppercase tracking-wide">
                       100-Home Scale
                     </div>
-                    <div className="mt-1 font-mono text-lg font-black text-[#0B4F9C]">
+                    <div className="atmos-display-num atmos-ink mt-1 font-mono text-lg font-bold">
                       {formatNumber(simulation.impact.community100HomesCo2eKg, 0)} kg
                     </div>
-                    <div className="text-[11px] text-slate-600">
+                    <div className="atmos-muted text-[11px]">
                       CO2e + {formatNumber(simulation.impact.community100HomesPm25SavedG, 0)}g PM2.5
                     </div>
                   </div>
                 </div>
 
                 {/* Berkeley Earth Explicit Scientific Caveat */}
-                <p className="vg-muted-text mt-3 flex items-start gap-1.5 px-1 text-xs text-slate-600">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
+                <p className="atmos-muted mt-3 flex items-start gap-1.5 px-1 text-xs leading-relaxed">
+                  <Info className="atmos-ink mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{CIGARETTE_EQUIVALENT_CAVEAT}</span>
                 </p>
 
@@ -626,47 +622,47 @@ export function ImpactSimulatorPanel({
                     role="region"
                     tabIndex={0}
                     aria-label="Per-member daily PM2.5 inhalation dose table container"
-                    className="mt-3 overflow-x-auto"
+                    className="atmos-card-soft mt-3 overflow-x-auto p-1"
                   >
                     <table
                       aria-label="Per-member daily PM2.5 inhalation dose breakdown"
-                      className="w-full border-collapse rounded-lg border border-slate-200 bg-white text-left text-xs"
+                      className="w-full border-collapse text-left text-xs"
                     >
-                      <thead className="bg-slate-50 text-slate-900">
+                      <thead className="atmos-divider atmos-muted border-b text-[11px] uppercase tracking-wide">
                         <tr>
-                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="px-2.5 py-2 font-bold">
                             Member
                           </th>
-                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="px-2.5 py-2 font-bold">
                             Sensitivity
                           </th>
-                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="px-2.5 py-2 font-bold">
                             Baseline
                           </th>
-                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="px-2.5 py-2 font-bold">
                             Mitigated
                           </th>
-                          <th scope="col" className="border-b border-slate-200 px-2.5 py-1.5 font-bold">
+                          <th scope="col" className="px-2.5 py-2 font-bold">
                             Dose Saved
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {simulation.memberExposureBreakdown.map((row, idx) => (
-                          <tr key={`${row.memberName}-${idx}`} className="border-b border-slate-100">
-                            <td className="px-2.5 py-1.5 font-bold text-slate-900">
+                          <tr key={`${row.memberName}-${idx}`} className="atmos-divider border-b last:border-b-0">
+                            <td className="atmos-ink px-2.5 py-2 font-bold">
                               {row.memberName}
                             </td>
-                            <td className="px-2.5 py-1.5 text-slate-700">
+                            <td className="atmos-muted px-2.5 py-2">
                               {SENSITIVITY_LABELS[row.sensitivity]}
                             </td>
-                            <td className="px-2.5 py-1.5 font-mono text-slate-700">
+                            <td className="atmos-muted px-2.5 py-2 font-mono">
                               {formatNumber(row.baselineDoseUg, 0)} µg
                             </td>
-                            <td className="px-2.5 py-1.5 font-mono text-slate-900">
+                            <td className="atmos-ink px-2.5 py-2 font-mono">
                               {formatNumber(row.mitigatedDoseUg, 0)} µg
                             </td>
-                            <td className="px-2.5 py-1.5 font-mono font-bold text-emerald-900">
+                            <td className="atmos-ink px-2.5 py-2 font-mono font-bold">
                               {formatNumber(row.doseSavedUg, 0)} µg
                             </td>
                           </tr>
@@ -677,7 +673,7 @@ export function ImpactSimulatorPanel({
                 )}
 
                 {/* Log Action Buttons */}
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                <div className="atmos-divider mt-4 flex flex-wrap items-center gap-2 border-t pt-3.5">
                   <button
                     type="button"
                     disabled={isLogging || !profile}
@@ -691,7 +687,7 @@ export function ImpactSimulatorPanel({
                         1,
                       )
                     }
-                    className="vg-primary-btn inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F9C] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#083D7A] disabled:opacity-60 sm:text-sm"
+                    className="atmos-primary-btn px-4 py-2 text-xs disabled:opacity-60 sm:text-sm"
                   >
                     <PlusCircle className="h-4 w-4" aria-hidden="true" />
                     Log This Choice to Tracker
@@ -709,7 +705,7 @@ export function ImpactSimulatorPanel({
                           0.5,
                         )
                       }
-                      className="vg-secondary-btn rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50"
+                      className="atmos-secondary-btn px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       + Log Clean Commute
                     </button>
@@ -727,7 +723,7 @@ export function ImpactSimulatorPanel({
                           0.6,
                         )
                       }
-                      className="vg-secondary-btn rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50"
+                      className="atmos-secondary-btn px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       + Log DIY Purifier
                     </button>
@@ -737,9 +733,9 @@ export function ImpactSimulatorPanel({
                 {justLoggedMessage && (
                   <p
                     role="status"
-                    className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-emerald-900"
+                    className="atmos-hc-solid mt-2.5 flex items-center gap-1.5 rounded-xl border border-emerald-300/50 bg-emerald-950/75 px-3 py-2 text-xs font-bold text-white"
                   >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     {justLoggedMessage}
                   </p>
                 )}
@@ -747,7 +743,7 @@ export function ImpactSimulatorPanel({
                 {logError && (
                   <div
                     role="alert"
-                    className="mt-2.5 flex items-center gap-1.5 rounded border border-red-700 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-950"
+                    className="atmos-hc-alert mt-2.5 flex items-center gap-1.5 rounded-xl border border-rose-300/60 bg-rose-950/85 px-3 py-2 text-xs font-bold text-white"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{logError}</span>
@@ -758,14 +754,14 @@ export function ImpactSimulatorPanel({
           )}
 
           {/* Community Impact Tracker & Log Feed */}
-          <div className="vg-subcard rounded-xl border border-slate-200 bg-white p-4">
+          <div className="atmos-card-soft p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 sm:text-base">
-                <Activity className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+              <h3 className="atmos-ink flex items-center gap-1.5 text-sm font-extrabold sm:text-base">
+                <Activity className="h-4 w-4" aria-hidden="true" />
                 Community Impact Tracker
               </h3>
               {communitySummary && (
-                <span className="font-mono text-xs font-bold text-slate-600">
+                <span className="atmos-muted font-mono text-xs font-bold">
                   {formatCountLabel(communitySummary.totalActionsLogged, "action")} ·{" "}
                   {formatCountLabel(communitySummary.activeHouseholds, "household")}
                 </span>
@@ -775,49 +771,49 @@ export function ImpactSimulatorPanel({
             {communitySummary ? (
               <>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                    <span className="block text-slate-600">Total Dose Avoided</span>
-                    <span className="font-mono text-sm font-extrabold text-slate-900">
+                  <div className="atmos-card-soft p-2.5">
+                    <span className="atmos-muted block">Total Dose Avoided</span>
+                    <span className="atmos-ink font-mono text-sm font-extrabold">
                       {formatNumber(communitySummary.totalPm25DoseSavedUg, 0)} µg
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                    <span className="block text-slate-600">Total CO2e Saved</span>
-                    <span className="font-mono text-sm font-extrabold text-emerald-900">
+                  <div className="atmos-card-soft p-2.5">
+                    <span className="atmos-muted block">Total CO2e Saved</span>
+                    <span className="atmos-ink font-mono text-sm font-extrabold">
                       {formatNumber(communitySummary.totalCo2eSavedKg, 1)} kg
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                    <span className="block text-slate-600">Cigarette Equiv.</span>
-                    <span className="font-mono text-sm font-extrabold text-slate-900">
+                  <div className="atmos-card-soft p-2.5">
+                    <span className="atmos-muted block">Cigarette Equiv.</span>
+                    <span className="atmos-ink font-mono text-sm font-extrabold">
                       {formatNumber(communitySummary.cigaretteEquivalentsAvoided, 1)}
                     </span>
                   </div>
-                  <div className="vg-subcard rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                    <span className="block text-slate-600">100-Home Projection</span>
-                    <span className="font-mono text-sm font-extrabold text-[#0B4F9C]">
+                  <div className="atmos-card-soft p-2.5">
+                    <span className="atmos-muted block">100-Home Projection</span>
+                    <span className="atmos-ink font-mono text-sm font-extrabold">
                       {formatNumber(communitySummary.projected100HomesCo2eKg, 0)} kg
                     </span>
                   </div>
                 </div>
 
                 {communitySummary.recentActions.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  <ul className="atmos-card-soft mt-3">
                     {communitySummary.recentActions.slice(0, 8).map((entry) => (
                       <li
                         key={entry.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                        className="atmos-divider flex items-center justify-between gap-2 border-b px-3.5 py-2.5 text-xs last:border-b-0"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-bold text-slate-900">
+                            <span className="atmos-ink font-bold">
                               {entry.title}
                             </span>
-                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                            <span className="atmos-hc-solid rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">
                               {ACTION_CATEGORY_LABELS[entry.category]}
                             </span>
                           </div>
-                          <div className="vg-muted-text mt-0.5 font-mono text-[11px] text-slate-600">
+                          <div className="atmos-muted mt-0.5 font-mono text-[11px]">
                             -{formatNumber(entry.pm25DoseSavedUg, 0)} µg PM2.5 ·{" "}
                             -{formatNumber(entry.co2eSavedKg, 1)} kg CO2e ·{" "}
                             {formatObservedTime(entry.completedAtIso)}
@@ -827,7 +823,7 @@ export function ImpactSimulatorPanel({
                           type="button"
                           onClick={() => void onDeleteLog(entry.id)}
                           aria-label={`Delete action ${entry.title}`}
-                          className="rounded p-1.5 text-slate-700 hover:bg-red-50 hover:text-red-800"
+                          className="atmos-pill shrink-0 p-1.5 hover:border-rose-300/70 hover:bg-rose-950/60"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -835,13 +831,13 @@ export function ImpactSimulatorPanel({
                     ))}
                   </ul>
                 ) : (
-                  <p className="vg-muted-text mt-3 text-xs text-slate-600">
+                  <p className="atmos-muted mt-3 text-xs">
                     No actions logged yet.
                   </p>
                 )}
               </>
             ) : (
-              <p className="mt-2 text-xs text-slate-600">
+              <p className="atmos-muted mt-2 text-xs">
                 Loading community impact tracker...
               </p>
             )}

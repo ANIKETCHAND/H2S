@@ -1082,8 +1082,8 @@ export interface ResolveAtmosphereToneInput {
 }
 
 /**
- * Derives the One UI atmospheric backdrop tone from live weather, precipitation,
- * daylight state, and air quality severity.
+ * Derives the One UI atmospheric backdrop tone strictly from live weather condition,
+ * precipitation probability, and daylight state so clear-sky days keep the coastal blue theme.
  */
 export function resolveAtmosphereTone(
   input?: ResolveAtmosphereToneInput | null,
@@ -1092,37 +1092,32 @@ export function resolveAtmosphereTone(
 
   const condition = (input.conditionText ?? "").toLowerCase();
   const precip = input.precipProbPct ?? 0;
-  const standard = input.standard ?? "US_EPA";
-  const aqi = input.aqi ?? 0;
-  const severeAqiThreshold = standard === "INDIA_CPCB" ? 201 : 151;
-  const hazeAqiThreshold = standard === "INDIA_CPCB" ? 101 : 85;
 
-  const isRainy =
-    /\b(rain|drizzle|shower|thunder|storm|downpour|sleet)\b/.test(condition) ||
-    precip >= 60;
-  if (isRainy) return "rain";
+  if (
+    /\b(rain\w*|drizzle\w*|shower\w*|thunder\w*|storm\w*|downpour\w*|sleet\w*)\b/.test(
+      condition,
+    ) ||
+    precip >= 60
+  ) {
+    return "rain";
+  }
 
   if (input.isDay === false || /\bnight\b/.test(condition)) {
     return "night";
   }
 
-  if (
-    input.inversionRisk === "severe" ||
-    aqi >= severeAqiThreshold ||
-    /\b(smog|smoke|ash)\b/.test(condition)
-  ) {
+  if (/\b(smog\w*|smoke\w*|ash)\b/.test(condition)) {
     return "smog";
   }
 
-  if (
-    input.inversionRisk === "high" ||
-    aqi >= hazeAqiThreshold ||
-    /\b(haze|hazy|mist|dust|sand)\b/.test(condition)
-  ) {
+  if (/\b(haze|hazy|mist\w*|dust\w*|sandstorm|sand)\b/.test(condition)) {
     return "haze";
   }
 
-  if (/\b(cloud|overcast|fog)\b/.test(condition)) {
+  if (
+    /\b(overcast|fog\w*|mostly cloudy)\b/.test(condition) ||
+    (/\bcloudy\b/.test(condition) && !/\bpartly\b/.test(condition))
+  ) {
     return "cloudy";
   }
 

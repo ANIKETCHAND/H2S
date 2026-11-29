@@ -20,15 +20,15 @@
   --atmos-bg-top: #3a8ee6;
   --atmos-bg-mid: #88d0e4;
   --atmos-bg-bottom: #1e5b75;
-  --atmos-card-bg: rgba(11, 29, 52, 0.56);
-  --atmos-card-soft-bg: rgba(11, 29, 52, 0.44);
+  --atmos-card-bg: rgba(12, 46, 78, 0.48);
+  --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
   --atmos-modal-bg: rgba(10, 25, 48, 0.88);
-  --atmos-bar-bg: rgba(10, 26, 48, 0.72);
+  --atmos-bar-bg: rgba(16, 56, 94, 0.88);
   --atmos-border: rgba(255, 255, 255, 0.24);
   --atmos-border-strong: rgba(255, 255, 255, 0.36);
   --atmos-ink: #ffffff;
   --atmos-muted: rgba(241, 245, 249, 0.88);
-  --atmos-pill-bg: rgba(11, 29, 52, 0.46);
+  --atmos-pill-bg: rgba(12, 46, 78, 0.44);
   --atmos-pill-hover-bg: rgba(255, 255, 255, 0.22);
   --atmos-pill-active-bg: #ffffff;
   --atmos-pill-active-ink: #0f172a;
@@ -42,10 +42,10 @@
   --atmos-bg-top: #3a8ee6;
   --atmos-bg-mid: #88d0e4;
   --atmos-bg-bottom: #1e5b75;
-  --atmos-card-bg: rgba(11, 29, 52, 0.56);
-  --atmos-card-soft-bg: rgba(11, 29, 52, 0.44);
+  --atmos-card-bg: rgba(12, 46, 78, 0.48);
+  --atmos-card-soft-bg: rgba(12, 46, 78, 0.36);
   --atmos-modal-bg: rgba(10, 25, 48, 0.88);
-  --atmos-bar-bg: rgba(10, 26, 48, 0.72);
+  --atmos-bar-bg: rgba(16, 56, 94, 0.88);
 }
 
 [data-atmos-tone="haze"] {
@@ -55,7 +55,7 @@
   --atmos-card-bg: rgba(46, 33, 12, 0.62);
   --atmos-card-soft-bg: rgba(46, 33, 12, 0.48);
   --atmos-modal-bg: rgba(38, 27, 10, 0.90);
-  --atmos-bar-bg: rgba(42, 30, 11, 0.76);
+  --atmos-bar-bg: rgba(42, 30, 11, 0.90);
 }
 
 [data-atmos-tone="smog"] {
@@ -65,7 +65,7 @@
   --atmos-card-bg: rgba(42, 29, 11, 0.66);
   --atmos-card-soft-bg: rgba(42, 29, 11, 0.52);
   --atmos-modal-bg: rgba(34, 24, 9, 0.90);
-  --atmos-bar-bg: rgba(38, 27, 10, 0.78);
+  --atmos-bar-bg: rgba(38, 27, 10, 0.91);
 }
 
 [data-atmos-tone="cloudy"] {
@@ -75,7 +75,7 @@
   --atmos-card-bg: rgba(25, 39, 50, 0.60);
   --atmos-card-soft-bg: rgba(25, 39, 50, 0.48);
   --atmos-modal-bg: rgba(20, 32, 42, 0.90);
-  --atmos-bar-bg: rgba(24, 38, 49, 0.76);
+  --atmos-bar-bg: rgba(24, 38, 49, 0.90);
 }
 
 [data-atmos-tone="night"] {
@@ -85,7 +85,7 @@
   --atmos-card-bg: rgba(8, 19, 41, 0.62);
   --atmos-card-soft-bg: rgba(8, 19, 41, 0.48);
   --atmos-modal-bg: rgba(6, 14, 32, 0.90);
-  --atmos-bar-bg: rgba(6, 15, 33, 0.78);
+  --atmos-bar-bg: rgba(6, 15, 33, 0.92);
 }
 
 [data-atmos-tone="rain"] {
@@ -95,7 +95,7 @@
   --atmos-card-bg: rgba(18, 42, 47, 0.62);
   --atmos-card-soft-bg: rgba(18, 42, 47, 0.48);
   --atmos-modal-bg: rgba(14, 34, 38, 0.90);
-  --atmos-bar-bg: rgba(16, 38, 43, 0.76);
+  --atmos-bar-bg: rgba(16, 38, 43, 0.90);
 }
 
 /* Skip to main content link for keyboard and screen-reader users */
@@ -250,6 +250,10 @@
    Placed in @layer components so Tailwind layout/spacing utilities compose cleanly
    ============================================================================ */
 @layer components {
+  .atmos-surface {
+    background-color: var(--atmos-bg-bottom);
+  }
+
   .atmos-card {
     border-radius: 24px;
     background-color: var(--atmos-card-bg);

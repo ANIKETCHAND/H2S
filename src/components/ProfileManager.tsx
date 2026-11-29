@@ -184,18 +184,18 @@ export function ProfileManager({
     <section
       id="family-profile-section"
       aria-labelledby="family-profile-heading"
-      className="vg-card vg-bento-card scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
+      className="atmos-card scroll-mt-16 p-5 sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="atmos-divider flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <div>
           <h2
             id="family-profile-heading"
-            className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl"
+            className="atmos-ink flex items-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl"
           >
-            <Users className="h-5 w-5 text-[#0B4F9C]" aria-hidden="true" />
+            <Users className="h-5 w-5 shrink-0" aria-hidden="true" />
             Family &amp; Community Household Profiles
           </h2>
-          <p className="vg-muted-text mt-1 text-xs text-slate-600 sm:text-sm">
+          <p className="atmos-muted mt-1 text-xs sm:text-sm">
             Configure home, stove, filtration, and vulnerable members.
           </p>
         </div>
@@ -204,7 +204,7 @@ export function ProfileManager({
           <button
             type="button"
             onClick={openCreateForm}
-            className="vg-primary-btn inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F9C] px-3.5 py-2 text-sm font-bold text-white transition hover:bg-[#083D7A]"
+            className="atmos-primary-btn px-4 py-2 text-sm"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New Family Profile
@@ -213,7 +213,7 @@ export function ProfileManager({
             <button
               type="button"
               onClick={openEditForm}
-              className="vg-secondary-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 transition hover:bg-slate-50"
+              className="atmos-secondary-btn px-3.5 py-2 text-sm"
             >
               <Edit3 className="h-4 w-4" aria-hidden="true" />
               Edit Active
@@ -225,7 +225,7 @@ export function ProfileManager({
       {/* Saved household switcher */}
       {profiles.length > 0 && (
         <div
-          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
           role="group"
           aria-label="Saved household profiles"
         >
@@ -234,40 +234,40 @@ export function ProfileManager({
             return (
               <div
                 key={profile.id}
-                className={`vg-subcard flex items-start justify-between gap-2 rounded-xl p-3.5 transition ${
+                className={`atmos-card-soft flex items-start justify-between gap-2 p-4 transition ${
                   isSelected
-                    ? "vg-profile-card-active border-2 border-[#0B4F9C] bg-blue-50/50"
-                    : "border border-slate-200 bg-white hover:border-slate-300"
+                    ? "vg-profile-card-active border-white/80 bg-white/15 ring-1 ring-white/40 shadow-[0_10px_28px_-12px_rgba(4,10,24,0.5)]"
+                    : "hover:border-white/35 hover:bg-white/10"
                 }`}
               >
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelectProfile(profile.id)}
-                  className="vg-profile-select-btn flex-1 text-left"
+                  className="vg-profile-select-btn min-w-0 flex-1 text-left"
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                    <Home className="h-4 w-4 shrink-0 text-[#0B4F9C]" aria-hidden="true" />
+                  <div className="atmos-ink flex flex-wrap items-center gap-1.5 font-bold">
+                    <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       {profile.city}, {profile.country}
                     </span>
                     {isSelected && (
-                      <span className="vg-profile-active-pill inline-flex items-center gap-0.5 rounded-full bg-[#0B4F9C] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="vg-profile-active-pill inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-900 shadow-xs">
                         <Check className="h-3 w-3" aria-hidden="true" />
                         Active
                       </span>
                     )}
                   </div>
-                  <div className="vg-muted-text mt-1 text-xs text-slate-600">
+                  <div className="atmos-muted mt-1.5 text-xs">
                     {HOME_TYPE_LABELS[profile.homeType]} ·{" "}
                     {formatCountLabel(profile.members.length, "member")} ·{" "}
                     {STOVE_TYPE_LABELS[profile.stoveType]}
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {profile.members.map((member, idx) => (
                       <span
                         key={member.id ?? `${member.name}-${idx}`}
-                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                        className="atmos-hc-solid rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white"
                       >
                         {member.name} ({SENSITIVITY_LABELS[member.sensitivity]})
                       </span>
@@ -279,7 +279,7 @@ export function ProfileManager({
                     type="button"
                     onClick={() => void onDeleteProfile(profile.id)}
                     aria-label={`Delete household profile for ${profile.city}`}
-                    className="rounded-md p-1.5 text-slate-700 hover:bg-red-50 hover:text-red-800"
+                    className="atmos-pill shrink-0 p-2 hover:border-rose-300/70 hover:bg-rose-950/60"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -292,40 +292,40 @@ export function ProfileManager({
 
       {/* Active Household Quick Spec Strip */}
       {activeProfile && editorMode === "closed" && (
-        <div className="vg-subcard mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs sm:grid-cols-4 sm:text-sm">
+        <div className="atmos-card-soft mt-4 grid grid-cols-2 gap-3.5 p-4 text-xs sm:grid-cols-4 sm:text-sm">
           <div>
-            <span className="vg-muted-text block text-xs font-semibold text-slate-700">
+            <span className="atmos-muted block text-[11px] font-semibold uppercase tracking-wide">
               Ventilation &amp; Filtration
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="atmos-ink mt-0.5 block font-bold">
               {VENTILATION_TYPE_LABELS[activeProfile.ventilationType]}
               {activeProfile.hasHepaPurifier ? " + HEPA" : ""}
               {activeProfile.hasCorsiRosenthal ? " + Corsi-Rosenthal" : ""}
             </span>
           </div>
           <div>
-            <span className="vg-muted-text block text-xs font-semibold text-slate-700">
+            <span className="atmos-muted block text-[11px] font-semibold uppercase tracking-wide">
               Cooking &amp; Exhaust
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="atmos-ink mt-0.5 block font-bold">
               {STOVE_TYPE_LABELS[activeProfile.stoveType]} (
               {activeProfile.hasExhaustHood ? "Exhaust Hood" : "No Exhaust Hood"})
             </span>
           </div>
           <div>
-            <span className="vg-muted-text block text-xs font-semibold text-slate-700">
+            <span className="atmos-muted block text-[11px] font-semibold uppercase tracking-wide">
               Daily Commute
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="atmos-ink mt-0.5 block font-bold">
               {COMMUTE_MODE_LABELS[activeProfile.commuteMode]} ·{" "}
               {activeProfile.commuteKmDaily} km/day
             </span>
           </div>
           <div>
-            <span className="vg-muted-text block text-xs font-semibold text-slate-700">
+            <span className="atmos-muted block text-[11px] font-semibold uppercase tracking-wide">
               Indoor Combustion
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="atmos-ink mt-0.5 block font-bold">
               {activeProfile.usesIncense || activeProfile.usesCandles
                 ? [
                     activeProfile.usesIncense ? "Incense" : null,
@@ -348,10 +348,10 @@ export function ProfileManager({
               ? "Create new household profile"
               : "Edit active household profile"
           }
-          className="vg-subcard mt-5 rounded-xl border-2 border-[#0B4F9C] bg-slate-50/70 p-4 sm:p-5"
+          className="atmos-card-soft mt-5 border border-white/35 p-4 sm:p-5"
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
-            <h3 className="text-base font-extrabold text-slate-900">
+          <div className="atmos-divider mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <h3 className="atmos-ink text-base font-extrabold">
               {editorMode === "create"
                 ? "Create New Family Profile"
                 : "Edit Household Profile"}
@@ -361,7 +361,7 @@ export function ProfileManager({
                 <button
                   type="button"
                   onClick={handleUseCurrentCityCoords}
-                  className="vg-secondary-btn rounded-lg border border-slate-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                  className="atmos-secondary-btn px-3 py-1.5 text-xs"
                 >
                   Auto-fill from {currentReport.city}
                 </button>
@@ -370,7 +370,7 @@ export function ProfileManager({
                 type="button"
                 onClick={() => setEditorMode("closed")}
                 aria-label="Close household profile editor"
-                className="rounded-lg p-1 text-slate-800 hover:bg-slate-200"
+                className="atmos-pill p-1.5"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -380,7 +380,7 @@ export function ProfileManager({
           {(validationError || errorMessage) && (
             <div
               role="alert"
-              className="mb-4 flex items-center gap-2 rounded-lg border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-semibold text-red-950"
+              className="atmos-hc-alert mb-4 flex items-center gap-2 rounded-2xl border border-rose-300/60 bg-rose-950/85 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{validationError ?? errorMessage}</span>
@@ -391,7 +391,7 @@ export function ProfileManager({
             <div>
               <label
                 htmlFor="profile-city"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 City
               </label>
@@ -401,14 +401,14 @@ export function ProfileManager({
                 required
                 value={draft.city}
                 onChange={(e) => setDraft({ ...draft, city: e.target.value })}
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-country"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Country
               </label>
@@ -418,14 +418,14 @@ export function ProfileManager({
                 required
                 value={draft.country}
                 onChange={(e) => setDraft({ ...draft, country: e.target.value })}
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-lat"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Latitude
               </label>
@@ -440,14 +440,14 @@ export function ProfileManager({
                 onChange={(e) =>
                   setDraft({ ...draft, lat: Number(e.target.value) || 0 })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 font-mono text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-lon"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Longitude
               </label>
@@ -462,14 +462,14 @@ export function ProfileManager({
                 onChange={(e) =>
                   setDraft({ ...draft, lon: Number(e.target.value) || 0 })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 font-mono text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-home-type"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Home Type
               </label>
@@ -479,10 +479,10 @@ export function ProfileManager({
                 onChange={(e) =>
                   setDraft({ ...draft, homeType: e.target.value as HomeType })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(HOME_TYPE_LABELS) as HomeType[]).map((key) => (
-                  <option key={key} value={key}>
+                  <option key={key} value={key} className="bg-slate-900 text-white">
                     {HOME_TYPE_LABELS[key]}
                   </option>
                 ))}
@@ -492,7 +492,7 @@ export function ProfileManager({
             <div>
               <label
                 htmlFor="profile-ventilation"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Ventilation
               </label>
@@ -505,11 +505,11 @@ export function ProfileManager({
                     ventilationType: e.target.value as VentilationType,
                   })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(VENTILATION_TYPE_LABELS) as VentilationType[]).map(
                   (key) => (
-                    <option key={key} value={key}>
+                    <option key={key} value={key} className="bg-slate-900 text-white">
                       {VENTILATION_TYPE_LABELS[key]}
                     </option>
                   ),
@@ -520,7 +520,7 @@ export function ProfileManager({
             <div>
               <label
                 htmlFor="profile-stove"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Primary Stove
               </label>
@@ -530,10 +530,10 @@ export function ProfileManager({
                 onChange={(e) =>
                   setDraft({ ...draft, stoveType: e.target.value as StoveType })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(STOVE_TYPE_LABELS) as StoveType[]).map((key) => (
-                  <option key={key} value={key}>
+                  <option key={key} value={key} className="bg-slate-900 text-white">
                     {STOVE_TYPE_LABELS[key]}
                   </option>
                 ))}
@@ -543,7 +543,7 @@ export function ProfileManager({
             <div>
               <label
                 htmlFor="profile-commute"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Primary Commute
               </label>
@@ -556,10 +556,10 @@ export function ProfileManager({
                     commuteMode: e.target.value as CommuteMode,
                   })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 text-sm font-medium"
               >
                 {(Object.keys(COMMUTE_MODE_LABELS) as CommuteMode[]).map((key) => (
-                  <option key={key} value={key}>
+                  <option key={key} value={key} className="bg-slate-900 text-white">
                     {COMMUTE_MODE_LABELS[key]}
                   </option>
                 ))}
@@ -569,7 +569,7 @@ export function ProfileManager({
             <div>
               <label
                 htmlFor="profile-commute-km"
-                className="mb-1 block text-xs font-bold text-slate-800"
+                className="atmos-ink mb-1.5 block text-xs font-bold"
               >
                 Daily Commute (km)
               </label>
@@ -585,69 +585,69 @@ export function ProfileManager({
                     commuteKmDaily: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
-                className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 font-mono text-sm font-medium text-slate-900"
+                className="atmos-input w-full rounded-xl px-3 py-2 font-mono text-sm font-medium"
               />
             </div>
           </div>
 
           {/* Household Equipment & Habits */}
-          <fieldset className="mt-4 rounded-lg border border-slate-300 bg-white p-3">
-            <legend className="px-1 text-xs font-bold text-slate-800">
+          <fieldset className="atmos-card-soft mt-4 p-3.5">
+            <legend className="atmos-ink px-1.5 text-xs font-bold">
               Filtration, Exhaust &amp; Indoor Combustion Habits
             </legend>
-            <div className="flex flex-wrap gap-4 text-sm font-semibold text-slate-900">
-              <label className="inline-flex items-center gap-2">
+            <div className="mt-1 flex flex-wrap gap-4 text-sm font-semibold">
+              <label className="atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasHepaPurifier}
                   onChange={(e) =>
                     setDraft({ ...draft, hasHepaPurifier: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0B4F9C]"
+                  className="h-4 w-4 accent-sky-400"
                 />
                 HEPA Air Purifier
               </label>
-              <label className="inline-flex items-center gap-2">
+              <label className="atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasCorsiRosenthal}
                   onChange={(e) =>
                     setDraft({ ...draft, hasCorsiRosenthal: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0B4F9C]"
+                  className="h-4 w-4 accent-sky-400"
                 />
                 Corsi-Rosenthal Box
               </label>
-              <label className="inline-flex items-center gap-2">
+              <label className="atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.hasExhaustHood}
                   onChange={(e) =>
                     setDraft({ ...draft, hasExhaustHood: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0B4F9C]"
+                  className="h-4 w-4 accent-sky-400"
                 />
                 Kitchen Exhaust Hood
               </label>
-              <label className="inline-flex items-center gap-2">
+              <label className="atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.usesIncense}
                   onChange={(e) =>
                     setDraft({ ...draft, usesIncense: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0B4F9C]"
+                  className="h-4 w-4 accent-sky-400"
                 />
                 Uses Incense
               </label>
-              <label className="inline-flex items-center gap-2">
+              <label className="atmos-ink inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={draft.usesCandles}
                   onChange={(e) =>
                     setDraft({ ...draft, usesCandles: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0B4F9C]"
+                  className="h-4 w-4 accent-sky-400"
                 />
                 Uses Candles
               </label>
@@ -656,14 +656,14 @@ export function ProfileManager({
 
           {/* Dynamic Family Members List */}
           <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h4 className="atmos-ink text-sm font-bold">
                 Household Members ({draft.members.length})
               </h4>
               <button
                 type="button"
                 onClick={addMember}
-                className="vg-secondary-btn inline-flex items-center gap-1 rounded-lg border border-slate-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                className="atmos-secondary-btn px-3 py-1.5 text-xs"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Family Member
@@ -674,12 +674,12 @@ export function ProfileManager({
               {draft.members.map((member, index) => (
                 <div
                   key={`draft-member-${index}`}
-                  className="grid grid-cols-1 items-end gap-2.5 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-12"
+                  className="atmos-card-soft grid grid-cols-1 items-end gap-2.5 p-3.5 sm:grid-cols-12"
                 >
                   <div className="sm:col-span-4">
                     <label
                       htmlFor={`member-name-${index}`}
-                      className="mb-1 block text-xs font-bold text-slate-800"
+                      className="atmos-ink mb-1 block text-xs font-bold"
                     >
                       Member Name
                     </label>
@@ -691,13 +691,13 @@ export function ProfileManager({
                       onChange={(e) =>
                         updateMember(index, { name: e.target.value })
                       }
-                      className="w-full rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                      className="atmos-input w-full rounded-xl px-2.5 py-1.5 text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2">
                     <label
                       htmlFor={`member-age-${index}`}
-                      className="mb-1 block text-xs font-bold text-slate-800"
+                      className="atmos-ink mb-1 block text-xs font-bold"
                     >
                       Age
                     </label>
@@ -713,13 +713,13 @@ export function ProfileManager({
                           ageYears: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 font-mono text-sm text-slate-900"
+                      className="atmos-input w-full rounded-xl px-2.5 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div className="sm:col-span-3">
                     <label
                       htmlFor={`member-sensitivity-${index}`}
-                      className="mb-1 block text-xs font-bold text-slate-800"
+                      className="atmos-ink mb-1 block text-xs font-bold"
                     >
                       Sensitivity Group
                     </label>
@@ -731,11 +731,11 @@ export function ProfileManager({
                           sensitivity: e.target.value as MemberSensitivity,
                         })
                       }
-                      className="w-full rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                      className="atmos-input w-full rounded-xl px-2.5 py-1.5 text-sm"
                     >
                       {(Object.keys(SENSITIVITY_LABELS) as MemberSensitivity[]).map(
                         (key) => (
-                          <option key={key} value={key}>
+                          <option key={key} value={key} className="bg-slate-900 text-white">
                             {SENSITIVITY_LABELS[key]}
                           </option>
                         ),
@@ -745,7 +745,7 @@ export function ProfileManager({
                   <div className="sm:col-span-2">
                     <label
                       htmlFor={`member-outdoor-${index}`}
-                      className="mb-1 block text-xs font-bold text-slate-800"
+                      className="atmos-ink mb-1 block text-xs font-bold"
                     >
                       Outdoor hrs/day
                     </label>
@@ -764,7 +764,7 @@ export function ProfileManager({
                           ),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 font-mono text-sm text-slate-900"
+                      className="atmos-input w-full rounded-xl px-2.5 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div className="flex justify-end sm:col-span-1">
@@ -773,7 +773,7 @@ export function ProfileManager({
                       disabled={draft.members.length <= 1}
                       onClick={() => removeMember(index)}
                       aria-label={`Remove ${member.name}`}
-                      className="rounded-lg border border-slate-300 p-2 text-slate-700 hover:bg-red-50 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="atmos-pill p-2 hover:border-rose-300/70 hover:bg-rose-950/60 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -787,14 +787,14 @@ export function ProfileManager({
             <button
               type="button"
               onClick={() => setEditorMode("closed")}
-              className="vg-secondary-btn rounded-lg border border-slate-400 bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100"
+              className="atmos-secondary-btn px-4 py-2 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="vg-primary-btn rounded-lg bg-[#0B4F9C] px-4 py-2 text-sm font-bold text-white hover:bg-[#083D7A] disabled:opacity-60"
+              className="atmos-primary-btn px-5 py-2 text-sm disabled:opacity-60"
             >
               {isSaving
                 ? "Saving..."
