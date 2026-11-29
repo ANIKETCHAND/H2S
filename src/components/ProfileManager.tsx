@@ -259,8 +259,8 @@ export function ProfileManager({
                     )}
                   </div>
                   <div className="atmos-muted mt-1.5 text-xs">
-                    {HOME_TYPE_LABELS[profile.homeType]} ·{" "}
-                    {formatCountLabel(profile.members.length, "member")} ·{" "}
+                    {HOME_TYPE_LABELS[profile.homeType]} (
+                    {formatCountLabel(profile.members.length, "member")}) ·{" "}
                     {STOVE_TYPE_LABELS[profile.stoveType]}
                   </div>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">

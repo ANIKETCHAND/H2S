@@ -658,11 +658,25 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     }
   });
 
-  test("6. /dashboard GenAI Assistant chat validation, grounded Q&A round-trip, telemetry, and auto-scroll", async ({
+  test("6. /dashboard GenAI Assistant corner launcher, chat validation, grounded Q&A round-trip, telemetry, and auto-scroll", async ({
     page,
   }) => {
     await page.goto("/dashboard");
     await expect(page.getByText(/New Delhi, India/i).first()).toBeVisible();
+
+    // Opens cleanly from bottom-right corner launcher button
+    const openAssistantBtn = page.getByRole("button", {
+      name: /Open VayuGuard AI Assistant/i,
+    });
+    await expect(openAssistantBtn).toBeVisible();
+    await openAssistantBtn.click();
+
+    await expect(
+      page.getByRole("region", {
+        name: /Conversation history with VayuGuard Assistant/i,
+      }),
+    ).toBeVisible();
+    await runWcagAudit(page, "dashboard-corner-assistant-open");
 
     const chatInput = page.getByLabel(
       "Ask VayuGuard Assistant a question about air quality or smog protection",
@@ -708,6 +722,12 @@ test.describe("VayuGuard Urban Air Quality Assistant E2E & Accessibility", () =>
     if (scrollCheck.scrollHeight > scrollCheck.clientHeight) {
       expect(scrollCheck.scrollTop).toBeGreaterThan(0);
     }
+
+    // Minimizes cleanly back to the corner launcher
+    await page
+      .getByRole("button", { name: /Minimize VayuGuard AI Assistant/i })
+      .click();
+    await expect(openAssistantBtn).toBeVisible();
   });
 
   test("7. /dashboard accessibility toggles (High-Contrast & Simple Senior Mode) and full WCAG 2.1 AA AxeBuilder audits across all 3 themes", async ({

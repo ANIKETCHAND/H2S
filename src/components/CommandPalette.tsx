@@ -31,6 +31,7 @@ export interface CommandPaletteProps {
   onUseCurrentLocation: () => void;
   onChangeStandard: (standard: AqiStandard) => void;
   onGeneratePlan: () => void;
+  onOpenChat?: () => void;
   onToggleHighContrast: () => void;
   onToggleSeniorMode: () => void;
 }
@@ -111,6 +112,7 @@ function PaletteDialogBody({
   onUseCurrentLocation,
   onChangeStandard,
   onGeneratePlan,
+  onOpenChat,
   onToggleHighContrast,
   onToggleSeniorMode,
   onClose,
@@ -214,7 +216,11 @@ function PaletteDialogBody({
         icon: "chat",
         onSelect: () => {
           onClose();
-          scrollToDashboardSection("copilot-chat-section");
+          if (onOpenChat) {
+            onOpenChat();
+          } else {
+            scrollToDashboardSection("copilot-chat-section");
+          }
         },
       },
     ];
@@ -324,6 +330,7 @@ function PaletteDialogBody({
     onChangeStandard,
     onClose,
     onGeneratePlan,
+    onOpenChat,
     onSelectCity,
     onToggleHighContrast,
     onToggleSeniorMode,

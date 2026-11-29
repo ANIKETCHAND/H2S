@@ -67,6 +67,7 @@ export function VayuGuardDashboard() {
   const [session, setSession] = useState<SessionStatusResponse | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+  const [chatDrawerOpen, setChatDrawerOpen] = useState<boolean>(false);
   const [activeJumpSection, setActiveJumpSection] = useState<string>("aq-banner-section");
   const [standard, setStandard] = useState<AqiStandard>(APP_CONFIG.defaultStandard);
   const { highContrast, seniorMode, toggleHighContrast, toggleSeniorMode } =
@@ -530,7 +531,27 @@ export function VayuGuardDashboard() {
             >
               <div className="atmos-pill-track">
                 {DASHBOARD_SECTION_PILLS.map((pill) => {
-                  const isActive = activeJumpSection === pill.id;
+                  const isActive =
+                    pill.id === "copilot-chat-section"
+                      ? chatDrawerOpen || activeJumpSection === pill.id
+                      : activeJumpSection === pill.id;
+                  if (pill.id === "copilot-chat-section") {
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        data-active={isActive ? "true" : "false"}
+                        aria-expanded={chatDrawerOpen}
+                        onClick={() => {
+                          setActiveJumpSection(pill.id);
+                          setChatDrawerOpen((prev) => !prev);
+                        }}
+                        className="atmos-pill"
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  }
                   return (
                     <a
                       key={pill.id}
@@ -595,17 +616,6 @@ export function VayuGuardDashboard() {
             onLogAction={handleLogAction}
             onDeleteLog={handleDeleteLog}
           />
-
-          <SmogCopilotChat
-            profile={activeProfile}
-            report={report}
-            messages={chatMessages}
-            followUps={chatFollowUps}
-            lastTelemetry={chatTelemetry}
-            isSending={isSendingChat}
-            errorMessage={chatError}
-            onSendMessage={handleSendChat}
-          />
         </main>
 
         <CommandPalette
@@ -620,6 +630,7 @@ export function VayuGuardDashboard() {
           onUseCurrentLocation={handleUseCurrentLocation}
           onChangeStandard={handleChangeStandard}
           onGeneratePlan={() => void handleGeneratePlan()}
+          onOpenChat={() => setChatDrawerOpen(true)}
           onToggleHighContrast={toggleHighContrast}
           onToggleSeniorMode={toggleSeniorMode}
         />
@@ -639,7 +650,21 @@ export function VayuGuardDashboard() {
           }}
         />
 
-        <footer className="atmos-glass-bar mt-10 border-t py-5">
+        <SmogCopilotChat
+          profile={activeProfile}
+          report={report}
+          messages={chatMessages}
+          followUps={chatFollowUps}
+          lastTelemetry={chatTelemetry}
+          isSending={isSendingChat}
+          errorMessage={chatError}
+          userName={session?.user?.name ?? null}
+          open={chatDrawerOpen}
+          onOpenChange={setChatDrawerOpen}
+          onSendMessage={handleSendChat}
+        />
+
+        <footer className="atmos-glass-bar mt-10 border-t py-5 pb-24 sm:pb-24">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <p className="atmos-ink font-semibold">
