@@ -2,12 +2,14 @@ import type { NextRequest } from "next/server";
 import { ValidationError } from "@/errors";
 import { getAirQualityReport } from "@/lib/services/air-quality";
 import { createApiHandler, jsonOk } from "@/server/http";
+import { lookupRateLimiter } from "@/server/security";
 import { AqiStandardSchema } from "@/types/contracts";
 
 export const GET = createApiHandler<NextRequest>(
   {
     routeName: "api-air-quality",
     fallbackErrorMessage: "Failed to fetch air quality telemetry.",
+    rateLimiter: lookupRateLimiter,
   },
   async (request) => {
     const params = request.nextUrl.searchParams;

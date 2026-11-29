@@ -526,6 +526,22 @@ export function CommandPalette({
   onOpenChange,
   ...rest
 }: CommandPaletteProps) {
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    } else if (!open && wasOpenRef.current) {
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+    }
+    wasOpenRef.current = open;
+  }, [open]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

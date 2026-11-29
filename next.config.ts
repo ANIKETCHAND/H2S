@@ -34,6 +34,22 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()",
   },
   {
+    key: "Cross-Origin-Opener-Policy",
+    value: "same-origin-allow-popups",
+  },
+  {
+    key: "X-DNS-Prefetch-Control",
+    value: "off",
+  },
+  ...(!isDev
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains",
+        },
+      ]
+    : []),
+  {
     key: "Content-Security-Policy",
     value: cspDirectives.join("; "),
   },

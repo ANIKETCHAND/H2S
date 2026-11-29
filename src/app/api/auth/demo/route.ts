@@ -2,7 +2,7 @@ import { upsertDemoUser } from "@/db/repositories";
 import { ValidationError } from "@/errors";
 import { createSessionToken, setSessionCookie } from "@/server/auth";
 import { createApiHandler, jsonOk, parseJsonBody } from "@/server/http";
-import { stripControlChars } from "@/server/security";
+import { mutationRateLimiter, stripControlChars } from "@/server/security";
 import { DemoSignInRequestSchema } from "@/types/contracts";
 
 /**
@@ -13,6 +13,7 @@ export const POST = createApiHandler<Request>(
   {
     routeName: "api-auth-demo",
     fallbackErrorMessage: "Failed to complete demo sign-in.",
+    rateLimiter: mutationRateLimiter,
   },
   async (request) => {
     const parsed = await parseJsonBody(request, DemoSignInRequestSchema);

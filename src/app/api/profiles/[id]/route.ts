@@ -5,6 +5,7 @@ import {
 } from "@/db/repositories";
 import { NotFoundError, ValidationError } from "@/errors";
 import { createApiHandler, jsonOk, parseJsonBody } from "@/server/http";
+import { mutationRateLimiter } from "@/server/security";
 import { HouseholdProfileInputSchema } from "@/types/contracts";
 
 const PartialProfileSchema = HouseholdProfileInputSchema.partial();
@@ -27,6 +28,7 @@ export const PATCH = createApiHandler<Request, { id: string }>(
   {
     routeName: "api-profile-update",
     fallbackErrorMessage: "Failed to update household profile.",
+    rateLimiter: mutationRateLimiter,
   },
   async (request, { params }) => {
     const patch = await parseJsonBody(request, PartialProfileSchema);
@@ -43,6 +45,7 @@ export const DELETE = createApiHandler<Request, { id: string }>(
   {
     routeName: "api-profile-delete",
     fallbackErrorMessage: "Failed to delete household profile.",
+    rateLimiter: mutationRateLimiter,
   },
   async (_request, { params }) => {
     const deleted = await deleteProfile(params.id);

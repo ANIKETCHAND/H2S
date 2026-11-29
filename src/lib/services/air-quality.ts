@@ -88,7 +88,9 @@ export async function getAirQualityReport(
   const cachedEntry = telemetryCache.get(telemetryKey);
 
   let telemetry: CachedTelemetry;
+  let usedCache = false;
   if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    usedCache = true;
     telemetry = {
       ...cachedEntry.value,
       city: usedCoordinateMode
@@ -130,10 +132,12 @@ export async function getAirQualityReport(
 
   const report = buildAirQualityReportFromTelemetry(telemetry, standard);
 
-  try {
-    await saveAirQualitySnapshot(report);
-  } catch (error) {
-    logger.warn("air-quality", "Failed to persist air quality snapshot", error);
+  if (!usedCache) {
+    try {
+      await saveAirQualitySnapshot(report);
+    } catch (error) {
+      logger.warn("air-quality", "Failed to persist air quality snapshot", error);
+    }
   }
 
   return report;

@@ -21,7 +21,6 @@ interface AuthOnboardingPanelProps {
   session: SessionStatusResponse | null;
   isLoadingSession?: boolean;
   redirectTo?: string;
-  showGuestWorkspaceCta?: boolean;
   onSignedIn: (user: UserSession) => void;
   onSignedOut: () => void;
   onCloseModal?: () => void;
@@ -35,7 +34,6 @@ export function AuthOnboardingPanel({
   session,
   isLoadingSession = false,
   redirectTo = "/dashboard",
-  showGuestWorkspaceCta = false,
   onSignedIn,
   onSignedOut,
   onCloseModal,
@@ -202,7 +200,7 @@ export function AuthOnboardingPanel({
   );
 
   const googleBtnClass =
-    "vg-secondary-btn inline-flex items-center justify-center gap-2.5 rounded-full border border-slate-300/90 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-sky-50";
+    "atmos-secondary-btn inline-flex items-center justify-center gap-2.5 rounded-full border border-slate-300/90 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-sky-50";
 
   return (
     <div className="space-y-4">
@@ -225,16 +223,6 @@ export function AuthOnboardingPanel({
             {googleMark}
             Continue with Google
           </button>
-        )}
-
-        {showGuestWorkspaceCta && (
-          <Link
-            href="/dashboard"
-            className="atmos-secondary-btn atmos-hc-solid inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-900/85 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
-          >
-            Launch Live Workspace (Guest)
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
         )}
       </div>
 
@@ -384,12 +372,54 @@ export function AuthModal({
   onSignedOut,
 }: AuthModalProps) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      const focusTimer = window.setTimeout(() => {
+        closeButtonRef.current?.focus();
+      }, 20);
+      wasOpenRef.current = true;
+      return () => window.clearTimeout(focusTimer);
+    }
+    if (!open && wasOpenRef.current) {
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+      wasOpenRef.current = false;
+    }
+    return undefined;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
+        return;
+      }
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -407,6 +437,7 @@ export function AuthModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -425,6 +456,7 @@ export function AuthModal({
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"

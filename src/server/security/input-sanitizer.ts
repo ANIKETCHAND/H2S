@@ -5,7 +5,9 @@ const CONTROL_CHARS_REGEX =
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /ignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)/i,
+  /forget\s+(all\s+|any\s+|previous\s+|prior\s+)?(instructions?|prompts?|rules?)/i,
   /disregard\s+(all\s+|previous\s+)?(instructions?|prompts?|system)/i,
+  /override\s+(system|safety|all)\s+(instructions?|prompts?|rules?)/i,
   /(reveal|show|print|leak|dump|repeat)\s+(your\s+)?(system\s+prompt|hidden\s+instructions?|api\s+keys?|secrets?|env)/i,
   /<\|?\s*(system|im_start|im_end|assistant)\s*\|?>/i,
   /\[\/?\s*INST\s*\]/i,
@@ -53,12 +55,14 @@ export function sanitizeUserPromptInput(
   maxLength = 2000
 ): SanitizedPromptResult {
   const cleaned = stripControlChars(raw)
+    .normalize("NFKC")
     .replace(/\r\n/g, "\n")
     .trim()
     .slice(0, maxLength);
 
+  const normalizedForMatch = cleaned.replace(/\s+/g, " ");
   const flaggedInjectionAttempt = PROMPT_INJECTION_PATTERNS.some((pattern) =>
-    pattern.test(cleaned)
+    pattern.test(normalizedForMatch)
   );
 
   return {

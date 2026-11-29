@@ -95,6 +95,26 @@ export const chatRateLimiter = new SlidingWindowRateLimiter(() => {
   };
 });
 
+export const mutationRateLimiter = new SlidingWindowRateLimiter(() => {
+  const { rateLimits } = getServerConfig();
+  return {
+    name: "api-mutation",
+    windowMs: rateLimits.windowMs,
+    maxRequests: 60,
+    maxBuckets: rateLimits.maxBuckets,
+  };
+});
+
+export const lookupRateLimiter = new SlidingWindowRateLimiter(() => {
+  const { rateLimits } = getServerConfig();
+  return {
+    name: "api-lookup",
+    windowMs: rateLimits.windowMs,
+    maxRequests: 120,
+    maxBuckets: rateLimits.maxBuckets,
+  };
+});
+
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -132,4 +152,6 @@ export function createRateLimitExceededResponse(retryAfterSeconds: number): Next
 export function resetRateLimitersForTests(): void {
   planGenerationRateLimiter.reset();
   chatRateLimiter.reset();
+  mutationRateLimiter.reset();
+  lookupRateLimiter.reset();
 }

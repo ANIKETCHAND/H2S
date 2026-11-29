@@ -1,3 +1,4 @@
+import { BoundedTtlMap } from "@/server/cache/bounded-ttl-cache";
 import type { WeatherTelemetryBundle } from "./types";
 
 interface WeatherCacheEntry {
@@ -5,13 +6,17 @@ interface WeatherCacheEntry {
   expiresAt: number;
 }
 
+const MAX_WEATHER_CACHE_ENTRIES = 250;
+
 const globalForWeatherCache = globalThis as typeof globalThis & {
-  __vayuGuardWeatherCache?: Map<string, WeatherCacheEntry>;
+  __vayuGuardWeatherCache?: BoundedTtlMap<string, WeatherCacheEntry>;
 };
 
-export function getWeatherCache(): Map<string, WeatherCacheEntry> {
+export function getWeatherCache(): BoundedTtlMap<string, WeatherCacheEntry> {
   if (!globalForWeatherCache.__vayuGuardWeatherCache) {
-    globalForWeatherCache.__vayuGuardWeatherCache = new Map();
+    globalForWeatherCache.__vayuGuardWeatherCache = new BoundedTtlMap(
+      MAX_WEATHER_CACHE_ENTRIES
+    );
   }
   return globalForWeatherCache.__vayuGuardWeatherCache;
 }

@@ -13,7 +13,13 @@ import {
 } from "@/types/contracts";
 import { ensureDbInitialized } from "../bootstrap";
 import { getDb } from "../client";
-import { householdProfiles, type HouseholdProfileRow } from "../schema";
+import {
+  actionLogs,
+  chatMessages,
+  householdProfiles,
+  routinePlans,
+  type HouseholdProfileRow,
+} from "../schema";
 
 function mapProfileRow(row: HouseholdProfileRow): HouseholdProfile {
   let parsedMembers: HouseholdMember[] = [];
@@ -192,6 +198,10 @@ export async function deleteProfile(id: string): Promise<boolean> {
   }
 
   const db = getDb();
+  // Explicitly cascade dependent child rows across stateless HTTP LibSQL connections
+  await db.delete(chatMessages).where(eq(chatMessages.profileId, id));
+  await db.delete(actionLogs).where(eq(actionLogs.profileId, id));
+  await db.delete(routinePlans).where(eq(routinePlans.profileId, id));
   await db.delete(householdProfiles).where(eq(householdProfiles.id, id));
   return true;
 }
